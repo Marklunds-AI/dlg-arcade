@@ -93,7 +93,7 @@
               <textarea class="textarea" id="b-text" rows="9" aria-labelledby="b-text-label" spellcheck="false"></textarea>
               <div class="file-row">
                 <label class="btn btn-secondary btn-md file-btn">Välj fil<input type="file" id="b-fil" accept=".docx,.xlsx,.pdf,.odt,.ods,.csv,.txt,.tsv"></label>
-                <span class="hint-text">eller dra filen hit. Word, Excel, PDF eller CSV – en tabell med begrepp och förklaring fungerar bäst. Google Dokument och Kalkylark: Arkiv → Ladda ned → Word eller Excel.</span>
+                <span class="hint-text">eller dra filen hit. Word, Excel, PDF eller CSV – en tabell med två kolumner (begrepp och förklaring, eller glosa och svenska) fungerar bäst. Google Dokument och Kalkylark: Arkiv → Ladda ned → Word eller Excel.</span>
               </div>
             </div>
             <div class="preview" id="b-preview" aria-live="polite"></div>
@@ -286,21 +286,25 @@ let user = null, editId = null, typ = 'begrepp', sprak = 'es-ES', parsed = { beg
 const isTeacher = u => !!u && (u.email || '').toLowerCase().endsWith('@' + LARAR_DOMAN);
 
 // Språken i ¡Habla! (samma koder som sprak i banor.js och kontrollen i larar-banor.sql)
+// artikel och tecken används för att känna igen vilken kolumn i en uppladdad fil som är språket.
 const SPRAKEN = {
-  'es-ES': { namn: 'Spanska', flagga: '🇪🇸', ex: ['la manzana', 'äpplet', 'el pan', 'brödet'] },
-  'fr-FR': { namn: 'Franska', flagga: '🇫🇷', ex: ['la pomme', 'äpplet', 'le pain', 'brödet'] },
-  'de-DE': { namn: 'Tyska', flagga: '🇩🇪', ex: ['der Apfel', 'äpplet', 'das Brot', 'brödet'] },
-  'en-GB': { namn: 'Engelska', flagga: '🇬🇧', ex: ['apple', 'äpple', 'to run', 'att springa'] }
+  'es-ES': { namn: 'Spanska', flagga: '🇪🇸', ex: ['la manzana', 'äpplet', 'el pan', 'brödet'], artikel: /^(el|la|los|las|un|una)\s/i, tecken: /[ñáéíóú¿¡]/i },
+  'fr-FR': { namn: 'Franska', flagga: '🇫🇷', ex: ['la pomme', 'äpplet', 'le pain', 'brödet'], artikel: /^(le|la|les|un|une|des)\s|^l['’]/i, tecken: /[éèêàâçîôûùœ]/i },
+  'de-DE': { namn: 'Tyska', flagga: '🇩🇪', ex: ['der Apfel', 'äpplet', 'das Brot', 'brödet'], artikel: /^(der|die|das|ein|eine)\s/i, tecken: /[ßü]/i },
+  'en-GB': { namn: 'Engelska', flagga: '🇬🇧', ex: ['apple', 'äpple', 'to run', 'att springa'], artikel: /^(the|to)\s/i, tecken: /(?!)/ }
 };
+const sprakAvNamn = namn => Object.keys(SPRAKEN).find(k => SPRAKEN[k].namn.toLowerCase() === String(namn).trim().toLowerCase());
 const HJALP = {
   begrepp: () => 'Ett begrepp per rad: <b>begrepp</b> och <b>förklaring</b> med tab, semikolon, kolon eller bindestreck emellan. Från Excel eller Google Kalkylark: markera de två kolumnerna, kopiera och klistra in här. Minst 4 begrepp.',
-  sprak: () => { const x = SPRAKEN[sprak]; return `En glosa per rad: <b>${x.namn.toLowerCase()} ; svenska</b>. Skriv substantiv med artikel, t.ex. <b>${esc(x.ex[0])} ; ${esc(x.ex[1])}</b>. Från Excel eller Google Kalkylark: markera de två kolumnerna, kopiera och klistra in här. Minst 4 glosor.`; }
+  sprak: () => { const x = SPRAKEN[sprak]; return `En glosa per rad: <b>${x.namn.toLowerCase()} ; svenska</b>. Skriv substantiv med artikel, t.ex. <b>${esc(x.ex[0])} ; ${esc(x.ex[1])}</b>. Du kan också ladda upp en glosfil (Word, Excel, PDF eller CSV) – står svenskan först vänder sidan på kolumnerna. Minst 4 glosor.`; }
 };
 const EXEMPEL = {
   begrepp: () => 'Anknytning ; Det känslomässiga bandet mellan barn och omsorgsperson.\nPiaget ; Utvecklingspsykolog som beskrev barns tänkande i stadier.',
   sprak: () => { const e = SPRAKEN[sprak].ex; return `${e[0]} ; ${e[1]}\n${e[2]} ; ${e[3]}`; }
 };
 $('#b-sprak').innerHTML = Object.entries(SPRAKEN).map(([k, x]) => `<button type="button" class="chip" data-sprak="${k}" aria-pressed="${k === sprak}">${x.flagga} ${x.namn}</button>`).join('');
+
+const RUBRIKORD = /^(begrepp|ord|term|glosa|glosor|spanska|franska|tyska|engelska|definition|förklaring|betydelse|svenska|beskrivning|översättning)$/i;
 
 /* Läser en lista: en rad per begrepp. Avgränsaren väljs för hela texten (tab, semikolon),
    annars per rad (" - ", ":" och för .csv även komma). Citattecken som Excel sätter runt fält tas bort. */
@@ -326,7 +330,7 @@ function parseList(text, isCsv) {
     if (sep) delar = splitCsv(rad, sep);
     else { const m = rad.match(/^(.+?)\s*(?:\s[-–—]\s|:)\s*(.+)$/); delar = m ? [m[1], m[2]] : [rad]; }
     const ord = (delar[0] || '').trim(), def = delar.slice(1).filter(Boolean).join(sep === ',' ? ', ' : ' ').trim();
-    if (i === 0 && /^(begrepp|ord|term|glosa|spanska|franska|tyska|engelska)$/i.test(ord) && /^(definition|förklaring|betydelse|svenska|beskrivning)$/i.test(def)) return;
+    if (i === 0 && RUBRIKORD.test(ord) && RUBRIKORD.test(def)) return;
     if (!ord || !def) { fel.push({ rad: i + 1, text: rad, why: 'saknar förklaring' }); return; }
     if (ord.length > 80 || def.length > 300) { fel.push({ rad: i + 1, text: rad, why: 'för lång (max 80 tecken för begreppet och 300 för förklaringen)' }); return; }
     if (sett.has(ord.toLowerCase())) { fel.push({ rad: i + 1, text: rad, why: 'finns redan' }); return; }
@@ -337,18 +341,59 @@ function parseList(text, isCsv) {
 }
 
 function renderPreview() {
-  parsed = parseList($('#b-text').value, parsed.csv);
+  const csv = parsed.csv;   // följer med tills läraren skriver i rutan
+  parsed = parseList($('#b-text').value, csv);
+  parsed.csv = csv;
   const box = $('#b-preview');
   if (!$('#b-text').value.trim()) { box.innerHTML = ''; return; }
   const n = parsed.begrepp.length, ord = typ === 'sprak' ? ['glosa', 'glosor'] : ['begrepp', 'begrepp'];
   const ok = n >= 4;
-  box.innerHTML = `<p class="${ok ? 'ok' : 'warn'}"><b>${n} ${n === 1 ? ord[0] : ord[1]}</b> ${ok ? 'hittade – så här blir banan:' : '– det behövs minst 4.'}</p>
+  box.innerHTML = `<p class="${ok ? 'ok' : 'warn'}"><b>${n} ${n === 1 ? ord[0] : ord[1]}</b> ${ok ? 'hittade – så här blir banan:' : '– det behövs minst 4.'}
+      ${typ === 'sprak' && n ? '<button type="button" class="btn btn-secondary btn-sm" id="b-vand">⇄ Byt plats på kolumnerna</button>' : ''}</p>
     ${n ? `<div class="preview-table"><table><thead><tr><th>${typ === 'sprak' ? SPRAKEN[sprak].namn : 'Begrepp'}</th><th>${typ === 'sprak' ? 'Svenska' : 'Förklaring'}</th></tr></thead>
       <tbody>${parsed.begrepp.slice(0, 6).map(b => `<tr><td>${esc(b.ord)}</td><td>${esc(b.def)}</td></tr>`).join('')}</tbody></table>
       ${n > 6 ? `<p class="hint-text">… och ${n - 6} till.</p>` : ''}</div>` : ''}
     ${parsed.forMango ? '<p class="warn">Bara de 200 första kommer med.</p>' : ''}
     ${parsed.fel.length ? `<details class="fel"><summary>${parsed.fel.length} ${parsed.fel.length === 1 ? 'rad' : 'rader'} kom inte med</summary>
       <ul>${parsed.fel.slice(0, 20).map(f => `<li>Rad ${f.rad}: <i>${esc(f.text.slice(0, 80))}</i> – ${f.why}</li>`).join('')}</ul></details>` : ''}`;
+}
+
+// Vänder på glosorna (svenska först → språket först). Rader som inte gick att läsa följer inte med.
+function vandKolumner() {
+  $('#b-text').value = parsed.begrepp.map(b => b.def + '\t' + b.ord).join('\n');
+  parsed.csv = false;
+  renderPreview();
+}
+$('#b-preview').addEventListener('click', e => { if (e.target.closest('#b-vand')) vandKolumner(); });
+
+// Står svenskan i första kolumnen? Räknar svenska kännetecken (att/en/ett först, å) mot språkets
+// (artikel först, språkets bokstäver) i båda kolumnerna.
+function svenskaForst(lista) {
+  const x = SPRAKEN[sprak];
+  const sv = t => (/^(att|en|ett)\s/i.test(t) ? 1 : 0) + (/å/i.test(t) ? 1 : 0) + (sprak !== 'de-DE' && /[äö]/i.test(t) ? 1 : 0);
+  const ut = t => (x.artikel.test(t) ? 1 : 0) + (x.tecken.test(t) ? 1 : 0);
+  const poang = lista.reduce((s, b) => s + sv(b.ord) - sv(b.def) + ut(b.def) - ut(b.ord), 0);
+  return poang >= Math.max(2, lista.length * 0.3);
+}
+
+// Efter en uppladdad fil: rubrikraden kan säga att det är glosor och vilket språk,
+// och om svenskan står först vänds kolumnerna. Returnerar en mening om vad som gjordes.
+function ordnaGlosor(rubrik) {
+  const delar = [];
+  if (rubrik) {
+    const [a, b] = rubrik.map(r => String(r).trim().toLowerCase());
+    const sp = sprakAvNamn(a) || sprakAvNamn(b);
+    if (sp && (a === 'svenska' || b === 'svenska')) {
+      if (typ !== 'sprak' || sp !== sprak) { setTyp('sprak', sp); delar.push(`Filen innehåller glosor på ${SPRAKEN[sp].namn.toLowerCase()}.`); }
+      if (a === 'svenska') { vandKolumner(); delar.push('Svenskan stod först, så kolumnerna är vända.'); }
+      return delar.join(' ');
+    }
+  }
+  if (typ === 'sprak' && parsed.begrepp.length && svenskaForst(parsed.begrepp)) {
+    vandKolumner();
+    delar.push(`Det såg ut som att svenskan stod först, så kolumnerna är vända. Stämmer det inte, tryck på Byt plats på kolumnerna.`);
+  }
+  return delar.join(' ');
 }
 
 function setTyp(ny, nySprak = sprak) {
@@ -377,11 +422,19 @@ async function readFile(file) {
   let res;
   try { res = await DLGDokument.las(file); }
   catch (e) { msg.innerHTML = `<span class="warn">${esc(e.message)}</span>`; return; }
-  $('#b-text').value = res.text;
+  // textfiler har kvar sin rubrikrad: plocka ut den här
+  let rubrik = res.rubrik, text = res.text.replace(/^\uFEFF/, '');
+  if (!rubrik) {
+    const forsta = text.split(/\r?\n/)[0].split(/\t|;|,/).map(c => c.replace(/"/g, '').trim());
+    if (forsta.length >= 2 && RUBRIKORD.test(forsta[0]) && RUBRIKORD.test(forsta[1])) { rubrik = forsta; text = text.replace(/^[^\n]*\n?/, ''); }
+  }
+  $('#b-text').value = text;
   parsed.csv = !!res.csv;
   if (!$('#b-namn').value) $('#b-namn').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 60);
-  msg.innerHTML = res.info ? `<span class="ok">${esc(res.info)}</span> Rätta gärna i rutan ovan innan du sparar.` : '';
   renderPreview();
+  const ordnat = ordnaGlosor(rubrik);
+  const info = [res.info, ordnat].filter(Boolean).join(' ');
+  msg.innerHTML = info ? `<span class="ok">${esc(info)}</span> Rätta gärna i rutan ovan innan du sparar.` : '';
 }
 $('#b-fil').addEventListener('change', e => { if (e.target.files[0]) readFile(e.target.files[0]); e.target.value = ''; });
 const drop = $('#ban-form');

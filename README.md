@@ -184,6 +184,7 @@ På `larare.html` loggar lärare in med sitt Google-konto på skolan och laddar 
 
 - **Format:** en rad per begrepp, med begrepp och förklaring åtskilda av tab, semikolon, kolon eller bindestreck. Det går att klistra in två kolumner direkt från Excel eller Google Kalkylark. En rubrikrad som "Begrepp; Förklaring" hoppas över. 4–200 begrepp.
 - **Filer** (`assets/js/dokument.js`): Word (.docx), Excel (.xlsx), PDF, OpenDocument (.odt, .ods), .csv och .txt. Det som läses in hamnar i textrutan, så att läraren kan rätta innan banan sparas.
+- **Glosfiler till ¡Habla!:** samma filer fungerar för glosor. En rubrikrad som "Svenska | Franska" gör banan till en glosbana på franska. Står svenskan i första kolumnen vänds kolumnerna. Utan rubrikrad gissar sidan ordningen utifrån artiklar, *att/en/ett* och språkens bokstäver. Knappen *Byt plats på kolumnerna* rättar en felaktig gissning.
   - Word: en tabell med begrepp och förklaring (numreringskolumner och extra kolumner hoppas över), rader som "Begrepp – förklaring", begrepp i fetstil följt av förklaringen, eller begreppet ensamt i fetstil med förklaringen i stycket under. Rubriker hoppas över.
   - Excel: första bladet med två ifyllda kolumner.
   - PDF: texten rad för rad, och tabeller känns igen på luckan mellan kolumnerna. PDF-läsaren (pdf.js 4.10.38 från jsDelivr) hämtas bara när någon väljer en PDF. Inskannade PDF:er (bilder) går inte att läsa.

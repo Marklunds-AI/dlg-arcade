@@ -1,6 +1,7 @@
 /* DLG Arcade – läser begreppslistor ur dokument (lärarsidan, "Ladda upp egna banor").
-   DLGDokument.las(file) → { text, info }
+   DLGDokument.las(file) → { text, info, rubrik }
    text = en rad per begrepp, "begrepp<TAB>förklaring", som lärarsidan sedan tolkar och visar.
+   rubrik = rubrikraden om dokumentet hade en, t.ex. ['Svenska', 'Franska'] (lärarsidan ser språket i den).
 
    Klarar:
    - Word (.docx) och OpenDocument-text (.odt): tabeller med två kolumner, rader som
@@ -79,12 +80,16 @@
     const [a, b] = kolumner;
     return rader.map(r => [r[a] || '', r[b] || '']);
   }
-  // Rubrikrader som "Begrepp | Förklaring" hoppas över, var de än står.
-  const RUBRIK_A = /^(nr|#|begrepp(et)?|ord(et)?|term(er)?|glosa|glosor|uttryck|spanska|franska|tyska|engelska)$/i;
-  const RUBRIK_B = /^(definition(er)?|förklaring(ar)?|betydelse|beskrivning|svenska|översättning)$/i;
+  // Rubrikrader som "Begrepp | Förklaring" eller "Svenska | Franska" hoppas över, var de än står.
+  // Den första sparas i resultatet (rubrik), så att lärarsidan kan se språket och kolumnordningen.
+  const RUBRIK = /^(nr|#|begrepp(et)?|ord(et)?|term(er)?|glosa|glosor|uttryck|spanska|franska|tyska|engelska|definition(er)?|förklaring(ar)?|betydelse|beskrivning|svenska|översättning)$/i;
   const antalRader = text => text ? text.split('\n').length : 0;
-  const tillText = par => par.filter(p => p && p[0] && !(RUBRIK_A.test(p[0]) && RUBRIK_B.test(p[1] || '')))
-    .map(p => p.length > 1 && p[1] ? p[0] + '\t' + p[1] : p[0]).join('\n');
+  let rubrik = null;
+  const tillText = par => par.filter(p => {
+    if (!p || !p[0]) return false;
+    if (RUBRIK.test(p[0]) && RUBRIK.test(p[1] || '')) { rubrik = rubrik || [p[0], p[1]]; return false; }
+    return true;
+  }).map(p => p.length > 1 && p[1] ? p[0] + '\t' + p[1] : p[0]).join('\n');
 
   /* Stycken med fetstil: [{ text, fet (hela stycket fetstil), fetBorjan (fetstil först, sedan vanlig text), rubrik }] → par */
   function styckenTillPar(stycken) {
@@ -287,6 +292,12 @@
   }
 
   async function las(file) {
+    rubrik = null;
+    const res = await lasFil(file);
+    if (rubrik) res.rubrik = rubrik;
+    return res;
+  }
+  async function lasFil(file) {
     const namn = file.name.toLowerCase();
     if (file.size > 20e6) throw new Error('Filen är för stor (max 20 MB).');
     if (/\.(doc|xls|ppt|pptx|pages|numbers|key)$/.test(namn))
