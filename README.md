@@ -180,7 +180,7 @@ Resten sköter sig självt:
 
 ## Lärarnas egna banor
 
-På `larare.html` loggar lärare in med sitt Google-konto på skolan och laddar upp en begreppslista. Den blir en bana i alla spel som har banbanken (spanska glosor blir banor i ¡Habla!).
+På `larare.html` loggar lärare in med sitt Google-konto på skolan och laddar upp en begreppslista. Den blir en bana i alla spel som har banbanken (glosor i spanska, franska, tyska eller engelska blir banor i ¡Habla!).
 
 - **Format:** en rad per begrepp, med begrepp och förklaring åtskilda av tab, semikolon, kolon eller bindestreck. Det går att klistra in två kolumner direkt från Excel eller Google Kalkylark, eller att välja en .csv- eller .txt-fil. En rubrikrad som "Begrepp; Förklaring" hoppas över. 4–200 begrepp.
 - **Synlighet:** *Bara med länk* (banan syns bara via länken eller QR-koden, `?bana=l-xxxxxxxxxx`) eller *Alla i spelen* (visas under sin kurs för alla).

@@ -68,6 +68,11 @@
   .hb-steg i.ok{background:#3fa66b}
   .hb-steg i.nu{background:#F7D563}
   .hb-notis{gap:6px}
+  .hb-niva-rad{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-weight:700;margin-top:4px}
+  .hb-stegbar{display:flex;gap:4px;flex:1;min-width:150px;max-width:300px}
+  .hb-stegbar i{flex:1;height:12px;border-radius:3px;background:#E6E7E9}
+  .hb-stegbar i.ok{background:#d9a400}
+  .hb-stegbar i.ny{background:#3fa66b;animation:hbPop .5s}
   .hb-notis p{margin:0;font-size:15px}
   .hb-notis .varn{color:#A43033;font-weight:700}
   .hb-ts{display:grid;grid-template-columns:120px 1fr 64px;gap:4px 10px;align-items:center}
@@ -95,31 +100,100 @@
 <script src="../assets/js/banor.js"></script>
 <script src="../assets/js/dlg-spel.js"></script>
 <script>
-/* ¡Habla! – spanska glosor och uttal.
-   Fyra utmaningar: Escucha (lyssna, välj svenska), Lee (läs svenska, välj spanska),
-   Habla (säg ordet, taligenkänning) och Escribe (lyssna, skriv). Var femte runda: El Toro.
-   Allt ljud kommer från Web Speech API. Saknas taligenkänning blir Habla självbedömning.
-   Testa reservläget: habla.html?mikrofon=av */
+/* ¡Habla! – glosor och uttal i spanska, franska, tyska och engelska.
+   Fyra utmaningar: lyssna (välj svenska), läs (läs svenska, välj ordet), säg ordet (taligenkänning)
+   och skriv (lyssna, skriv). Var femte runda kommer en boss (El Toro, Le Coq, Der Bär, The Dragon).
+   Svårigheten följer eleven: en färdighet per språk sparas i webbläsaren och styr blandningen
+   av utmaningar, tidsgränsen, hur lika alternativen är och hur fort orden läses upp.
+   Allt ljud kommer från Web Speech API. Saknas taligenkänning blir talet självbedömning.
+   Adressen kan välja språk: habla.html?sprak=fr. Testa reservläget: habla.html?mikrofon=av */
 
-const RUNDOR = 20;          // en omgång; var femte runda är El Toro
+const RUNDOR = 20;          // en omgång; var femte runda är bossen
 const TORO_ORD = 5;
-const NIVA = {
-  latt:     { typer: { escucha: 1, lee: 1 }, rate: 0.8, tid: null, liv: 0, poang: 1, hjalp: true },
-  normal:   { typer: { escucha: 1, lee: 1, habla: 1, escribe: 1 }, rate: 1, tid: { escucha: 12, lee: 12, habla: 15, escribe: 25 }, liv: 3, poang: 1.5, hjalp: true },
-  hardcore: { typer: { escucha: 1, lee: 1, habla: 4, escribe: 4 }, rate: 1, tid: { escucha: 7, lee: 7, habla: 10, escribe: 16 }, liv: 3, poang: 2.2, hjalp: false, strikt: true }
+// Språken. typer = vad de fyra utmaningarna heter på språket, rop = rubrikerna i feedbacken.
+// artikel tas bort när uttal och stavning jämförs, siffror = 0–20 (taligenkänningen svarar ibland med siffror).
+const SPRAK = {
+  es: { namn: 'Spanska', pa: 'spanska', flagga: '🇪🇸', lang: 'es-ES',
+    typer: ['Escucha', 'Lee', 'Habla', 'Escribe'],
+    rop: { perfekt: '¡Perfecto!', ratt: '¡Correcto!', nastan: 'Casi', fel: '¡Ay, no!', tid: '¡Se acabó el tiempo!', klar: '¡Olé!', slut: 'Fin del juego', inga: '¡fantástico!' },
+    boss: { namn: 'El Toro', ikon: '🐂', start: '¡Vamos!', seger: '¡Olé!' },
+    accenter: ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', '¿', '¡'],
+    artikel: /^(?:el|la|los|las|un|una|unos|unas)\s+/,
+    siffror: 'cero uno dos tres cuatro cinco seis siete ocho nueve diez once doce trece catorce quince dieciséis diecisiete dieciocho diecinueve veinte',
+    roster: /m[oó]nica|jorge|paulina|marisol|helena|laura|pablo|[aá]lvaro|elvira/i,
+    exempel: 'la manzana ; äpplet\nel pan ; brödet\nel queso ; osten\nla leche ; mjölken' },
+  fr: { namn: 'Franska', pa: 'franska', flagga: '🇫🇷', lang: 'fr-FR',
+    typer: ['Écoute', 'Lis', 'Parle', 'Écris'],
+    rop: { perfekt: 'Parfait !', ratt: 'Correct !', nastan: 'Presque', fel: 'Oh non !', tid: 'Temps écoulé !', klar: 'Bravo !', slut: 'Fin du jeu', inga: 'formidable !' },
+    boss: { namn: 'Le Coq', ikon: '🐓', start: 'Allez !', seger: 'Cocorico !' },
+    accenter: ['é', 'è', 'ê', 'à', 'â', 'ç', 'î', 'ô', 'û', 'ù', 'ë', 'œ'],
+    artikel: /^(?:(?:le|la|les|un|une|des)\s+|l['’ ]\s*)/,
+    siffror: 'zéro un deux trois quatre cinq six sept huit neuf dix onze douze treize quatorze quinze seize dix-sept dix-huit dix-neuf vingt',
+    roster: /thomas|am[eé]lie|audrey|aur[eé]lie|marie|julie|paul|denise|henri/i,
+    exempel: 'la pomme ; äpplet\nle pain ; brödet\nle fromage ; osten\nle lait ; mjölken' },
+  de: { namn: 'Tyska', pa: 'tyska', flagga: '🇩🇪', lang: 'de-DE',
+    typer: ['Hör zu', 'Lies', 'Sprich', 'Schreib'],
+    rop: { perfekt: 'Perfekt!', ratt: 'Richtig!', nastan: 'Fast', fel: 'Oh nein!', tid: 'Die Zeit ist um!', klar: 'Super!', slut: 'Spielende', inga: 'wunderbar!' },
+    boss: { namn: 'Der Bär', ikon: '🐻', start: 'Los geht’s!', seger: 'Wunderbar!' },
+    accenter: ['ä', 'ö', 'ü', 'ß'],
+    artikel: /^(?:der|die|das|den|dem|ein|eine|einen)\s+/,
+    siffror: 'null eins zwei drei vier fünf sechs sieben acht neun zehn elf zwölf dreizehn vierzehn fünfzehn sechzehn siebzehn achtzehn neunzehn zwanzig',
+    roster: /anna|helena|markus|petra|yannick|katja|conrad|amala|killian|vicki/i,
+    exempel: 'der Apfel ; äpplet\ndas Brot ; brödet\nder Käse ; osten\ndie Milch ; mjölken' },
+  en: { namn: 'Engelska', pa: 'engelska', flagga: '🇬🇧', lang: 'en-GB',
+    typer: ['Listen', 'Read', 'Speak', 'Write'],
+    rop: { perfekt: 'Perfect!', ratt: 'Correct!', nastan: 'Almost', fel: 'Oh no!', tid: 'Time’s up!', klar: 'Well done!', slut: 'Game over', inga: 'brilliant!' },
+    boss: { namn: 'The Dragon', ikon: '🐉', start: 'Let’s go!', seger: 'Victory!' },
+    accenter: [],
+    artikel: /^(?:the|a|an|to)\s+/,
+    siffror: 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen twenty',
+    roster: /daniel|kate|serena|arthur|martha|oliver|libby|sonia|ryan|google uk/i,
+    exempel: 'apple ; äpple\nto run ; att springa\nhealthy ; frisk\nknowledge ; kunskap' }
 };
 const TYPER = {
-  escucha: { namn: 'Escucha', ikon: '🎧', uppg: 'Lyssna och välj rätt betydelse' },
-  lee:     { namn: 'Lee',     ikon: '📖', uppg: 'Välj rätt ord på spanska' },
-  habla:   { namn: 'Habla',   ikon: '🎤', uppg: 'Säg ordet på spanska' },
-  escribe: { namn: 'Escribe', ikon: '✍️', uppg: 'Lyssna och skriv ordet' }
+  escucha: { i: 0, ikon: '🎧', uppg: () => 'Lyssna och välj rätt betydelse' },
+  lee:     { i: 1, ikon: '📖', uppg: () => 'Välj rätt ord på ' + S.pa },
+  habla:   { i: 2, ikon: '🎤', uppg: () => 'Säg ordet på ' + S.pa },
+  escribe: { i: 3, ikon: '✍️', uppg: () => 'Lyssna och skriv ordet' }
 };
-const ACCENTER = ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', '¿', '¡'];
-const SIFFROR = ['cero', 'uno', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez',
-  'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte'];
-const ARTIKEL = /^(el|la|los|las|un|una|unos|unas)\s+/;
+const typNamn = t => S.typer[TYPER[t].i];
 const MIK_STOPP = ['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported', 'start'];
 const { esc, fmt, shuffle, store } = DLGSpel;
+
+/* ---------- valt språk ---------- */
+const adress = new URLSearchParams(location.search);
+const sprakAv = b => { const k = String((b && b.sprak) || '').slice(0, 2).toLowerCase(); return SPRAK[k] ? k : null; };
+// ?bana= vinner (banan avgör språket), sedan ?sprak=, sedan det man valde senast
+let forvalBana = adress.get('bana');
+let valt = sprakAv({ sprak: (forvalBana || '').match(/^(es|fr|de|en)-/) ? forvalBana : '' })
+  || (SPRAK[adress.get('sprak')] ? adress.get('sprak') : null)
+  || (SPRAK[store.get('dlg_habla_sprak', 'es')] ? store.get('dlg_habla_sprak', 'es') : 'es');
+let S = SPRAK[valt];
+
+/* ---------- svårighet som följer eleven ----------
+   Färdigheten (0–100) sparas per språk. Varje svar flyttar den: rätt lite uppåt, fel mer nedåt,
+   så att den stannar där man klarar ungefär tre av fyra. Nivåvalet förskjuter den:
+   Lätt har ett tak och ingen tidsgräns, Hardcore lägger på extra. */
+const MAL = 0.75;
+const fKey = sp => 'dlg_habla_fardighet_' + sp;
+function hamtaF(sp) { const f = store.get(fKey(sp), null); return f && typeof f.v === 'number' ? f : { v: 5, n: 0 }; }
+const steg = v => Math.min(10, 1 + Math.floor(v / 10));   // nivå 1–10 som eleven ser
+const svarighet = (v, niva) => niva === 'latt' ? Math.min(v, 45) : niva === 'hardcore' ? Math.min(100, Math.max(v + 15, 55)) : v;
+function installning(D, niva) {
+  const t = D / 100;
+  const tid = niva === 'latt' || D < 20 ? null : sek => Math.round(sek * (1.5 - 0.8 * t));
+  return {
+    D,
+    // lyssna och läsa först, tal och skrift kommer in och tar över ju bättre man blir
+    typer: { escucha: 1 + 2 * (1 - t), lee: 1 + 2 * (1 - t), habla: D >= 15 ? 0.5 + 3 * t : 0, escribe: D >= 25 ? 0.5 + 3 * t : 0 },
+    tid: tid && { escucha: tid(10), lee: tid(10), habla: tid(13), escribe: tid(22) },
+    rate: Math.min(1, 0.8 + 0.25 * t),
+    hjalp: D < 60,                    // skriv-utmaningen visar betydelsen
+    slump: 1.5 + 8 * (1 - t),         // hög = slumpade alternativ, låg = alternativ som liknar svaret
+    poang: (0.8 + 1.2 * t) * { latt: 0.8, normal: 1, hardcore: 1.2 }[niva],
+    liv: niva === 'latt' ? 0 : 3, strikt: niva === 'hardcore'
+  };
+}
 
 /* ---------- uppläsning (speechSynthesis) ---------- */
 const Tal = {
@@ -128,23 +202,28 @@ const Tal = {
   init(lang) {
     this.lang = lang;
     if (!this.finns) { this.laddad = true; return; }
-    const valj = () => {
-      let v = [];
-      try { v = speechSynthesis.getVoices() || []; } catch (e) {}
-      const L = x => String(x.lang || '').replace('_', '-').toLowerCase();
-      const vill = lang.toLowerCase(), pre = vill.split('-')[0];
-      // hellre en vanlig röst (Mónica, Google, Microsoft) än macOS lekröster som Eddy och Grandpa
-      const bra = x => (/google|microsoft|m[oó]nica|jorge|paulina|marisol|helena|laura|pablo|[aá]lvaro|elvira/i.test(x.name) ? 2 : 0)
-        - (/eddy|flo|grand|reed|rocko|sandy|shelley/i.test(x.name) ? 2 : 0) + (x.localService === false ? 0 : 0.5);
-      const basta = lista => lista.sort((a, b) => bra(b) - bra(a))[0];
-      this.rost = basta(v.filter(x => L(x) === vill)) || basta(v.filter(x => L(x).split('-')[0] === pre)) || null;
-      if (v.length) this.laddad = true;
-      this.onAndrad && this.onAndrad();
-    };
-    valj();
+    this.valj();
+    if (this.lyssnar) return;
+    this.lyssnar = true;
+    const valj = () => this.valj();
     try { speechSynthesis.addEventListener('voiceschanged', valj); } catch (e) { speechSynthesis.onvoiceschanged = valj; }
     // vissa webbläsare skickar aldrig voiceschanged
     setTimeout(() => { this.laddad = true; valj(); }, 2500);
+  },
+  valj() {
+    let v = [];
+    try { v = speechSynthesis.getVoices() || []; } catch (e) {}
+    const L = x => String(x.lang || '').replace('_', '-').toLowerCase();
+    const vill = this.lang.toLowerCase(), pre = vill.split('-')[0];
+    const namn = (SPRAK[pre] || {}).roster;
+    // hellre en vanlig röst (Google, Microsoft, Mónica, Daniel …) än macOS lekröster som Eddy och Grandpa
+    const bra = x => (/google|microsoft/i.test(x.name) || (namn && namn.test(x.name)) ? 2 : 0) + (/premium|enhanced|förbättrad/i.test(x.name) ? 1 : 0)
+      - (/eddy|flo\b|grand|reed|rocko|sandy|shelley|albert|bahh|bells|boing|bubbles|cellos|wobble|jester|organ|superstar|trinoids|whisper|zarvox|junior|ralph|fred|kathy|bad news|good news/i.test(x.name) ? 3 : 0)
+      + (x.localService === false ? 0 : 0.5);
+    const basta = lista => lista.sort((a, b) => bra(b) - bra(a))[0];
+    this.rost = basta(v.filter(x => L(x) === vill)) || basta(v.filter(x => L(x).split('-')[0] === pre)) || null;
+    if (v.length) this.laddad = true;
+    this.onAndrad && this.onAndrad();
   },
   saga(text, rate = 1) {
     return new Promise(res => {
@@ -212,25 +291,26 @@ function lev(a, b) {
   }
   return f[n];
 }
-const utanAccent = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '');
+const utanAccent = s => s.normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/œ/g, 'oe').replace(/æ/g, 'ae');
 // gemener, siffror som ord, utan accenter och skiljetecken
 function norm(s) {
-  s = String(s).toLowerCase().replace(/\d+/g, d => SIFFROR[+d] ? ' ' + SIFFROR[+d] + ' ' : d);
+  const siffror = S.siffror.split(' ');
+  s = String(s).toLowerCase().replace(/\d+/g, d => siffror[+d] ? ' ' + siffror[+d] + ' ' : d);
   return utanAccent(s).replace(/[^a-z0-9\s]/g, ' ').replace(/\s+/g, ' ').trim();
 }
 // Artikeln får saknas: jämför själva ordet, så att artikeln inte gör likheten högre än uttalet förtjänar.
-const karna = s => { const n = norm(s), u = n.replace(ARTIKEL, ''); return u || n; };
+const karna = s => { const n = norm(s), u = n.replace(S.artikel, ''); return u || n; };
 function likhet(svar, hort) {
   const a = karna(svar), b = karna(hort), l = Math.max(a.length, b.length);
   return l ? 1 - lev(a, b) / l : 0;
 }
 // Escribe: 'ratt', 'accent', 'artikel' eller 'fel'. Skiljetecken och versaler räknas inte.
 function kollaSkrivet(svar, skrivet) {
-  const p = s => String(s).normalize('NFC').toLowerCase().replace(/[¿?¡!.,;:]/g, '').replace(/\s+/g, ' ').trim();
+  const p = s => String(s).normalize('NFC').toLowerCase().replace(/[’`´]/g, "'").replace(/[¿?¡!.,;:]/g, '').replace(/\s+/g, ' ').trim();
   const a = p(svar), b = p(skrivet);
   if (a === b) return 'ratt';
   if (utanAccent(a) === utanAccent(b)) return 'accent';
-  const ua = a.replace(ARTIKEL, '');
+  const ua = a.replace(S.artikel, '');
   if (ua !== a && (ua === b || utanAccent(ua) === utanAccent(b))) return 'artikel';
   return 'fel';
 }
@@ -250,18 +330,18 @@ function markera(svar, skrivet) {
   }
   return a.map((c, k) => fel[k] && !/[¿?¡!.,\s]/.test(c) ? `<mark class="hb-m">${esc(c)}</mark>` : esc(c)).join('');
 }
-// Distraktorer: helst ord som liknar svaret.
+// Distraktorer: ju högre svårighet, desto mer liknar de svaret.
 function distraktorer(b, antal) {
-  const mal = norm(b.ord).replace(ARTIKEL, '');
+  const mal = karna(b.ord);
   const kand = G.pool.filter(x => x.ord !== b.ord && x.def !== b.def)
-    .map(x => ({ x, d: lev(mal, norm(x.ord).replace(ARTIKEL, '')) + Math.random() * 1.5 }))
+    .map(x => ({ x, d: lev(mal, karna(x.ord)) + Math.random() * G.N.slump }))
     .sort((p, q) => p.d - q.d);
   const valda = [];
   for (const { x } of kand.slice(0, antal + 3)) if (!valda.some(v => v.ord === x.ord || v.def === x.def)) valda.push(x);
   return shuffle(valda).slice(0, antal);
 }
 
-/* ---------- egna banor: "spanska ; svenska" ---------- */
+/* ---------- egna banor: "ord ; svenska" ---------- */
 function tolkaGlosor(text) {
   return text.split(/\r?\n/).map(r => r.trim()).filter(Boolean).map(r => {
     const m = r.match(/^(.+?)\s*(?:;|\t|\s[-–—]\s)\s*(.+)$/);
@@ -275,33 +355,83 @@ DLGSpel.start({
   id: 'habla',
   titel: '¡Habla!',
   farg: '#7E2A2D',
-  ingress: 'Lyssna, läs, säg och skriv spanska glosor. Träna orden och ditt uttal – och besegra El Toro.',
+  ingress: 'Lyssna, läs, säg och skriv glosor på spanska, franska, tyska eller engelska. Spelet känner av hur duktig du är och blir svårare ju bättre det går.',
   instruktion: [
-    '🎧 Escucha: lyssna på det spanska ordet och välj rätt betydelse.',
-    '📖 Lee: läs det svenska ordet och välj rätt spanskt.',
-    '🎤 Habla: håll in mikrofonknappen (eller mellanslag) och säg ordet. ¡Perfecto! ger dubbla poäng, Casi halva.',
-    '✍️ Escribe: skriv ordet du hör. Rätt utom accenterna ger halva poäng.',
-    'Snabba svar ger mer poäng. Rätt i rad ger kombo ×2, ×3 och ×4. En miss nollställer kombon.',
-    'Var femte runda kommer El Toro 🐂: fem ord i rad. En miss avslutar rundan, klarar du alla fem blir det stor bonus.'
+    '🎧 Lyssna: hör ordet och välj rätt betydelse.',
+    '📖 Läs: läs det svenska ordet och välj rätt ord på språket.',
+    '🎤 Säg: håll in mikrofonknappen (eller mellanslag) och säg ordet. Perfekt uttal ger dubbla poäng, nästan ger halva.',
+    '✍️ Skriv: skriv ordet du hör. Rätt utom accenterna ger halva poäng.',
+    'Spelet följer din nivå (1–10) i varje språk. Går det bra kommer mer tal och skrift, kortare tid och alternativ som liknar varandra. Går det trögt blir det lugnare igen.',
+    'Snabba svar och högre nivå ger mer poäng. Rätt i rad ger kombo ×2, ×3 och ×4. En miss nollställer kombon.',
+    'Var femte runda kommer en boss: fem ord i rad. En miss avslutar rundan, klarar du alla fem blir det stor bonus.'
   ],
-  nivaText: { latt: 'Lyssna och läs, ingen tidsgräns', normal: 'Alla fyra, tidsgräns, tre liv', hardcore: 'Mest tal och skrift, kort tid, varje miss kostar liv' },
+  nivaText: { latt: 'Lugnare tempo, ingen tidsgräns, inga liv', normal: 'Följer din nivå, tre liv', hardcore: 'Svårare än din nivå, varje miss kostar liv' },
   tangentText: 'Tangentbord: 1–4 väljer, mellanslag = mikrofon, Enter = skicka/nästa. P = paus.',
   maxPoang: 200000,
   knappar: [],
-  banFilter: b => /^es/i.test(b.sprak || ''),
+  // bara banor i det valda språket (och banan i ?bana= tills startskärmen har bytt till dess språk)
+  banFilter: b => !!sprakAv(b) && (sprakAv(b) === valt || b.id === forvalBana),
   nyBana: {
-    hjalp: 'En glosa per rad: <b>spanska ; svenska</b> (tab eller " - " fungerar också). Skriv med artikel, t.ex. <b>la manzana ; äpplet</b>. Minst 4 rader.',
-    placeholder: 'la manzana ; äpplet\nel pan ; brödet\nel queso ; osten\nla leche ; mjölken',
+    get hjalp() {
+      const ex = S.exempel.split('\n')[0].split(' ; ');
+      return `En glosa per rad: <b>${S.pa} ; svenska</b> (tab eller " - " fungerar också). Skriv substantiv med artikel, t.ex. <b>${esc(ex[0])} ; ${esc(ex[1])}</b>. Minst 4 rader.`;
+    },
+    get placeholder() { return S.exempel; },
     tolka: tolkaGlosor,
-    extra: { sprak: 'es-ES' }
+    get extra() { return { sprak: S.lang }; }
   },
-  onStart: ritaNotis,
+  onStart(o) { ritaSprakval(o); ritaNotis(o); },
   starta: startaSpel,
   onPaus(p) { if (p && G) { Tal.tyst(); avbrytInspelning(); } },
   onSlut() { if (G) { G.slut = true; clearTimeout(G.auto); Tal.tyst(); avbrytInspelning(); } },
   resultat
 });
-Tal.init('es-ES');
+Tal.init(S.lang);
+
+/* ---------- språkvalet på startskärmen ---------- */
+function bytSprak(sp) {
+  valt = sp; S = SPRAK[sp];
+  store.set('dlg_habla_sprak', sp);
+  Tal.init(S.lang);
+  // banvalet sparas per språk
+  DLGSpel.banKey = 'dlg_bana_habla_' + sp;
+  const banor = DLGSpel.allaBanor();
+  const sparad = store.get(DLGSpel.banKey, null);
+  if (!banor.some(b => b.id === DLGSpel.valdBana)) DLGSpel.valdBana = banor.some(b => b.id === sparad) ? sparad : (banor[0] || {}).id;
+}
+function ritaSprakval(o) {
+  // första gången: banan i adressen bestämmer språket
+  if (forvalBana) {
+    const b = DLGSpel.banaById(DLGSpel.valdBana);
+    const sp = sprakAv(b);
+    forvalBana = null;
+    if (sp && sp !== valt) bytSprak(sp);
+  }
+  bytSprak(valt);
+  const box = document.createElement('div');
+  box.className = 'dlg-box'; box.id = 'hb-sprakval';
+  const banbox = o.querySelector('#dlg-banor');
+  banbox ? banbox.closest('.dlg-box').before(box) : o.querySelector('.dlg-panel').append(box);
+  const rita = () => {
+    const f = hamtaF(valt), n = steg(f.v);
+    box.innerHTML = `<h2>Välj språk</h2>
+      <div class="dlg-chips">${Object.entries(SPRAK).map(([k, x]) => {
+        const fk = hamtaF(k);
+        return `<button class="dlg-chip" data-sp="${k}" aria-pressed="${k === valt}">${x.flagga} ${esc(x.namn)}<small>${fk.n ? 'nivå ' + steg(fk.v) : 'ny'}</small></button>`;
+      }).join('')}</div>
+      <div class="hb-niva-rad"><span>Din nivå i ${esc(S.pa)}</span><div class="hb-stegbar" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < n ? 'ok' : ''}"></i>`).join('')}</div><b>${n}/10</b></div>
+      <p class="dlg-small">${f.n ? 'Spelet börjar där du slutade och blir svårare ju bättre det går.' : 'Första gången börjar det lugnt. Spelet känner av hur det går och ökar svårigheten efter hand.'}</p>`;
+    box.querySelectorAll('[data-sp]').forEach(btn => btn.onclick = () => {
+      if (btn.dataset.sp === valt) return;
+      bytSprak(btn.dataset.sp);
+      rita();
+      DLGSpel.ritaBanor();
+      ritaNotis(null);
+    });
+  };
+  rita();
+  DLGSpel.ritaBanor();
+}
 
 /* ---------- startskärmens info om röst och mikrofon ---------- */
 function ritaNotis(o) {
@@ -309,30 +439,34 @@ function ritaNotis(o) {
   if (o && !el) {
     el = document.createElement('div');
     el.className = 'dlg-box hb-notis'; el.id = 'hb-notis';
-    const lead = o.querySelector('.dlg-lead');
-    lead ? lead.after(el) : o.querySelector('.dlg-panel').prepend(el);
+    const fore = o.querySelector('#hb-sprakval') || o.querySelector('.dlg-lead');
+    fore ? fore.after(el) : o.querySelector('.dlg-panel').prepend(el);
   }
   el = el || document.getElementById('hb-notis');
   if (!el) return;
-  const rost = !Tal.finns ? '<p class="varn">⚠️ Webbläsaren kan inte läsa upp text. Escucha och Escribe visas som text i stället.</p>'
-    : !Tal.laddad ? '<p>🔊 Letar efter en spansk röst…</p>'
-    : !Tal.rost ? '<p class="varn">⚠️ Ingen spansk röst hittades på den här enheten, så uppläsningen kan låta fel. Prova Chrome eller Edge, eller installera en spansk röst i enhetens inställningar för tal.</p>'
-    : `<p>🔊 Spansk röst: ${esc(Tal.rost.name)} (${esc(Tal.rost.lang)})</p>`;
-  const mik = talOk ? '<p>🎤 Habla använder mikrofonen och taligenkänning.</p>'
-    : '<p>🎤 Taligenkänning finns inte här' + (tvingaAv ? ' (avstängd)' : ' (fungerar bäst i Chrome och Edge)') + '. I Habla säger du ordet högt och bedömer dig själv.</p>';
+  const rost = !Tal.finns ? '<p class="varn">⚠️ Webbläsaren kan inte läsa upp text. Lyssna och skriv visas som text i stället.</p>'
+    : !Tal.laddad ? `<p>🔊 Letar efter en röst på ${esc(S.pa)}…</p>`
+    : !Tal.rost ? `<p class="varn">⚠️ Ingen röst på ${esc(S.pa)} hittades på den här enheten, så uppläsningen kan låta fel. Prova Chrome eller Edge, eller installera en röst för ${esc(S.pa)} i enhetens inställningar för tal.</p>`
+    : `<p>🔊 Röst: ${esc(Tal.rost.name)} (${esc(Tal.rost.lang)})</p>`;
+  const mik = talOk ? '<p>🎤 Säg-utmaningen använder mikrofonen och taligenkänning.</p>'
+    : '<p>🎤 Taligenkänning finns inte här' + (tvingaAv ? ' (avstängd)' : ' (fungerar bäst i Chrome och Edge)') + '. När du ska säga ordet bedömer du dig själv.</p>';
   el.innerHTML = rost + mik;
 }
 Tal.onAndrad = () => ritaNotis(null);
 
 /* ---------- spelet ---------- */
 function startaSpel(ctx) {
-  const N = NIVA[ctx.niva];
-  if (ctx.bana.sprak && ctx.bana.sprak !== Tal.lang) Tal.init(ctx.bana.sprak);
+  const sp = sprakAv(ctx.bana) || valt;
+  if (sp !== valt) { valt = sp; S = SPRAK[sp]; }
+  if ((ctx.bana.sprak || S.lang) !== Tal.lang) Tal.init(ctx.bana.sprak || S.lang);
+  const f = hamtaF(sp);
+  const N = installning(svarighet(f.v, ctx.niva), ctx.niva);
   ctx.stage.innerHTML = '<div class="hb-wrap"><div class="hb-tid av"><i></i></div><div class="hb-kort" id="hb-kort"></div></div>';
   const pool = [];
   (ctx.bana.pool || ctx.bana.begrepp).forEach(b => { if (!pool.some(x => x.ord === b.ord)) pool.push(b); });
   G = {
-    ctx, N, pool, lang: ctx.bana.sprak || 'es-ES', ovning: !!ctx.bana.ovning,
+    ctx, N, pool, lang: ctx.bana.sprak || S.lang, ovning: !!ctx.bana.ovning,
+    sp, f, fStart: f.v,
     rundor: ctx.bana.ovning ? Math.min(RUNDOR, Math.max(8, ctx.bana.begrepp.length * 2)) : RUNDOR,
     kort: ctx.stage.querySelector('#hb-kort'), tidEl: ctx.stage.querySelector('.hb-tid'),
     poang: 0, liv: N.liv, runda: 0, svit: 0, basta: 0,
@@ -366,6 +500,7 @@ function startaSpel(ctx) {
 const kombo = () => G.svit >= 10 ? 4 : G.svit >= 6 ? 3 : G.svit >= 3 ? 2 : 1;
 
 function uppdateraHud() {
+  G.ctx.hud('niva', S.flagga + ' Nivå', steg(G.f.v));
   G.ctx.hud('runda', 'Runda', `${Math.max(1, G.runda)}/${G.rundor}`);
   G.ctx.hud('liv', 'Liv', G.N.liv ? ('♥'.repeat(Math.max(0, G.liv)) || '–') : '∞');
   G.ctx.hud('kombo', 'Kombo', '×' + kombo());
@@ -377,7 +512,29 @@ function valjTyp() {
   for (const [k, v] of t) { r -= v; if (r <= 0) return k; }
   return t[0][0];
 }
-const nastaOrd = () => G.ctx.fragor.nasta(1).begrepp;
+// Två kandidater från motorn (som redan lyfter fram missade ord). Ett missat ord går före,
+// annars det vars längd passar svårigheten bäst: korta ord först, längre ord och fraser sedan.
+function nastaOrd() {
+  const a = G.ctx.fragor.nasta(1).begrepp;
+  if (a.vikt > 1.5 || G.pool.length < 6) return a;
+  const b = G.ctx.fragor.nasta(1).begrepp;
+  const mal = G.N.D / 100, langd = x => Math.min(1, Math.max(0, (karna(x.ord).length - 3) / 12));
+  return Math.abs(langd(b) - mal) < Math.abs(langd(a) - mal) ? b : a;
+}
+
+// Flyttar färdigheten efter ett svar. utfall: 1 = rätt, 0,6 = nästan, 0 = fel. Självbedömning väger hälften.
+function justera(utfall, vikt = 1) {
+  const f = G.f, fore = steg(f.v);
+  const k = (f.n < 20 ? 10 : 6) * vikt;
+  f.v = Math.max(0, Math.min(100, f.v + k * (utfall - MAL)));
+  f.n++;
+  store.set(fKey(G.sp), f);
+  const D = svarighet(f.v, G.ctx.niva);
+  Object.assign(G.N, installning(D, G.ctx.niva), { liv: G.N.liv });
+  const nu = steg(f.v);
+  if (nu > fore) G.ctx.toast('Nivå ' + nu + ' ⬆', '#7CE0A0');
+  else if (nu < fore) G.ctx.toast('Nivå ' + nu, '#C9E0EE');
+}
 
 function nastaRunda() {
   if (G.slut) return;
@@ -390,8 +547,9 @@ function nastaRunda() {
 
 /* ---------- El Toro ---------- */
 function toroTyp() {
-  if (!G.N.typer.habla) return Tal.finns ? 'escucha' : 'lee';
-  return talOk ? 'habla' : Tal.finns ? 'escribe' : 'lee';
+  if (talOk && G.N.typer.habla) return 'habla';
+  if (Tal.finns && G.N.typer.escribe) return 'escribe';
+  return Tal.finns ? 'escucha' : 'lee';
 }
 function visaToro() {
   const ord = [];
@@ -402,10 +560,10 @@ function visaToro() {
   const vad = G.boss.typ === 'habla' ? 'Säg fem ord i rad' : G.boss.typ === 'escribe' ? 'Skriv fem ord i rad' : 'Klara fem ord i rad';
   G.kort.className = 'hb-kort in';
   G.kort.innerHTML = `
-    <div class="hb-toro">🐂</div>
-    <h2 class="hb-toro-t">¡El Toro!</h2>
+    <div class="hb-toro">${S.boss.ikon}</div>
+    <h2 class="hb-toro-t">${esc(S.boss.namn)}!</h2>
     <p class="hb-fraga" style="font-size:22px">${vad}. En miss avslutar rundan.<br>Klarar du alla fem väntar en stor bonus.</p>
-    <div class="hb-lyssna"><button class="hb-knapp stor fylld" id="hb-vamos">¡Vamos! ▶</button></div>`;
+    <div class="hb-lyssna"><button class="hb-knapp stor fylld" id="hb-vamos">${esc(S.boss.start)} ▶</button></div>`;
   G.kort.querySelector('#hb-vamos').onclick = startaToro;
   G.kort.querySelector('#hb-vamos').focus({ preventScroll: true });
   DLGSpel.ljud('niva');
@@ -428,8 +586,8 @@ function stall(typ, b) {
   G.tidEl.firstChild.style.width = '100%';
 
   const t = TYPER[typ];
-  const toro = G.boss ? `<span class="hb-badge toro">🐂 El Toro</span><span class="hb-steg">${G.boss.ord.map((_, i) => `<i class="${i < G.boss.steg ? 'ok' : i === G.boss.steg ? 'nu' : ''}"></i>`).join('')}</span>` : '';
-  let html = `<div class="hb-topp">${toro}<span class="hb-badge">${t.ikon} ${t.namn}</span><span class="hb-uppg">${G.sjalv ? 'Säg ordet högt och bedöm dig själv' : t.uppg}</span></div>`;
+  const toro = G.boss ? `<span class="hb-badge toro">${S.boss.ikon} ${esc(S.boss.namn)}</span><span class="hb-steg">${G.boss.ord.map((_, i) => `<i class="${i < G.boss.steg ? 'ok' : i === G.boss.steg ? 'nu' : ''}"></i>`).join('')}</span>` : '';
+  let html = `<div class="hb-topp">${toro}<span class="hb-badge">${t.ikon} ${esc(typNamn(typ))}</span><span class="hb-uppg">${G.sjalv ? 'Säg ordet högt och bedöm dig själv' : t.uppg()}</span></div>`;
   const lyssnaKnappar = `<div class="hb-lyssna"><button class="hb-knapp" data-spela="1">🔊 Lyssna igen</button><button class="hb-knapp" data-spela="0.7">🐢 Långsamt</button></div>`;
 
   if (typ === 'escucha' || typ === 'lee') {
@@ -437,17 +595,17 @@ function stall(typ, b) {
     G.alt = shuffle([b, ...andra]).map(x => ({ x, ratt: x === b, text: typ === 'escucha' ? x.def : x.ord }));
     if (typ === 'escucha') html += Tal.finns ? `<div class="hb-fraga"><small>Vad betyder ordet du hör?</small>🎧</div>${lyssnaKnappar}`
       : `<div class="hb-fraga"><small>Vad betyder…</small>${esc(b.ord)}</div>`;
-    else html += `<div class="hb-fraga"><small>Vad heter det på spanska?</small>${esc(b.def)}</div>`;
+    else html += `<div class="hb-fraga"><small>Vad heter det på ${esc(S.pa)}?</small>${esc(b.def)}</div>`;
     html += `<div class="hb-alt">${G.alt.map((a, i) => `<button data-i="${i}"><span class="n">${i + 1}</span>${esc(a.text)}</button>`).join('')}</div>`;
   } else if (typ === 'habla') {
-    html += `<div class="hb-fraga"><small>Säg på spanska:</small>${esc(b.def)}</div>`;
+    html += `<div class="hb-fraga"><small>Säg på ${esc(S.pa)}:</small>${esc(b.def)}</div>`;
     html += G.sjalv ? sjalvHtml() : mikInfoOk() ? mikHtml() : infoHtml();
   } else {
-    const hjalp = !Tal.finns ? `<div class="hb-fraga"><small>Skriv på spanska:</small>${esc(b.def)}</div>`
+    const hjalp = !Tal.finns ? `<div class="hb-fraga"><small>Skriv på ${esc(S.pa)}:</small>${esc(b.def)}</div>`
       : `<div class="hb-fraga"><small>Skriv ordet du hör</small>✍️</div>${lyssnaKnappar}${N.hjalp ? `<p class="hb-status">Betyder: ${esc(b.def)}</p>` : ''}`;
     html += `${hjalp}<div class="hb-skriv">
-      <input class="hb-in" id="hb-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="es" aria-label="Skriv ordet på spanska">
-      <div class="hb-acc">${ACCENTER.map(c => `<button data-acc="${c}" aria-label="Skriv ${c}">${c}</button>`).join('')}</div>
+      <input class="hb-in" id="hb-in" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" lang="${S.lang.slice(0, 2)}" aria-label="Skriv ordet på ${esc(S.pa)}">
+      ${S.accenter.length ? `<div class="hb-acc">${S.accenter.map(c => `<button data-acc="${c}" aria-label="Skriv ${c}">${c}</button>`).join('')}</div>` : ''}
       <button class="hb-knapp stor fylld" id="hb-skicka">Skicka ⏎</button></div>`;
   }
   G.kort.className = 'hb-kort';
@@ -467,7 +625,7 @@ function stall(typ, b) {
 const mikInfoOk = () => store.get('dlg_habla_mikinfo', false);
 const mikHtml = () => `<div class="hb-mikzon"><button class="hb-mik" id="hb-mik" aria-label="Håll in och prata">🎤</button><div class="hb-status" id="hb-status">Håll in knappen (eller mellanslag) och säg ordet</div></div>`;
 const infoHtml = () => `<div class="hb-info"><p>🎤 Mikrofonen används bara medan du håller in knappen. Inget sparas. I Chrome tolkas talet av Googles taltjänst.</p><button class="hb-knapp fylld" id="hb-infook">Jag förstår ▶</button></div>`;
-const sjalvHtml = () => `<div class="hb-mikzon" id="hb-sjalv"><div class="hb-status">Säg ordet högt på spanska. Tryck sedan på Visa facit.</div><button class="hb-knapp stor fylld" id="hb-facitknapp">Visa facit 🔊</button></div>`;
+const sjalvHtml = () => `<div class="hb-mikzon" id="hb-sjalv"><div class="hb-status">Säg ordet högt på ${esc(S.pa)}. Tryck sedan på Visa facit.</div><button class="hb-knapp stor fylld" id="hb-facitknapp">Visa facit 🔊</button></div>`;
 
 function bindFraga() {
   const k = G.kort;
@@ -589,7 +747,7 @@ function tillSjalvbedomning(orsak) {
   if (G.boss) return stall(G.boss.typ, G.b);
   stall('habla', G.b);
   const s = G.kort.querySelector('#hb-sjalv .hb-status');
-  if (s && orsak) s.textContent = orsak + ' Säg ordet högt på spanska och tryck sedan på Visa facit.';
+  if (s && orsak) s.textContent = orsak + ` Säg ordet högt på ${S.pa} och tryck sedan på Visa facit.`;
 }
 function visaFacit() {
   if (G.lage !== 'fraga' || !G.sjalv || G.facit) return;
@@ -624,12 +782,14 @@ function avgor(res, info = {}) {
     if (nastan) x.vikt = Math.min(6, x.vikt + 1.5);
   }
   if (!ok) { const m = G.missade.get(b.ord) || { b, typer: new Set() }; m.typer.add(typ); G.missade.set(b.ord, m); }
+  const poangFaktor = N.poang;  // svårigheten när frågan ställdes
+  justera(ok ? 1 : nastan ? 0.6 : 0, info.sjalv ? 0.5 : 1);
 
   let p = 0;
   const forre = kombo();
   if (ok || nastan) {
     const fart = G.tidMax ? Math.max(0, 1 - G.aktiv / G.tidMax) : Math.max(0, 1 - G.aktiv / 12);
-    p = (100 + Math.round(100 * fart)) * forre * N.poang;
+    p = (100 + Math.round(100 * fart)) * forre * poangFaktor;
     if (res === 'perfekt') p *= 2;
     if (nastan) p *= 0.5;
     p = Math.round(p);
@@ -654,15 +814,15 @@ function visaFeedback(res, info, p, kostarLiv) {
   const { b, typ, N } = G;
   const ok = res === 'perfekt' || res === 'ratt';
   const farg = ok ? 'gron' : res === 'nastan' ? 'gul' : 'rod';
-  const rubrik = res === 'perfekt' ? '¡Perfecto!' : res === 'ratt' ? '¡Correcto!' : res === 'nastan' ? 'Casi' : res === 'tid' ? '¡Se acabó el tiempo!' : '¡Ay, no!';
+  const rubrik = S.rop[res === 'perfekt' ? 'perfekt' : res === 'ratt' ? 'ratt' : res === 'nastan' ? 'nastan' : res === 'tid' ? 'tid' : 'fel'];
   const delar = [];
   if (info.hort !== undefined) delar.push(`<p>Jag hörde: <b>”${esc(info.hort)}”</b>${res === 'perfekt' ? ' – dubbla poäng!' : ''}</p>`);
   if (info.skrivet !== undefined && !ok) {
-    const varfor = info.orsak === 'accent' ? 'Nästan! Kolla accenterna.' : info.orsak === 'artikel' ? 'Nästan! Glöm inte artikeln.' : '';
+    const varfor = info.orsak === 'accent' ? 'Nästan! Kolla accenterna.' : info.orsak === 'artikel' ? `Nästan! Glöm inte ”${esc(b.ord.split(/['’ ]/)[0])}”.` : '';
     delar.push(`<p>Du skrev: <b>${esc(info.skrivet)}</b>${varfor ? ' · ' + varfor : ''}</p>`);
   }
   if (info.valt !== undefined && !ok) delar.push(`<p>Du valde: <b>${esc(info.valt)}</b></p>`);
-  if (G.boss && G.boss.fail) delar.push('<p>🐂 El Toro vann den här gången. Rundan är slut.</p>');
+  if (G.boss && G.boss.fail) delar.push(`<p>${S.boss.ikon} ${esc(S.boss.namn)} vann den här gången. Rundan är slut.</p>`);
   const facit = info.skrivet !== undefined && !ok ? markera(b.ord, info.skrivet) : esc(b.ord);
   const sista = (G.N.liv && G.liv <= 0);
   const behoverKnapp = !ok || typ === 'habla' || sista || (G.boss && G.boss.fail);
@@ -704,9 +864,9 @@ function nasta() {
     const bonus = Math.round(2500 * G.N.poang * kombo());
     G.poang += bonus; G.ctx.setPoang(G.poang);
     G.boss = null; G.lage = 'olé';
-    G.ctx.toast('¡Olé! +' + fmt(bonus));
+    G.ctx.toast(S.boss.seger + ' +' + fmt(bonus));
     DLGSpel.ljud('niva');
-    G.kort.innerHTML = `<div class="hb-toro">🏆</div><h2 class="hb-toro-t">¡Olé!</h2><p class="hb-fraga" style="font-size:22px">Du besegrade El Toro. Bonus +${fmt(bonus)}</p>`;
+    G.kort.innerHTML = `<div class="hb-toro">🏆</div><h2 class="hb-toro-t">${esc(S.boss.seger)}</h2><p class="hb-fraga" style="font-size:22px">Du besegrade ${esc(S.boss.namn)}. Bonus +${fmt(bonus)}</p>`;
     G.auto = setTimeout(() => { if (!G.slut) nastaRunda(); }, 1600);
     return;
   }
@@ -751,18 +911,22 @@ function resultat() {
   if (!G) return {};
   const rader = Object.keys(TYPER).filter(t => G.stat[t].forsok).map(t => {
     const s = G.stat[t], pct = Math.round(100 * (s.ratt + s.nastan * 0.5) / s.forsok);
-    return `<div class="hb-ts"><span>${TYPER[t].ikon} ${TYPER[t].namn}</span><div class="bar"><i style="width:${pct}%"></i></div><b>${pct} %</b>
+    return `<div class="hb-ts"><span>${TYPER[t].ikon} ${esc(typNamn(t))}</span><div class="bar"><i style="width:${pct}%"></i></div><b>${pct} %</b>
       <small>${s.ratt} rätt${s.nastan ? `, ${s.nastan} nästan` : ''} av ${s.forsok}</small></div>`;
   }).join('');
   const miss = [...G.missade.values()];
-  const html = (rader ? `<div class="dlg-box"><h2>Träffprocent per utmaning</h2>${rader}</div>` : '')
+  const fore = steg(G.fStart), nu = steg(G.f.v);
+  const niva = G.f.n ? `<div class="dlg-box"><h2>Din nivå i ${esc(S.pa)}</h2>
+      <div class="hb-niva-rad"><div class="hb-stegbar" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i class="${i < nu ? 'ok' : ''}${i >= fore && i < nu ? ' ny' : ''}"></i>`).join('')}</div><b>${nu}/10</b></div>
+      <p class="dlg-small">${nu > fore ? `Upp från nivå ${fore}! Nästa gång börjar spelet svårare.` : nu < fore ? `Ner från nivå ${fore}. Nästa gång blir det lite lugnare – du hittar tillbaka.` : 'Samma nivå som när du började. Spelet börjar här nästa gång.'}</p></div>` : '';
+  const html = niva + (rader ? `<div class="dlg-box"><h2>Träffprocent per utmaning</h2>${rader}</div>` : '')
     + (miss.length ? `<div class="dlg-box"><h2>Ord att öva på</h2>
         <div class="hb-miss">${miss.map((m, i) => `<div><button data-ms="${i}" aria-label="Lyssna på ${esc(m.b.ord)}">🔊</button><span><b>${esc(m.b.ord)}</b>${esc(m.b.def)}</span></div>`).join('')}</div>
         <div class="dlg-row"><button class="dlg-btn small dark" id="hb-ova">Öva bara dessa (${miss.length}) ▶</button></div></div>`
-      : rader ? '<div class="dlg-box"><h2>Inga missar – ¡fantástico!</h2></div>' : '');
+      : rader ? `<div class="dlg-box"><h2>Inga missar – ${esc(S.rop.inga)}</h2></div>` : '');
   const bana = G.ctx.bana, pool = G.pool, rate = G.N.rate;
   return {
-    rubrik: G.klar ? '¡Olé!' : 'Fin del juego',
+    rubrik: G.klar ? S.rop.klar : S.rop.slut,
     html, doljMissade: true,
     efter(o) {
       o.querySelectorAll('[data-ms]').forEach(btn => btn.onclick = () => Tal.saga(miss[+btn.dataset.ms].b.ord, rate));

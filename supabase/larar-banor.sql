@@ -9,7 +9,7 @@ create table if not exists public."ArcadeBana" (
   id         text primary key default ('l-' || substr(md5(gen_random_uuid()::text), 1, 10)),
   namn       text not null check (char_length(namn) between 1 and 60),
   kurs       text not null check (char_length(kurs) between 1 and 40),
-  sprak      text check (sprak is null or sprak in ('es-ES')),
+  sprak      text,
   begrepp    jsonb not null check (
                jsonb_typeof(begrepp) = 'array'
                and jsonb_array_length(begrepp) between 4 and 200
@@ -37,6 +37,11 @@ language plpgsql set search_path = '' as $$ begin new.updated_at := now(); retur
 drop trigger if exists arcadebana_uppdaterad on public."ArcadeBana";
 create trigger arcadebana_uppdaterad before update on public."ArcadeBana"
   for each row execute function public.arcadebana_uppdaterad();
+
+-- Språken i ¡Habla!. Läggs till separat så att en äldre tabell (som bara tillät 'es-ES') också uppdateras.
+alter table public."ArcadeBana" drop constraint if exists "ArcadeBana_sprak_check";
+alter table public."ArcadeBana" add constraint "ArcadeBana_sprak_check"
+  check (sprak is null or sprak in ('es-ES', 'fr-FR', 'de-DE', 'en-GB'));
 
 alter table public."ArcadeBana" enable row level security;
 

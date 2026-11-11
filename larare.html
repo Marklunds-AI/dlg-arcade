@@ -80,16 +80,20 @@
               <legend>Typ av bana</legend>
               <div class="chips" id="b-typ">
                 <button type="button" class="chip" data-typ="begrepp" aria-pressed="true">Begrepp och förklaringar</button>
-                <button type="button" class="chip" data-typ="sprak" aria-pressed="false">Spanska glosor (¡Habla!)</button>
+                <button type="button" class="chip" data-typ="sprak" aria-pressed="false">Glosor (¡Habla!)</button>
               </div>
+            </fieldset>
+            <fieldset class="field" id="b-sprak-falt" hidden>
+              <legend>Språk</legend>
+              <div class="chips" id="b-sprak"></div>
             </fieldset>
             <div class="field">
               <span id="b-text-label">Begreppen</span>
               <p class="hint-text" id="b-hjalp"></p>
               <textarea class="textarea" id="b-text" rows="9" aria-labelledby="b-text-label" spellcheck="false"></textarea>
               <div class="file-row">
-                <label class="btn btn-secondary btn-md file-btn">Välj fil (.csv eller .txt)<input type="file" id="b-fil" accept=".csv,.txt,.tsv,text/csv,text/plain"></label>
-                <span class="hint-text">eller dra filen hit</span>
+                <label class="btn btn-secondary btn-md file-btn">Välj fil<input type="file" id="b-fil" accept=".docx,.xlsx,.pdf,.odt,.ods,.csv,.txt,.tsv"></label>
+                <span class="hint-text">eller dra filen hit. Word, Excel, PDF eller CSV – en tabell med begrepp och förklaring fungerar bäst. Google Dokument och Kalkylark: Arkiv → Ladda ned → Word eller Excel.</span>
               </div>
             </div>
             <div class="preview" id="b-preview" aria-live="polite"></div>
@@ -177,6 +181,7 @@
 <script src="assets/js/arcade.js"></script>
 <!-- QR-koden ritas med BF-Rushs egen generator (fungerar utan nät och utan externa bibliotek). -->
 <script src="spel/bf-rush/js/qr.js"></script>
+<script src="assets/js/dokument.js"></script>
 <script>
 renderChrome('larare');
 $('#arrow-klass').outerHTML = icon('arrow-right', 20);
@@ -277,17 +282,25 @@ loadSharedBanor().then(() => { renderAllaBanor(); fillBanor(); renderShare(); })
    kunna visa ett tydligt meddelande. */
 const LARAR_DOMAN = 'utb.lidkoping.se';
 const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce' } }) : null;
-let user = null, editId = null, typ = 'begrepp', parsed = { begrepp: [], fel: [] };
+let user = null, editId = null, typ = 'begrepp', sprak = 'es-ES', parsed = { begrepp: [], fel: [] };
 const isTeacher = u => !!u && (u.email || '').toLowerCase().endsWith('@' + LARAR_DOMAN);
 
+// Språken i ¡Habla! (samma koder som sprak i banor.js och kontrollen i larar-banor.sql)
+const SPRAKEN = {
+  'es-ES': { namn: 'Spanska', flagga: '🇪🇸', ex: ['la manzana', 'äpplet', 'el pan', 'brödet'] },
+  'fr-FR': { namn: 'Franska', flagga: '🇫🇷', ex: ['la pomme', 'äpplet', 'le pain', 'brödet'] },
+  'de-DE': { namn: 'Tyska', flagga: '🇩🇪', ex: ['der Apfel', 'äpplet', 'das Brot', 'brödet'] },
+  'en-GB': { namn: 'Engelska', flagga: '🇬🇧', ex: ['apple', 'äpple', 'to run', 'att springa'] }
+};
 const HJALP = {
-  begrepp: 'Ett begrepp per rad: <b>begrepp</b> och <b>förklaring</b> med tab, semikolon, kolon eller bindestreck emellan. Från Excel eller Google Kalkylark: markera de två kolumnerna, kopiera och klistra in här. Minst 4 begrepp.',
-  sprak: 'En glosa per rad: <b>spanska ; svenska</b>. Skriv substantiv med artikel, t.ex. <b>la manzana ; äpplet</b>. Från Excel eller Google Kalkylark: markera de två kolumnerna, kopiera och klistra in här. Minst 4 glosor.'
+  begrepp: () => 'Ett begrepp per rad: <b>begrepp</b> och <b>förklaring</b> med tab, semikolon, kolon eller bindestreck emellan. Från Excel eller Google Kalkylark: markera de två kolumnerna, kopiera och klistra in här. Minst 4 begrepp.',
+  sprak: () => { const x = SPRAKEN[sprak]; return `En glosa per rad: <b>${x.namn.toLowerCase()} ; svenska</b>. Skriv substantiv med artikel, t.ex. <b>${esc(x.ex[0])} ; ${esc(x.ex[1])}</b>. Från Excel eller Google Kalkylark: markera de två kolumnerna, kopiera och klistra in här. Minst 4 glosor.`; }
 };
 const EXEMPEL = {
-  begrepp: 'Anknytning ; Det känslomässiga bandet mellan barn och omsorgsperson.\nPiaget ; Utvecklingspsykolog som beskrev barns tänkande i stadier.',
-  sprak: 'la manzana ; äpplet\nel pan ; brödet'
+  begrepp: () => 'Anknytning ; Det känslomässiga bandet mellan barn och omsorgsperson.\nPiaget ; Utvecklingspsykolog som beskrev barns tänkande i stadier.',
+  sprak: () => { const e = SPRAKEN[sprak].ex; return `${e[0]} ; ${e[1]}\n${e[2]} ; ${e[3]}`; }
 };
+$('#b-sprak').innerHTML = Object.entries(SPRAKEN).map(([k, x]) => `<button type="button" class="chip" data-sprak="${k}" aria-pressed="${k === sprak}">${x.flagga} ${x.namn}</button>`).join('');
 
 /* Läser en lista: en rad per begrepp. Avgränsaren väljs för hela texten (tab, semikolon),
    annars per rad (" - ", ":" och för .csv även komma). Citattecken som Excel sätter runt fält tas bort. */
@@ -313,7 +326,7 @@ function parseList(text, isCsv) {
     if (sep) delar = splitCsv(rad, sep);
     else { const m = rad.match(/^(.+?)\s*(?:\s[-–—]\s|:)\s*(.+)$/); delar = m ? [m[1], m[2]] : [rad]; }
     const ord = (delar[0] || '').trim(), def = delar.slice(1).filter(Boolean).join(sep === ',' ? ', ' : ' ').trim();
-    if (i === 0 && /^(begrepp|ord|term|glosa|spanska)$/i.test(ord) && /^(definition|förklaring|betydelse|svenska|beskrivning)$/i.test(def)) return;
+    if (i === 0 && /^(begrepp|ord|term|glosa|spanska|franska|tyska|engelska)$/i.test(ord) && /^(definition|förklaring|betydelse|svenska|beskrivning)$/i.test(def)) return;
     if (!ord || !def) { fel.push({ rad: i + 1, text: rad, why: 'saknar förklaring' }); return; }
     if (ord.length > 80 || def.length > 300) { fel.push({ rad: i + 1, text: rad, why: 'för lång (max 80 tecken för begreppet och 300 för förklaringen)' }); return; }
     if (sett.has(ord.toLowerCase())) { fel.push({ rad: i + 1, text: rad, why: 'finns redan' }); return; }
@@ -330,7 +343,7 @@ function renderPreview() {
   const n = parsed.begrepp.length, ord = typ === 'sprak' ? ['glosa', 'glosor'] : ['begrepp', 'begrepp'];
   const ok = n >= 4;
   box.innerHTML = `<p class="${ok ? 'ok' : 'warn'}"><b>${n} ${n === 1 ? ord[0] : ord[1]}</b> ${ok ? 'hittade – så här blir banan:' : '– det behövs minst 4.'}</p>
-    ${n ? `<div class="preview-table"><table><thead><tr><th>${typ === 'sprak' ? 'Spanska' : 'Begrepp'}</th><th>${typ === 'sprak' ? 'Svenska' : 'Förklaring'}</th></tr></thead>
+    ${n ? `<div class="preview-table"><table><thead><tr><th>${typ === 'sprak' ? SPRAKEN[sprak].namn : 'Begrepp'}</th><th>${typ === 'sprak' ? 'Svenska' : 'Förklaring'}</th></tr></thead>
       <tbody>${parsed.begrepp.slice(0, 6).map(b => `<tr><td>${esc(b.ord)}</td><td>${esc(b.def)}</td></tr>`).join('')}</tbody></table>
       ${n > 6 ? `<p class="hint-text">… och ${n - 6} till.</p>` : ''}</div>` : ''}
     ${parsed.forMango ? '<p class="warn">Bara de 200 första kommer med.</p>' : ''}
@@ -338,32 +351,36 @@ function renderPreview() {
       <ul>${parsed.fel.slice(0, 20).map(f => `<li>Rad ${f.rad}: <i>${esc(f.text.slice(0, 80))}</i> – ${f.why}</li>`).join('')}</ul></details>` : ''}`;
 }
 
-function setTyp(ny) {
-  typ = ny;
+function setTyp(ny, nySprak = sprak) {
+  // kursen följer med när man byter språk, om den inte är ändrad till något eget
+  const kurs = $('#b-kurs').value.trim();
+  const autoKurs = !kurs || Object.values(SPRAKEN).some(x => x.namn === kurs);
+  typ = ny; sprak = SPRAKEN[nySprak] ? nySprak : 'es-ES';
   $('#b-typ').querySelectorAll('[data-typ]').forEach(b => b.setAttribute('aria-pressed', b.dataset.typ === typ));
-  $('#b-hjalp').innerHTML = HJALP[typ];
-  $('#b-text').placeholder = EXEMPEL[typ];
+  $('#b-sprak').querySelectorAll('[data-sprak]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sprak === sprak));
+  $('#b-sprak-falt').hidden = typ !== 'sprak';
+  $('#b-hjalp').innerHTML = HJALP[typ]();
+  $('#b-text').placeholder = EXEMPEL[typ]();
   $('#b-text-label').textContent = typ === 'sprak' ? 'Glosorna' : 'Begreppen';
-  if (typ === 'sprak' && !$('#b-kurs').value) $('#b-kurs').value = 'Spanska';
+  if (typ === 'sprak' && autoKurs) $('#b-kurs').value = SPRAKEN[sprak].namn;
   renderPreview();
 }
 $('#b-typ').addEventListener('click', e => { const b = e.target.closest('[data-typ]'); if (b) setTyp(b.dataset.typ); });
+$('#b-sprak').addEventListener('click', e => { const b = e.target.closest('[data-sprak]'); if (b) setTyp('sprak', b.dataset.sprak); });
 $('#b-text').addEventListener('input', () => { parsed.csv = false; renderPreview(); });
 
-// Filer: Excel sparar ofta CSV i Windows-1252, så läs som UTF-8 och fall tillbaka om det inte går.
+// Filer: Word, Excel, PDF och text läses av assets/js/dokument.js. Texten hamnar i rutan,
+// så att läraren ser och kan rätta det som lästes in innan banan sparas.
 async function readFile(file) {
-  if (/\.(xlsx?|ods|numbers)$/i.test(file.name)) {
-    $('#b-msg').innerHTML = '<span class="warn">Excel-filer går inte att läsa direkt. Spara som <b>CSV</b> (Arkiv → Spara som → CSV) eller kopiera kolumnerna och klistra in dem.</span>';
-    return;
-  }
-  const buf = await file.arrayBuffer();
-  let text;
-  try { text = new TextDecoder('utf-8', { fatal: true }).decode(buf); }
-  catch (e) { text = new TextDecoder('windows-1252').decode(buf); }
-  $('#b-text').value = text;
-  parsed.csv = /\.csv$/i.test(file.name);
+  const msg = $('#b-msg');
+  msg.textContent = 'Läser ' + file.name + '…';
+  let res;
+  try { res = await DLGDokument.las(file); }
+  catch (e) { msg.innerHTML = `<span class="warn">${esc(e.message)}</span>`; return; }
+  $('#b-text').value = res.text;
+  parsed.csv = !!res.csv;
   if (!$('#b-namn').value) $('#b-namn').value = file.name.replace(/\.[^.]+$/, '').replace(/[_-]+/g, ' ').slice(0, 60);
-  $('#b-msg').textContent = '';
+  msg.innerHTML = res.info ? `<span class="ok">${esc(res.info)}</span> Rätta gärna i rutan ovan innan du sparar.` : '';
   renderPreview();
 }
 $('#b-fil').addEventListener('change', e => { if (e.target.files[0]) readFile(e.target.files[0]); e.target.value = ''; });
@@ -378,7 +395,7 @@ function resetForm() {
   $('#form-h').textContent = 'Ny bana';
   $('#b-spara').textContent = 'Spara banan';
   $('#b-avbryt').hidden = true;
-  setTyp('begrepp');
+  setTyp('begrepp', 'es-ES');
 }
 $('#b-avbryt').addEventListener('click', () => { resetForm(); $('#b-msg').textContent = ''; });
 
@@ -395,7 +412,7 @@ $('#ban-form').addEventListener('submit', async e => {
   const namn = $('#b-namn').value.trim(), kurs = $('#b-kurs').value.trim();
   if (!namn || !kurs) { msg.innerHTML = '<span class="warn">Skriv ett namn och en kurs.</span>'; return; }
   if (parsed.begrepp.length < 4) { msg.innerHTML = '<span class="warn">Banan behöver minst 4 begrepp.</span>'; return; }
-  const rad = { namn, kurs, sprak: typ === 'sprak' ? 'es-ES' : null, begrepp: parsed.begrepp,
+  const rad = { namn, kurs, sprak: typ === 'sprak' ? sprak : null, begrepp: parsed.begrepp,
     publik: document.querySelector('[name="b-publik"]:checked').value === 'ja' };
   $('#b-spara').disabled = true; msg.textContent = 'Sparar…';
   const { data, error } = editId
@@ -444,7 +461,7 @@ $('#mine-list').addEventListener('click', async e => {
     const x = mine.find(m => m.id === b.dataset.andra);
     editId = x.id;
     $('#b-namn').value = x.namn; $('#b-kurs').value = x.kurs;
-    setTyp(x.sprak ? 'sprak' : 'begrepp');
+    setTyp(x.sprak ? 'sprak' : 'begrepp', x.sprak || 'es-ES');
     $('#b-text').value = x.begrepp.map(c => c.ord + ' ; ' + c.def).join('\n');
     document.querySelector(`[name="b-publik"][value="${x.publik ? 'ja' : 'nej'}"]`).checked = true;
     $('#form-h').textContent = 'Ändra ' + x.namn;
