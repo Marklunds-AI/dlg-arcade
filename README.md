@@ -182,7 +182,12 @@ Resten sköter sig självt:
 
 På `larare.html` loggar lärare in med sitt Google-konto på skolan och laddar upp en begreppslista. Den blir en bana i alla spel som har banbanken (glosor i spanska, franska, tyska eller engelska blir banor i ¡Habla!).
 
-- **Format:** en rad per begrepp, med begrepp och förklaring åtskilda av tab, semikolon, kolon eller bindestreck. Det går att klistra in två kolumner direkt från Excel eller Google Kalkylark, eller att välja en .csv- eller .txt-fil. En rubrikrad som "Begrepp; Förklaring" hoppas över. 4–200 begrepp.
+- **Format:** en rad per begrepp, med begrepp och förklaring åtskilda av tab, semikolon, kolon eller bindestreck. Det går att klistra in två kolumner direkt från Excel eller Google Kalkylark. En rubrikrad som "Begrepp; Förklaring" hoppas över. 4–200 begrepp.
+- **Filer** (`assets/js/dokument.js`): Word (.docx), Excel (.xlsx), PDF, OpenDocument (.odt, .ods), .csv och .txt. Det som läses in hamnar i textrutan, så att läraren kan rätta innan banan sparas.
+  - Word: en tabell med begrepp och förklaring (numreringskolumner och extra kolumner hoppas över), rader som "Begrepp – förklaring", begrepp i fetstil följt av förklaringen, eller begreppet ensamt i fetstil med förklaringen i stycket under. Rubriker hoppas över.
+  - Excel: första bladet med två ifyllda kolumner.
+  - PDF: texten rad för rad, och tabeller känns igen på luckan mellan kolumnerna. PDF-läsaren (pdf.js 4.10.38 från jsDelivr) hämtas bara när någon väljer en PDF. Inskannade PDF:er (bilder) går inte att läsa.
+  - Gamla .doc och .xls, Pages och Numbers går inte att läsa. Spara som .docx, .xlsx eller PDF. Google Dokument och Kalkylark: Arkiv → Ladda ned → Word eller Excel.
 - **Synlighet:** *Bara med länk* (banan syns bara via länken eller QR-koden, `?bana=l-xxxxxxxxxx`) eller *Alla i spelen* (visas under sin kurs för alla).
 - **Behörighet:** bara konton på `@utb.lidkoping.se` som loggat in med Google får skapa banor. Det kontrolleras i databasen (`ar_larare()` i `supabase/larar-banor.sql`), inte bara i sidan. Var och en kan bara ändra och ta bort sina egna banor.
 - **Spelen** hämtar lärarbanorna när startskärmen öppnas (`DLGSpel.laddaDelade()` i `dlg-spel.js`). Svarar inte Supabase inom 4 s spelar man med de inbyggda banorna.
