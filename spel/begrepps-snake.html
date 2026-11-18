@@ -1,270 +1,352 @@
 <!DOCTYPE html>
-<html lang="sv" class="h-full bg-slate-950 text-slate-100">
+<html lang="sv">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>Begrepps-Snake Deluxe</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;600;800;900&family=Rajdhani:wght@500;600;700&display=swap" rel="stylesheet">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Begrepps-Snake Deluxe – DLG Arcade</title>
+    <link rel="icon" href="../assets/img/favicon.svg">
     <style>
-        html, body { height: 100%; }
+        /* Strukturen (topprad, startskärm, paus, resultat) följer de andra spelen i DLG Arcade.
+           Utseendet är Snakes eget: neon på mörk botten, Orbitron i rubriker och Rajdhani i text. */
+        @font-face { font-family: "Orbitron"; font-weight: 400 900; font-display: swap; src: url("../assets/fonts/Orbitron-400-900-normal.woff2") format("woff2"); }
+        @font-face { font-family: "Rajdhani"; font-weight: 500; font-display: swap; src: url("../assets/fonts/Rajdhani-500-normal.woff2") format("woff2"); }
+        @font-face { font-family: "Rajdhani"; font-weight: 600; font-display: swap; src: url("../assets/fonts/Rajdhani-600-normal.woff2") format("woff2"); }
+        @font-face { font-family: "Rajdhani"; font-weight: 700; font-display: swap; src: url("../assets/fonts/Rajdhani-700-normal.woff2") format("woff2"); }
+
+        :root {
+            --bg: #020617; --panel: #0f172a; --panel-2: #1e293b; --line: #1e293b; --line-2: #334155;
+            --text: #f1f5f9; --text-2: #cbd5e1; --dim: #94a3b8;
+            --cyan: #22d3ee; --cyan-2: #06b6d4; --pink: #ec4899; --pink-2: #f472b6; --yellow: #facc15; --yellow-2: #fde047;
+            --green: #34d399; --rose: #fb7185; --orange: #fb923c; --sky: #38bdf8; --blue: #60a5fa; --red: #f87171;
+            --rubrik: "Orbitron", "Segoe UI", sans-serif;
+            --brod: "Rajdhani", "Segoe UI", sans-serif;
+        }
+        * { box-sizing: border-box; }
+        html, body { height: 100%; margin: 0; }
         body {
-            font-family: 'Rajdhani', 'Segoe UI', sans-serif;
-            touch-action: manipulation;
-            user-select: none;
-            -webkit-user-select: none;
-            height: 100dvh;
+            height: 100dvh; overflow: hidden; background: var(--bg); color: var(--text);
+            font-family: var(--brod); font-size: 16px; font-weight: 500; line-height: 1.4;
+            -webkit-font-smoothing: antialiased; touch-action: manipulation; user-select: none; -webkit-user-select: none;
+            display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 8px;
         }
         input, textarea { user-select: text; -webkit-user-select: text; }
-        .font-orbitron { font-family: 'Orbitron', 'Segoe UI', sans-serif; }
-        .neon-glow-cyan { text-shadow: 0 0 10px rgba(6,182,212,0.7), 0 0 20px rgba(6,182,212,0.4); }
-        .neon-glow-yellow { text-shadow: 0 0 10px rgba(250,204,21,0.6), 0 0 20px rgba(250,204,21,0.3); }
-        .neon-box-yellow {
-            box-shadow: 0 0 15px rgba(250,204,21,0.25), inset 0 0 15px rgba(250,204,21,0.12);
-            border: 1px solid rgba(250,204,21,0.55);
-        }
-        .neon-box-repeat {
-            box-shadow: 0 0 18px rgba(236,72,153,0.35), inset 0 0 15px rgba(236,72,153,0.15);
-            border-color: rgba(236,72,153,0.7) !important;
-        }
-        .trippy-effect { animation: trippyHue 2s infinite linear; }
-        @keyframes trippyHue {
-            0% { filter: hue-rotate(0deg) contrast(120%); }
-            50% { filter: hue-rotate(180deg) contrast(150%); }
-            100% { filter: hue-rotate(360deg) contrast(120%); }
-        }
-        .pulse-btn { animation: btnPulse 2s infinite ease-in-out; }
-        @keyframes btnPulse { 0%,100% { transform: scale(1); } 50% { transform: scale(1.04); } }
-        .q-flash { animation: qFlash 0.5s ease-out; }
-        @keyframes qFlash {
-            0% { transform: scale(0.97); box-shadow: 0 0 35px rgba(250,204,21,0.7), inset 0 0 20px rgba(250,204,21,0.3); }
-            100% { transform: scale(1); }
-        }
-        .record-hot { color: #f43f5e !important; text-shadow: 0 0 12px rgba(244,63,94,0.8); }
-        .diff-btn[aria-pressed="true"] { background: rgba(6,182,212,0.18); border-color: #22d3ee; color: #fff; box-shadow: 0 0 14px rgba(6,182,212,0.35); }
+        button, input, textarea { font: inherit; color: inherit; }
+        button { cursor: pointer; }
+        h1, h2, h3, p { margin: 0; }
+        .hidden { display: none !important; }
+        button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
         ::-webkit-scrollbar { width: 6px; }
-        ::-webkit-scrollbar-track { background: rgba(15,23,42,0.6); }
-        ::-webkit-scrollbar-thumb { background: rgba(6,182,212,0.4); border-radius: 3px; }
-        select option { background: #0f172a; }
-        button:focus-visible, select:focus-visible, textarea:focus-visible, input:focus-visible {
-            outline: 2px solid #22d3ee; outline-offset: 2px;
-        }
-        .board td { padding: 3px 6px; }
-        .board tr:first-child td { color: #facc15; font-weight: 700; }
-        @media (prefers-reduced-motion: reduce) {
-            .trippy-effect, .pulse-btn, .animate-bounce, .animate-pulse, .q-flash { animation: none !important; }
-        }
+        ::-webkit-scrollbar-track { background: rgba(15,23,42,.6); }
+        ::-webkit-scrollbar-thumb { background: rgba(6,182,212,.4); border-radius: 3px; }
+
+        /* ---------- topprad ---------- */
+        .hud { flex: none; width: 100%; max-width: 1152px; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+               padding: 8px 12px; background: rgba(15,23,42,.8); border: 1px solid var(--line); border-radius: 12px; }
+        .logo { margin-right: auto; font-family: var(--rubrik); font-weight: 900; font-size: 20px; letter-spacing: .05em; white-space: nowrap;
+                background: linear-gradient(90deg, var(--cyan), var(--pink), var(--yellow)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .stat { display: flex; align-items: baseline; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(255,255,255,.07);
+                font-size: 13px; font-weight: 700; color: var(--dim); text-transform: uppercase; letter-spacing: .05em; white-space: nowrap; }
+        .stat b { font-family: var(--rubrik); font-size: 17px; font-weight: 700; letter-spacing: 0; text-transform: none; font-variant-numeric: tabular-nums; transition: color .2s; }
+        .stat.poang b { color: var(--cyan); } .stat.rekord b { color: var(--yellow); } .stat.combo b { color: var(--pink); } .stat.klart b { color: var(--green); }
+        .record-hot { color: #f43f5e !important; text-shadow: 0 0 12px rgba(244,63,94,.8); }
+        .iconbtn { width: 38px; height: 34px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--panel-2); font-size: 15px; line-height: 1; }
+        .iconbtn:hover { background: var(--line-2); }
+
+        /* ---------- frågan ---------- */
+        .fraga { flex: none; width: 100%; max-width: 1152px; display: flex; flex-direction: column; align-items: center; text-align: center;
+                 padding: 8px 16px; border-radius: 12px; background: rgba(2,6,23,.8);
+                 border: 1px solid rgba(250,204,21,.55); box-shadow: 0 0 15px rgba(250,204,21,.25), inset 0 0 15px rgba(250,204,21,.12); }
+        .fraga .etikett { font-size: 12px; font-weight: 700; letter-spacing: .05em; color: rgba(234,179,8,.9); }
+        .fraga.repetition { border-color: rgba(236,72,153,.7); box-shadow: 0 0 18px rgba(236,72,153,.35), inset 0 0 15px rgba(236,72,153,.15); }
+        .fraga.repetition .etikett { color: var(--pink-2); }
+        .fraga .text { font-size: clamp(16px, 2.2vw, 21px); font-weight: 700; line-height: 1.3; color: var(--yellow-2);
+                       text-shadow: 0 0 10px rgba(250,204,21,.6), 0 0 20px rgba(250,204,21,.3); }
+        .fraga .svar { min-height: 20px; font-size: 14px; color: var(--dim); line-height: 1.3; }
+        .q-flash { animation: qFlash .5s ease-out; }
+        @keyframes qFlash { 0% { transform: scale(.97); box-shadow: 0 0 35px rgba(250,204,21,.7), inset 0 0 20px rgba(250,204,21,.3); } 100% { transform: scale(1); } }
+        .ok { color: var(--green); font-weight: 700; } .fel { color: var(--rose); font-weight: 700; } .rep { color: #f9a8d4; } .ljus { color: var(--text-2); }
+
+        /* ---------- spelplanen ---------- */
+        .stage { flex: 1; min-height: 0; width: 100%; max-width: 1152px; display: flex; align-items: center; justify-content: center; }
+        #canvasContainer { position: relative; overflow: hidden; border-radius: 16px; background: var(--panel);
+                           border: 2px solid rgba(6,182,212,.4); box-shadow: 0 25px 50px -12px rgba(0,0,0,.5); }
+        #gameCanvas { display: block; width: 100%; height: 100%; background: var(--bg); }
+        #powerupBar { position: absolute; top: 8px; left: 8px; right: 8px; z-index: 10; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; pointer-events: none; }
+        .effekt { display: flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: rgba(15,23,42,.9); border: 1px solid;
+                  font-size: 13px; font-weight: 700; animation: puls 2s cubic-bezier(.4,0,.6,1) infinite; }
+        .effekt .tid { color: var(--dim); font-family: ui-monospace, Menlo, Consolas, monospace; }
+        @keyframes puls { 50% { opacity: .5; } }
+        .trippy-effect { animation: trippyHue 2s infinite linear; }
+        @keyframes trippyHue { 0% { filter: hue-rotate(0deg) contrast(120%); } 50% { filter: hue-rotate(180deg) contrast(150%); } 100% { filter: hue-rotate(360deg) contrast(120%); } }
+        .paus { position: absolute; inset: 0; z-index: 20; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px;
+                padding: 24px; text-align: center; background: rgba(2,6,23,.85); backdrop-filter: blur(4px); }
+        .paus h2 { font-family: var(--rubrik); font-weight: 900; font-size: clamp(28px, 6vw, 44px); letter-spacing: .1em; color: var(--yellow); }
+        .paus p { color: var(--text-2); }
+
+        /* ---------- under spelplanen ---------- */
+        .fot { flex: none; width: 100%; max-width: 1152px; display: none; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px 10px; font-size: 13px; color: var(--dim); }
+        .fot .marken { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; }
+        .marke { display: flex; align-items: center; gap: 4px; padding: 3px 8px; border-radius: 6px; font-size: 13px; border: 1px solid var(--line); background: rgba(2,6,23,.4); color: #64748b; }
+        .marke.klar { background: rgba(245,158,11,.2); border-color: rgba(245,158,11,.5); color: #fcd34d; font-weight: 600; }
+        .pad { flex: none; width: 100%; max-width: 230px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; padding-bottom: env(safe-area-inset-bottom); }
+        .pad button { height: 46px; border-radius: 12px; background: var(--panel-2); border: 1px solid var(--line-2); font-size: 20px; touch-action: none; }
+        .pad button:active { background: #0891b2; }
+        @media (min-width: 768px) { .pad { display: none; } .fot { display: flex; } }
+        @media (max-width: 560px) { .logo { display: none; } .hud { padding: 6px 8px; gap: 5px; justify-content: flex-end; } .stat { padding: 3px 9px; font-size: 11px; gap: 4px; } .stat b { font-size: 14px; } .stat.rekord { display: none; } }
+
+        /* ---------- skärmar: start, resultat, dialoger ---------- */
+        .overlay { position: fixed; inset: 0; z-index: 40; background: rgba(2,6,23,.95); backdrop-filter: blur(12px); overflow-y: auto;
+                   display: flex; align-items: flex-start; justify-content: center; padding: 28px 14px 24px; }
+        .overlay.dialog { z-index: 50; align-items: center; background: rgba(2,6,23,.9); }
+        .panel { width: min(720px, 100%); margin: auto 0; display: flex; flex-direction: column; gap: 16px; }
+        .panel h1 { font-family: var(--rubrik); font-weight: 900; font-size: clamp(30px, 7vw, 56px); line-height: 1; letter-spacing: .02em; text-transform: uppercase; overflow-wrap: anywhere; }
+        .panel h1 span { background: linear-gradient(90deg, var(--cyan), var(--pink)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+        .lead { font-size: clamp(17px, 2.4vw, 21px); line-height: 1.35; color: var(--text-2); }
+        .box { display: flex; flex-direction: column; gap: 10px; padding: 16px 18px; border-radius: 16px; background: rgba(15,23,42,.9); border: 1px solid rgba(6,182,212,.35); }
+        .box.gul { border-color: rgba(234,179,8,.4); } .box.rosa { border-color: rgba(236,72,153,.4); }
+        .box h2 { font-family: var(--rubrik); font-weight: 700; font-size: 15px; letter-spacing: .06em; text-transform: uppercase; color: var(--cyan); }
+        .box.gul h2 { color: var(--yellow); } .box.rosa h2 { color: var(--pink-2); }
+        .small { font-size: 14px; color: var(--dim); }
+        .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 52px; padding: 0 26px; border-radius: 12px; border: 0;
+               font-family: var(--rubrik); font-weight: 900; font-size: 17px; letter-spacing: .06em; text-transform: uppercase; color: var(--bg);
+               background: linear-gradient(90deg, var(--cyan-2), #2dd4bf, var(--green)); box-shadow: 0 10px 15px -3px rgba(6,182,212,.4); transition: filter .15s, transform .15s; }
+        .btn:hover { filter: brightness(1.1); } .btn:active { transform: scale(.96); }
+        .btn.ghost { background: var(--panel-2); border: 1px solid var(--line-2); color: var(--text-2); box-shadow: none; font-family: var(--brod); font-weight: 700; letter-spacing: 0; text-transform: none; }
+        .btn.ghost:hover { background: var(--line-2); filter: none; }
+        .btn.gul { background: linear-gradient(90deg, var(--yellow), #f59e0b); box-shadow: none; }
+        .btn.fara { border-color: rgba(244,63,94,.5); color: #fda4af; }
+        .btn.small { height: 40px; padding: 0 16px; font-size: 15px; }
+        .btn:disabled { opacity: .5; cursor: default; }
+        .pulse-btn { animation: btnPulse 2s infinite ease-in-out; }
+        @keyframes btnPulse { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.03); } }
+
+        .banor { display: flex; flex-direction: column; gap: 12px; }
+        .kurs { margin: 4px 0 -4px; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--dim); }
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chip { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--line-2); background: var(--bg); color: var(--text-2); font-weight: 700; font-size: 15px; transition: border-color .15s; }
+        .chip small { margin-left: 4px; font-weight: 500; color: var(--dim); }
+        .chip:hover { border-color: rgba(6,182,212,.6); }
+        .chip[aria-pressed="true"] { background: rgba(6,182,212,.18); border-color: var(--cyan); color: #fff; box-shadow: 0 0 14px rgba(6,182,212,.35); }
+        .niva { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .niva .chip { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 10px 8px; border-radius: 12px; }
+        .niva .chip span { font-family: var(--rubrik); font-size: 15px; }
+        .niva .chip small { margin: 0; font-size: 13px; text-align: center; }
+
+        .regler { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 6px; padding: 0; margin: 0; list-style: none; color: var(--text-2); }
+        .regler li { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border-radius: 8px; background: rgba(2,6,23,.5); border: 1px solid var(--line); }
+        .regler.bonus { grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
+        .t-gron { color: var(--green); } .t-rod { color: var(--rose); } .t-rosa { color: var(--pink-2); } .t-himmel { color: var(--sky); } .t-orange { color: var(--orange); }
+        .t-bla { color: var(--blue); } .t-gul { color: var(--yellow); } .t-chili { color: var(--red); } .t-cyan { color: #67e8f9; }
+
+        .board { width: 100%; border-collapse: collapse; font-size: 15px; color: var(--text-2); font-variant-numeric: tabular-nums; }
+        .board td { padding: 4px 6px; }
+        .board tr:first-child td { color: var(--yellow); font-weight: 700; }
+        .board tr.me { background: rgba(6,182,212,.15); }
+        .board .plats { width: 40px; } .board .p { text-align: right; font-family: var(--rubrik); }
+        .board tr td.tom { color: var(--dim); font-weight: 500; } .board tr td.felrad { color: #fda4af; font-weight: 500; }
+        .lank { align-self: flex-start; padding: 0; border: 0; background: none; font-size: 15px; font-weight: 700; color: var(--yellow); text-decoration: underline; text-underline-offset: 4px; }
+        .lank:hover { color: var(--yellow-2); }
+
+        .score { font-family: var(--rubrik); font-weight: 900; font-size: clamp(46px, 11vw, 80px); line-height: 1; color: var(--cyan); text-shadow: 0 0 10px rgba(6,182,212,.7), 0 0 20px rgba(6,182,212,.4); font-variant-numeric: tabular-nums; }
+        .kpi { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+        .kpi div { padding: 10px 12px; border-radius: 12px; background: rgba(255,255,255,.07); }
+        .kpi b { display: block; font-family: var(--rubrik); font-size: 20px; }
+        .kpi span { font-size: 13px; color: var(--dim); }
+        .falt { width: 100%; padding: 9px 12px; border-radius: 8px; background: var(--bg); border: 1px solid var(--line-2); color: var(--text); font-size: 16px; }
+        select.falt { appearance: auto; cursor: pointer; }
+        .valrad { display: flex; flex-direction: column; gap: 6px; }
+        textarea.falt { height: 160px; resize: vertical; font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 14px; }
+        .etikett-falt { display: block; font-size: 13px; font-weight: 700; color: var(--dim); margin-bottom: -6px; }
+        .msg { font-size: 15px; color: var(--dim); } .msg:empty { display: none; } .msg.bra { color: var(--green); font-weight: 700; } .msg.daligt { color: #fda4af; }
+        .ova { display: grid; gap: 8px; padding: 0; margin: 0; list-style: none; font-size: 15px; color: var(--dim); }
+        .ova li { padding: 4px 10px; border-left: 4px solid var(--pink); }
+        .ova strong { color: #f9a8d4; } .ova em { font-style: normal; color: #64748b; }
+        .dialog .box { width: min(520px, 100%); max-height: 90dvh; overflow-y: auto; background: var(--panel); }
+        .dialog .box h2 { font-size: 20px; font-weight: 900; text-transform: none; letter-spacing: 0; }
+        .dialog .rulla { flex: 1; min-height: 0; overflow-y: auto; }
+        .dialog .row.slut { justify-content: flex-end; }
+
+        @media (prefers-reduced-motion: reduce) { .trippy-effect, .pulse-btn, .effekt, .q-flash { animation: none !important; } }
     </style>
 </head>
-<body class="flex flex-col items-center bg-slate-950 text-slate-100 overflow-hidden p-2 sm:p-3 gap-2">
+<body>
 
-    <!-- HEADER / STATS -->
-    <header class="shrink-0 w-full max-w-6xl flex flex-wrap justify-between items-center gap-x-3 gap-y-1 bg-slate-900/80 px-3 py-2 rounded-xl border border-slate-800 backdrop-blur">
-        <h1 class="text-base sm:text-2xl font-black font-orbitron tracking-wider text-transparent bg-clip-text bg-gradient-to-r from-cyan-400 via-pink-500 to-yellow-400 neon-glow-cyan">
-            BEGREPPS-SNAKE <span class="text-[10px] sm:text-sm px-1.5 py-0.5 rounded bg-pink-600 text-white font-mono uppercase tracking-widest">DELUXE</span>
-        </h1>
-        <div class="flex items-center gap-3 sm:gap-6 text-sm sm:text-base">
-            <div class="flex flex-col items-center leading-tight">
-                <span class="text-[10px] sm:text-xs text-slate-400 uppercase font-bold tracking-wider">Poäng</span>
-                <span id="scoreDisplay" class="font-orbitron font-bold text-base sm:text-2xl text-cyan-400">0</span>
-            </div>
-            <div class="flex flex-col items-center leading-tight" title="Topplistans etta för vald lista och svårighetsgrad">
-                <span class="text-[10px] sm:text-xs text-slate-400 uppercase font-bold tracking-wider">🏆 Rekord</span>
-                <span id="highScoreDisplay" class="font-orbitron font-bold text-base sm:text-2xl text-yellow-400 transition-colors">–</span>
-            </div>
-            <div class="flex flex-col items-center leading-tight">
-                <span class="text-[10px] sm:text-xs text-slate-400 uppercase font-bold tracking-wider">Combo</span>
-                <span id="comboDisplay" class="font-orbitron font-bold text-base sm:text-2xl text-pink-500">x1</span>
-            </div>
-            <div class="flex flex-col items-center leading-tight">
-                <span class="text-[10px] sm:text-xs text-slate-400 uppercase font-bold tracking-wider">Klart</span>
-                <span id="progressDisplay" class="font-orbitron font-bold text-base sm:text-2xl text-emerald-400">0/0</span>
-            </div>
-            <button id="soundToggleBtn" class="p-1.5 sm:p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition-colors border border-slate-700" title="Växla ljud" aria-label="Växla ljud">🔊</button>
-        </div>
+    <!-- TOPPRAD -->
+    <header class="hud">
+        <div class="logo">BEGREPPS-SNAKE</div>
+        <span class="stat rekord" title="Topplistans etta för vald bana och nivå">Rekord <b id="highScoreDisplay">–</b></span>
+        <span class="stat combo">Combo <b id="comboDisplay">x1</b></span>
+        <span class="stat klart">Klart <b id="progressDisplay">0/0</b></span>
+        <span class="stat poang">Poäng <b id="scoreDisplay">0</b></span>
+        <button id="soundToggleBtn" class="iconbtn" aria-label="Ljud av/på">🔊</button>
+        <button id="pauseBtn" class="iconbtn" aria-label="Paus">❚❚</button>
     </header>
 
-    <!-- QUESTION HUD -->
-    <section id="questionBox" class="shrink-0 w-full max-w-6xl neon-box-yellow bg-slate-950/80 rounded-xl px-4 py-2 flex flex-col items-center justify-center text-center">
-        <span id="questionLabel" class="text-[11px] sm:text-xs text-yellow-500/80 font-bold tracking-wider">Vilket begrepp förklaras?</span>
-        <p id="questionText" class="text-base sm:text-xl font-bold text-yellow-300 neon-glow-yellow leading-snug">Välj en begreppslista och starta spelet.</p>
-        <p id="feedbackLine" class="min-h-[18px] text-xs sm:text-sm text-slate-400 leading-snug"></p>
+    <!-- FRÅGAN -->
+    <section id="questionBox" class="fraga">
+        <span id="questionLabel" class="etikett">Vilket begrepp förklaras?</span>
+        <p id="questionText" class="text">Välj en bana och starta spelet.</p>
+        <p id="feedbackLine" class="svar"></p>
     </section>
 
-    <!-- MAIN -->
-    <main class="flex-1 min-h-0 w-full max-w-6xl flex flex-col md:flex-row gap-3">
-
-        <div id="stageWrap" class="flex-1 min-h-0 min-w-0 flex items-center justify-center">
-            <div id="canvasContainer" class="relative rounded-2xl overflow-hidden bg-slate-900 border-2 border-cyan-500/40 shadow-2xl" style="width:600px;height:480px">
-                <canvas id="gameCanvas" width="600" height="480" class="w-full h-full block bg-slate-950"></canvas>
-
-                <!-- Effekter ligger ovanpå spelplanen så de inte tar höjd -->
-                <div id="powerupBar" class="absolute top-2 left-2 right-2 flex flex-wrap gap-1.5 justify-center pointer-events-none z-10"></div>
-
-                <!-- PAUSE -->
-                <div id="pauseOverlay" class="hidden absolute inset-0 bg-slate-950/80 backdrop-blur-sm flex flex-col items-center justify-center p-6 text-center z-20">
-                    <h2 class="text-3xl font-black font-orbitron text-yellow-400 mb-3 tracking-widest">PAUSAT</h2>
-                    <p class="text-slate-300 mb-5 text-sm">Läs förklaringen i lugn och ro.</p>
-                    <button id="resumeBtn" class="px-6 py-3 rounded-xl bg-cyan-500 text-slate-950 font-bold font-orbitron text-base shadow-lg shadow-cyan-500/30 hover:bg-cyan-400 transition-all">FORTSÄTT ▶️</button>
-                    <button id="quitBtn" class="mt-3 px-5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 text-sm font-bold hover:bg-slate-700">Avsluta och gå till menyn</button>
+    <!-- SPELPLANEN -->
+    <main id="stageWrap" class="stage">
+        <div id="canvasContainer" style="width:600px;height:480px">
+            <canvas id="gameCanvas" width="600" height="480"></canvas>
+            <!-- Effekter ligger ovanpå spelplanen så de inte tar höjd -->
+            <div id="powerupBar"></div>
+            <div id="pauseOverlay" class="paus hidden">
+                <h2>Paus</h2>
+                <p>Läs förklaringen i lugn och ro.</p>
+                <div class="row" style="justify-content:center">
+                    <button id="resumeBtn" class="btn">Fortsätt ▶</button>
+                    <button id="quitBtn" class="btn ghost">Avsluta rundan</button>
                 </div>
             </div>
         </div>
-
-        <!-- SIDE PANEL (bara på större skärmar) -->
-        <aside class="hidden md:flex w-72 shrink-0 min-h-0 overflow-y-auto bg-slate-900/80 rounded-2xl border border-slate-800 p-4 backdrop-blur flex-col gap-4 text-sm">
-            <div>
-                <h3 class="font-orbitron font-bold text-cyan-400 mb-2 text-xs tracking-wider flex items-center gap-1.5"><span>🎯</span> Så spelar du</h3>
-                <div class="grid grid-cols-1 gap-1.5 text-slate-300">
-                    <div class="flex items-center gap-2 bg-slate-950/50 p-1.5 rounded-lg border border-slate-800"><span>✅</span><div><strong class="text-emerald-400">Rätt begrepp:</strong> +100 × combo</div></div>
-                    <div class="flex items-center gap-2 bg-slate-950/50 p-1.5 rounded-lg border border-slate-800"><span>😵</span><div><strong class="text-rose-400">Fel begrepp:</strong> −30, omvänd styrning i 4 s</div></div>
-                    <div class="flex items-center gap-2 bg-slate-950/50 p-1.5 rounded-lg border border-slate-800"><span>🔁</span><div><strong class="text-pink-400">Missade begrepp</strong> kommer tillbaka senare</div></div>
-                    <div class="flex items-center gap-2 bg-slate-950/50 p-1.5 rounded-lg border border-slate-800"><span>🧱</span><div><strong class="text-sky-400">Öppna väggar</strong> – åk rakt igenom</div></div>
-                    <div class="flex items-center gap-2 bg-slate-950/50 p-1.5 rounded-lg border border-slate-800"><span>✂️</span><div><strong class="text-orange-400">Biter du dig själv</strong> tappar du svansen</div></div>
-                    <div class="flex items-center gap-2 bg-slate-950/50 p-1.5 rounded-lg border border-slate-800"><span>🌀</span><div><strong class="text-blue-400">Portaler:</strong> A ↔ B</div></div>
-                </div>
-            </div>
-            <div>
-                <h3 class="font-orbitron font-bold text-yellow-400 mb-2 text-xs tracking-wider flex items-center gap-1.5"><span>✨</span> Bonus</h3>
-                <div class="grid grid-cols-2 gap-1.5 text-slate-300 text-xs">
-                    <div class="bg-slate-950/50 p-1.5 rounded-lg border border-slate-800">⭐ <strong class="text-yellow-400">Guld</strong> +50</div>
-                    <div class="bg-slate-950/50 p-1.5 rounded-lg border border-slate-800">🌶️ <strong class="text-red-400">Turbo</strong> 2× fart</div>
-                    <div class="bg-slate-950/50 p-1.5 rounded-lg border border-slate-800">🧊 <strong class="text-cyan-300">Slomo</strong></div>
-                    <div class="bg-slate-950/50 p-1.5 rounded-lg border border-slate-800">💊 <strong class="text-pink-400">Krymp</strong></div>
-                </div>
-            </div>
-            <div>
-                <h3 class="font-orbitron font-bold text-pink-400 mb-2 text-xs tracking-wider flex items-center gap-1.5"><span>🏅</span> Utmärkelser</h3>
-                <div id="achievementsContainer" class="flex flex-wrap gap-1.5"></div>
-            </div>
-        </aside>
     </main>
 
-    <!-- MOBILE D-PAD -->
-    <div id="touchControls" class="shrink-0 w-full max-w-[220px] grid grid-cols-3 gap-1.5 md:hidden">
+    <!-- PEKKNAPPAR (mobil) -->
+    <div id="touchControls" class="pad">
         <div></div>
-        <button id="btnUp" class="h-11 rounded-xl bg-slate-800 border border-slate-700 text-xl flex items-center justify-center active:bg-cyan-600 transition-colors shadow" aria-label="Upp">⬆️</button>
+        <button id="btnUp" aria-label="Upp">▲</button>
         <div></div>
-        <button id="btnLeft" class="h-11 rounded-xl bg-slate-800 border border-slate-700 text-xl flex items-center justify-center active:bg-cyan-600 transition-colors shadow" aria-label="Vänster">⬅️</button>
-        <button id="btnDown" class="h-11 rounded-xl bg-slate-800 border border-slate-700 text-xl flex items-center justify-center active:bg-cyan-600 transition-colors shadow" aria-label="Ner">⬇️</button>
-        <button id="btnRight" class="h-11 rounded-xl bg-slate-800 border border-slate-700 text-xl flex items-center justify-center active:bg-cyan-600 transition-colors shadow" aria-label="Höger">➡️</button>
+        <button id="btnLeft" aria-label="Vänster">◀</button>
+        <button id="btnDown" aria-label="Ner">▼</button>
+        <button id="btnRight" aria-label="Höger">▶</button>
     </div>
 
-    <footer class="shrink-0 hidden md:block text-center text-xs text-slate-500">
-        Styr med piltangenterna eller WASD. P pausar.
+    <footer class="fot">
+        <div id="achievementsContainer" class="marken" aria-label="Utmärkelser"></div>
     </footer>
 
-    <!-- ================= START-MENY ================= -->
-    <div id="startOverlay" class="fixed inset-0 z-40 bg-slate-950/95 backdrop-blur-md overflow-y-auto p-4">
-        <div class="min-h-full flex items-center justify-center">
-            <div class="w-full max-w-4xl grid md:grid-cols-2 gap-4">
-                <div class="bg-slate-900/90 border border-cyan-500/40 rounded-2xl p-5 flex flex-col items-center text-center">
-                    <div class="w-14 h-14 mb-3 rounded-2xl bg-gradient-to-tr from-cyan-500 to-pink-500 flex items-center justify-center text-3xl shadow-lg shadow-cyan-500/30 animate-bounce">🐍</div>
-                    <h2 class="text-2xl sm:text-3xl font-black font-orbitron text-white mb-1">BEGREPPS-SNAKE</h2>
-                    <p class="text-slate-400 text-sm max-w-sm mb-4">Läs förklaringen och kör in i rätt begrepp. Missade begrepp kommer tillbaka tills du kan dem.</p>
+    <!-- ================= STARTSKÄRM ================= -->
+    <div id="startOverlay" class="overlay">
+        <div class="panel">
+            <h1>Begrepps-<span>Snake</span></h1>
+            <p class="lead">Läs förklaringen och kör in i rätt begrepp. Missade begrepp kommer tillbaka tills du kan dem.</p>
 
-                    <label for="datasetSelect" class="self-stretch text-left text-xs text-slate-400 font-bold mb-1">Begreppslista</label>
-                    <select id="datasetSelect" class="w-full mb-3 px-3 py-2.5 rounded-xl bg-slate-950 border border-cyan-500/50 text-slate-100 font-semibold"></select>
-
-                    <span class="self-stretch text-left text-xs text-slate-400 font-bold mb-1">Svårighetsgrad</span>
-                    <div id="difficultyGroup" class="w-full grid grid-cols-3 gap-2 mb-4" role="group" aria-label="Svårighetsgrad"></div>
-
-                    <button id="startBtn" class="pulse-btn w-full px-8 py-3 rounded-xl bg-gradient-to-r from-cyan-500 via-teal-400 to-emerald-400 text-slate-950 font-black font-orbitron tracking-wider text-lg shadow-lg shadow-cyan-500/40 hover:brightness-110 active:scale-95 transition-all">
-                        STARTA SPELET 🚀
-                    </button>
-                    <button id="openCustomBtn" class="mt-3 px-5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 text-sm font-bold hover:bg-slate-700 transition-colors">
-                        + Lägg in egen begreppslista
-                    </button>
+            <div class="box">
+                <h2>Välj bana</h2>
+                <div class="valrad">
+                    <label class="etikett-falt" for="amneSelect">Ämne</label>
+                    <select id="amneSelect" class="falt"></select>
+                    <label class="etikett-falt" for="banSelect">Bana</label>
+                    <select id="banSelect" class="falt"></select>
                 </div>
+                <div class="row"><button id="openCustomBtn" class="btn ghost small">+ Skapa egen bana</button></div>
+            </div>
 
-                <div class="bg-slate-900/90 border border-yellow-500/40 rounded-2xl p-5 flex flex-col">
-                    <h3 class="font-orbitron font-bold text-yellow-400 text-sm tracking-wider mb-1">🏆 TOPP 10</h3>
-                    <p id="menuBoardCaption" class="text-xs text-slate-400 mb-3"></p>
-                    <table class="board w-full text-sm text-slate-200"><tbody id="menuBoardBody"><tr><td>Hämtar…</td></tr></tbody></table>
-                    <button class="showAllBtn mt-auto pt-3 self-start text-sm font-bold text-yellow-400 hover:text-yellow-300 underline underline-offset-4">Visa alla resultat</button>
-                </div>
+            <div class="box">
+                <h2>Välj nivå</h2>
+                <div id="difficultyGroup" class="niva" role="group" aria-label="Nivå"></div>
+            </div>
+
+            <div class="row">
+                <button id="startBtn" class="btn pulse-btn">Spela ▶</button>
+                <span class="small">Tangentbord: piltangenter eller WASD. P = paus.</span>
+            </div>
+
+            <div class="box">
+                <h2>Så spelar du</h2>
+                <ul class="regler">
+                    <li><span>✅</span><div><strong class="t-gron">Rätt begrepp:</strong> +100 × combo</div></li>
+                    <li><span>😵</span><div><strong class="t-rod">Fel begrepp:</strong> −30, omvänd styrning i 4 s</div></li>
+                    <li><span>🔁</span><div><strong class="t-rosa">Missade begrepp</strong> kommer tillbaka senare</div></li>
+                    <li><span>🧱</span><div><strong class="t-himmel">Öppna väggar</strong> – åk rakt igenom</div></li>
+                    <li><span>✂️</span><div><strong class="t-orange">Biter du dig själv</strong> tappar du svansen</div></li>
+                    <li><span>🌀</span><div><strong class="t-bla">Portaler:</strong> in i den ena, ut ur den andra</div></li>
+                </ul>
+                <ul class="regler bonus">
+                    <li>⭐ <div><strong class="t-gul">Guld</strong> +50</div></li>
+                    <li>🌶️ <div><strong class="t-chili">Turbo</strong> 2× fart</div></li>
+                    <li>🧊 <div><strong class="t-cyan">Slomo</strong> halv fart</div></li>
+                    <li>💊 <div><strong class="t-rosa">Krymp</strong> kortare orm</div></li>
+                </ul>
+            </div>
+
+            <div class="box gul">
+                <h2>Topplista</h2>
+                <p id="menuBoardCaption" class="small"></p>
+                <table class="board"><tbody id="menuBoardBody"><tr><td class="tom">Hämtar…</td></tr></tbody></table>
+                <button class="showAllBtn lank">Visa alla resultat</button>
             </div>
         </div>
     </div>
 
-    <!-- ================= SLUTSKÄRM ================= -->
-    <div id="endOverlay" class="hidden fixed inset-0 z-40 bg-slate-950/95 backdrop-blur-md overflow-y-auto p-4">
-        <div class="min-h-full flex items-center justify-center">
-            <div class="w-full max-w-4xl grid md:grid-cols-2 gap-4">
-                <div class="bg-slate-900/90 border border-pink-500/40 rounded-2xl p-5 flex flex-col items-center text-center">
-                    <div id="endIcon" class="text-5xl mb-2 animate-bounce">🏆</div>
-                    <h2 id="endTitle" class="text-2xl sm:text-3xl font-black font-orbitron text-yellow-400 mb-1">ALLA BEGREPP KLARADE!</h2>
-                    <p id="endReason" class="text-slate-400 text-sm mb-4"></p>
-                    <div class="bg-slate-950/70 border border-slate-800 rounded-xl p-4 w-full max-w-xs mb-4 space-y-1.5 text-left">
-                        <div class="flex justify-between items-center text-sm"><span class="text-slate-400">Slutpoäng:</span><span id="finalScore" class="font-orbitron font-bold text-cyan-400 text-lg">0</span></div>
-                        <div class="flex justify-between items-center text-sm"><span class="text-slate-400">Svårighetsgrad:</span><span id="finalDifficulty" class="font-bold text-slate-200">Normal</span></div>
-                        <div class="flex justify-between items-center text-sm"><span class="text-slate-400">Rätt på första försöket:</span><span id="finalFirstTry" class="font-orbitron font-bold text-emerald-400">0</span></div>
-                        <div class="flex justify-between items-center text-sm"><span class="text-slate-400">Felval totalt:</span><span id="finalMistakes" class="font-orbitron font-bold text-pink-400">0</span></div>
-                    </div>
+    <!-- ================= RESULTATSKÄRM ================= -->
+    <div id="endOverlay" class="overlay hidden">
+        <div class="panel">
+            <h1 id="endTitle">Alla begrepp klarade!</h1>
+            <p id="endReason" class="lead"></p>
+            <div id="finalScore" class="score">0</div>
+            <div class="kpi">
+                <div><b id="finalFirstTry">0</b><span>rätt på första försöket</span></div>
+                <div><b id="finalMistakes">0</b><span>felval</span></div>
+                <div><b id="finalDifficulty">Normal</b><span>nivå</span></div>
+            </div>
 
-                    <div id="submitSection" class="w-full max-w-xs mb-2">
-                        <label for="playerName" class="block text-left text-xs text-slate-400 font-bold mb-1">Spara på topplistan</label>
-                        <div class="flex gap-2">
-                            <input id="playerName" type="text" maxlength="20" placeholder="Ditt namn" class="flex-1 min-w-0 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-100">
-                            <button id="saveScoreBtn" class="px-4 py-2 rounded-lg bg-gradient-to-r from-yellow-400 to-amber-500 text-slate-950 font-black font-orbitron text-sm hover:brightness-110">SPARA</button>
-                        </div>
-                    </div>
-                    <p id="saveMsg" class="min-h-[20px] text-sm mb-3 text-slate-400"></p>
-
-                    <div class="flex flex-wrap gap-2 justify-center">
-                        <button id="restartBtn" class="pulse-btn px-7 py-3 rounded-xl bg-gradient-to-r from-pink-500 to-purple-600 text-white font-black font-orbitron text-base shadow-lg shadow-pink-500/40 hover:brightness-110 active:scale-95 transition-all">SPELA IGEN 🔄</button>
-                        <button id="menuBtn" class="px-5 py-3 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold hover:bg-slate-700">Till menyn</button>
-                    </div>
+            <div id="submitSection" class="box gul">
+                <h2>Spara på topplistan</h2>
+                <div class="row" style="flex-wrap:nowrap">
+                    <input id="playerName" class="falt" type="text" maxlength="20" placeholder="Ditt namn" aria-label="Ditt namn">
+                    <button id="saveScoreBtn" class="btn gul small">Spara</button>
                 </div>
+            </div>
+            <p id="saveMsg" class="msg"></p>
 
-                <div class="flex flex-col gap-4">
-                    <div class="bg-slate-900/90 border border-yellow-500/40 rounded-2xl p-5 flex flex-col">
-                        <h3 class="font-orbitron font-bold text-yellow-400 text-sm tracking-wider mb-1">🏆 TOPP 10</h3>
-                        <p id="endBoardCaption" class="text-xs text-slate-400 mb-3"></p>
-                        <table class="board w-full text-sm text-slate-200"><tbody id="endBoardBody"></tbody></table>
-                        <button class="showAllBtn mt-3 self-start text-sm font-bold text-yellow-400 hover:text-yellow-300 underline underline-offset-4">Visa alla resultat</button>
-                    </div>
-                    <div id="practiceBox" class="hidden bg-slate-900/90 border border-pink-500/40 rounded-2xl p-4 text-left">
-                        <h3 class="font-orbitron font-bold text-pink-400 text-xs tracking-wider mb-2">ÖVA MER PÅ</h3>
-                        <ul id="practiceList" class="space-y-1.5 text-sm text-slate-300"></ul>
-                    </div>
-                </div>
+            <div id="practiceBox" class="box rosa hidden">
+                <h2>Begrepp att öva på</h2>
+                <ul id="practiceList" class="ova"></ul>
+            </div>
+
+            <div class="box gul">
+                <h2>Topplista</h2>
+                <p id="endBoardCaption" class="small"></p>
+                <table class="board"><tbody id="endBoardBody"></tbody></table>
+                <button class="showAllBtn lank">Visa alla resultat</button>
+            </div>
+
+            <div class="row">
+                <button id="restartBtn" class="btn pulse-btn">Spela igen ▶</button>
+                <button id="menuBtn" class="btn ghost">Byt bana</button>
             </div>
         </div>
     </div>
 
     <!-- ================= ALLA RESULTAT ================= -->
-    <div id="allScoresOverlay" class="hidden fixed inset-0 z-50 bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4">
-        <div class="w-full max-w-md max-h-[85dvh] flex flex-col bg-slate-900 border border-yellow-500/40 rounded-2xl p-5">
-            <h2 class="text-xl font-black font-orbitron text-yellow-400 mb-1">Alla resultat</h2>
-            <p id="allBoardCaption" class="text-xs text-slate-400 mb-3"></p>
-            <div class="flex-1 min-h-0 overflow-y-auto">
-                <table class="board w-full text-sm text-slate-200"><tbody id="allBoardBody"></tbody></table>
+    <div id="allScoresOverlay" class="overlay dialog hidden">
+        <div class="box gul" style="max-height:85dvh">
+            <h2>Alla resultat</h2>
+            <p id="allBoardCaption" class="small"></p>
+            <div class="rulla">
+                <table class="board"><tbody id="allBoardBody"></tbody></table>
             </div>
-            <button id="closeAllBtn" class="mt-4 self-end px-5 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-200 font-bold hover:bg-slate-700">Stäng</button>
+            <div class="row slut"><button id="closeAllBtn" class="btn ghost small">Stäng</button></div>
         </div>
     </div>
 
-    <!-- ================= EGEN LISTA ================= -->
-    <div id="customOverlay" class="hidden fixed inset-0 bg-slate-950/90 backdrop-blur-md z-50 flex items-center justify-center p-4">
-        <div class="w-full max-w-lg max-h-[90dvh] overflow-y-auto bg-slate-900 border border-cyan-500/40 rounded-2xl p-5 shadow-2xl shadow-cyan-500/10">
-            <h2 class="text-xl font-black font-orbitron text-cyan-400 mb-1">Egen begreppslista</h2>
-            <p class="text-slate-400 text-sm mb-3">En rad per begrepp: <b class="text-slate-200">Begrepp | Förklaring</b>. Semikolon fungerar också, och du kan klistra in två kolumner direkt från Excel eller Google Kalkylark. Minst 3 begrepp.</p>
-            <label for="customName" class="block text-xs text-slate-400 font-bold mb-1">Namn på listan</label>
-            <input id="customName" type="text" maxlength="60" class="w-full mb-3 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-100" placeholder="T.ex. Pedagogik 1 – Lärandeteorier" value="Egen lista">
-            <label for="customText" class="block text-xs text-slate-400 font-bold mb-1">Begrepp</label>
-            <textarea id="customText" class="w-full h-40 px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-slate-100 font-mono text-sm resize-y" placeholder="Objektiv hälsa | Hälsa bedömd utifrån fakta&#10;Subjektiv hälsa | Hälsa bedömd utifrån känslor&#10;Psykosomatiskt | Kroppsliga symtom med psykisk orsak"></textarea>
-            <p id="customError" class="min-h-[20px] text-rose-400 text-sm mt-1"></p>
-            <div class="flex flex-wrap gap-2 justify-end mt-2">
-                <button id="deleteCustomBtn" class="hidden mr-auto px-4 py-2 rounded-xl bg-slate-800 border border-rose-500/50 text-rose-300 text-sm font-bold hover:bg-slate-700">Ta bort listan</button>
-                <button id="cancelCustomBtn" class="px-4 py-2 rounded-xl bg-slate-800 border border-slate-700 text-slate-300 font-bold hover:bg-slate-700">Avbryt</button>
-                <button id="saveCustomBtn" class="px-5 py-2 rounded-xl bg-gradient-to-r from-cyan-500 to-emerald-400 text-slate-950 font-black font-orbitron hover:brightness-110">Spara och välj</button>
+    <!-- ================= EGEN BANA ================= -->
+    <div id="customOverlay" class="overlay dialog hidden">
+        <div class="box">
+            <h2>Egen bana</h2>
+            <p class="small">En rad per begrepp: <b class="ljus">Begrepp | Förklaring</b>. Semikolon fungerar också, och du kan klistra in två kolumner direkt från Excel eller Google Kalkylark. Minst 3 begrepp. Banan sparas i den här webbläsaren.</p>
+            <label for="customName" class="etikett-falt">Namn på banan</label>
+            <input id="customName" class="falt" type="text" maxlength="60" placeholder="T.ex. Pedagogik 1 – Lärandeteorier" value="Egen bana">
+            <label for="customText" class="etikett-falt">Begrepp</label>
+            <textarea id="customText" class="falt" placeholder="Objektiv hälsa | Hälsa bedömd utifrån fakta&#10;Subjektiv hälsa | Hälsa bedömd utifrån känslor&#10;Psykosomatiskt | Kroppsliga symtom med psykisk orsak"></textarea>
+            <p id="customError" class="msg daligt"></p>
+            <div class="row slut">
+                <button id="deleteCustomBtn" class="btn ghost fara small hidden" style="margin-right:auto">Ta bort banan</button>
+                <button id="cancelCustomBtn" class="btn ghost small">Avbryt</button>
+                <button id="saveCustomBtn" class="btn small">Spara och välj</button>
             </div>
         </div>
     </div>
 
+    <script src="../assets/js/banor.js"></script>
+    <script src="../assets/js/dlg-spel.js"></script>
     <script>
         // =========================================================
         //  TOPPLISTA (Supabase – samma projekt som Begreppsracet)
@@ -304,41 +386,44 @@
         // =========================================================
         //  BEGREPPSLISTOR
         // =========================================================
-        const BUILTIN_DATASETS = {
-            "BF yrkesämnen – Perspektiv på hälsa": [
-                { term: "Objektiv hälsa", def: "Hälsa bedömd utifrån fakta och saklighet." },
-                { term: "Subjektiv hälsa", def: "Hälsa bedömd utifrån värderingar och känslor." },
-                { term: "Psykosomatiskt", def: "Kroppsliga symtom med psykisk orsak." },
-                { term: "Helhetsperspektiv", def: "Man ser helheten inte detaljer." },
-                { term: "Fysisk hälsa", def: "Hur kroppen mår och fungerar." },
-                { term: "Psykisk hälsa", def: "Inre välbefinnande, hur vi mår i tankar och känslor." },
-                { term: "Social hälsa", def: "Hur relationerna är till andra människor och om det sociala livet fungerar." },
-                { term: "Allmänt hälsotillstånd", def: "Hur man uppfattar sin egna hälsa (pigg, trött, frisk)." },
-                { term: "Funktionsvariation", def: "Rörelsehinder, mentala variationer eller syn- och hörselnedsättningar." },
-                { term: "Nedstämdhet", def: "Känner sig nere, inte på topp eller ledsen." },
-                { term: "WHO", def: "Världshälsoorganisationen." },
-                { term: "Fattigdom", def: "Att inte ha tillräckligt med pengar för att klara sig." },
-                { term: "Välfärd", def: "Att befolkningen har pengar nog för att leva bättre än vad man behöver." }
-            ]
-        };
-
         const STORAGE = {
             get(key, fallback) { try { const v = localStorage.getItem(key); return v === null ? fallback : JSON.parse(v); } catch (e) { return fallback; } },
             set(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); } catch (e) {} }
         };
         const CUSTOM_KEY = 'begreppssnake_custom_lists';
         let customDatasets = STORAGE.get(CUSTOM_KEY, {});
-        const allDatasets = () => ({ ...BUILTIN_DATASETS, ...customDatasets });
+
+        // Banorna kommer från banbanken (assets/js/banor.js), lärarnas delade banor och egna banor –
+        // samma som i de andra spelen. Dessutom finns egna banor som sparats i Snake sedan tidigare.
+        // key = namnet i topplistan (kolumnen list). Banan som fanns i Snake från början behåller
+        // sin gamla nyckel så att de resultat som redan finns ligger kvar.
+        const GAMLA_NYCKLAR = { 'perspektiv-pa-halsa': 'BF yrkesämnen – Perspektiv på hälsa' };
+        function allaBanor() {
+            const bank = (window.DLGSpel ? DLGSpel.allaBanor() : (window.DLG_BANOR || []))
+                .filter(b => Array.isArray(b.begrepp) && b.begrepp.length >= 3)
+                .map(b => ({
+                    id: b.id, key: GAMLA_NYCKLAR[b.id] || b.id, namn: b.namn,
+                    kurs: b.egen ? 'Egna banor' : (b.kurs || 'Övrigt'),
+                    terms: b.begrepp.map(x => ({ term: x.ord, def: x.def }))
+                }));
+            const egna = Object.keys(customDatasets).map(namn => ({ id: namn, key: namn, namn, kurs: 'Egna banor i Snake', terms: customDatasets[namn], snake: true }));
+            return [...bank, ...egna];
+        }
+        let valdBana = null;   // key för vald bana
+        const banaByKey = key => allaBanor().find(b => b.key === key);
+        const aktivBana = () => banaByKey(valdBana) || allaBanor()[0];
 
         // =========================================================
         //  SVÅRIGHETSGRADER
         // =========================================================
         const DIFFICULTIES = {
-            easy:     { label: 'Easy',     emoji: '🐢', base: 175, chili: 115, ice: 250, hint: 'Lugn fart' },
-            normal:   { label: 'Normal',   emoji: '🐍', base: 120, chili: 65,  ice: 185, hint: 'Standard' },
-            hardcore: { label: 'Hardcore', emoji: '🔥', base: 78,  chili: 48,  ice: 125, hint: 'Snabb!' }
+            easy:     { label: 'Lätt',     emoji: '🐢', base: 175, chili: 115, ice: 250, hint: 'Lugn fart' },
+            normal:   { label: 'Normal',   emoji: '🐍', base: 120, chili: 65,  ice: 185, hint: 'Lagom fart' },
+            hardcore: { label: 'Hardcore', emoji: '🔥', base: 78,  chili: 48,  ice: 125, hint: 'Snabbt och svårt' }
         };
-        let difficulty = STORAGE.get('begreppssnake_difficulty', 'normal');
+        // I topplistan heter nivån "easy" sedan tidigare. ?niva=latt i länken väljer den.
+        const URLQ = new URLSearchParams(location.search);
+        let difficulty = { latt: 'easy', normal: 'normal', hardcore: 'hardcore' }[URLQ.get('niva')] || STORAGE.get('begreppssnake_difficulty', 'normal');
         if (!DIFFICULTIES[difficulty]) difficulty = 'normal';
 
         // =========================================================
@@ -398,6 +483,7 @@
         const POINTS_CORRECT = 100;
         const PENALTY_WRONG = 30;
         const CONFUSED_MS = 4000;
+        const MAX_MISTAKES = 3;      // så många felval tål eleven innan rundan avslutas
         const MAX_REPEATS = 2;        // hur många gånger ett missat begrepp får komma tillbaka
         const REPEAT_GAP = 3;         // antal andra frågor innan det kommer tillbaka
         const TERM_COLORS = ['#22d3ee', '#ec4899', '#facc15', '#a78bfa'];
@@ -483,26 +569,26 @@
         // =========================================================
         function boardCaption() {
             const d = DIFFICULTIES[difficulty];
-            return `${$('datasetSelect').value} · ${d.emoji} ${d.label}`;
+            return `${aktivBana().namn} · ${d.emoji} ${d.label}`;
         }
 
         function renderBoard(tbody, data, highlight) {
-            if (!data.length) { tbody.innerHTML = '<tr><td class="text-slate-400">Inga resultat än – bli den första!</td></tr>'; return; }
+            if (!data.length) { tbody.innerHTML = '<tr><td class="tom">Inga resultat än – bli den första!</td></tr>'; return; }
             tbody.innerHTML = data.map((s, i) => {
                 const me = highlight && s.name === highlight.name && s.score === highlight.score;
-                return `<tr class="${me ? 'bg-cyan-500/15' : ''}"><td class="w-10">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</td><td>${escapeHtml(s.name)}</td><td class="text-right font-orbitron">${s.score}</td></tr>`;
+                return `<tr class="${me ? 'me' : ''}"><td class="plats">${i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : i + 1}</td><td>${escapeHtml(s.name)}</td><td class="p">${s.score}</td></tr>`;
             }).join('');
         }
 
         function renderBoardError(tbody, err) {
-            tbody.innerHTML = `<tr><td class="text-rose-300">Kunde inte hämta topplistan.<br><small class="text-slate-400">${escapeHtml(err.message || err)}</small></td></tr>`;
+            tbody.innerHTML = `<tr><td class="felrad">Kunde inte hämta topplistan.<br><small>${escapeHtml(err.message || err)}</small></td></tr>`;
         }
 
         async function refreshBoard(tbodyId, captionId, highlight) {
-            const list = $('datasetSelect').value;
+            const list = aktivBana().key;
             const tbody = $(tbodyId);
             $(captionId).textContent = boardCaption();
-            tbody.innerHTML = '<tr><td class="text-slate-400">Hämtar…</td></tr>';
+            tbody.innerHTML = '<tr><td class="tom">Hämtar…</td></tr>';
             try {
                 const data = await fetchBoard(list, difficulty, 10);
                 renderBoard(tbody, data, highlight);
@@ -524,8 +610,8 @@
             $('allScoresOverlay').classList.remove('hidden');
             $('allBoardCaption').textContent = boardCaption();
             const tbody = $('allBoardBody');
-            tbody.innerHTML = '<tr><td class="text-slate-400">Hämtar…</td></tr>';
-            try { renderBoard(tbody, await fetchBoard($('datasetSelect').value, difficulty, 500)); }
+            tbody.innerHTML = '<tr><td class="tom">Hämtar…</td></tr>';
+            try { renderBoard(tbody, await fetchBoard(aktivBana().key, difficulty, 500)); }
             catch (err) { renderBoardError(tbody, err); }
         }
 
@@ -534,18 +620,18 @@
             if (!name) { $('saveMsg').textContent = 'Skriv ditt namn för att spara.'; $('playerName').focus(); return; }
             if (state.scoreSaved) return;
             $('saveScoreBtn').disabled = true;
-            $('saveMsg').className = 'min-h-[20px] text-sm mb-3 text-slate-400';
+            $('saveMsg').className = 'msg';
             $('saveMsg').textContent = 'Sparar…';
             try {
                 await postScore(name, state.score, state.listName, difficulty);
                 state.scoreSaved = true;
                 STORAGE.set('begreppssnake_name', name);
                 $('submitSection').classList.add('hidden');
-                $('saveMsg').className = 'min-h-[20px] text-sm mb-3 text-emerald-400 font-bold';
+                $('saveMsg').className = 'msg bra';
                 $('saveMsg').textContent = `Sparat! ${state.score} poäng för ${name}.`;
                 refreshBoard('endBoardBody', 'endBoardCaption', { name, score: state.score });
             } catch (err) {
-                $('saveMsg').className = 'min-h-[20px] text-sm mb-3 text-rose-300';
+                $('saveMsg').className = 'msg daligt';
                 $('saveMsg').textContent = 'Kunde inte spara: ' + (err.message || err);
             }
             $('saveScoreBtn').disabled = false;
@@ -559,9 +645,9 @@
             g.innerHTML = '';
             Object.entries(DIFFICULTIES).forEach(([key, d]) => {
                 const b = document.createElement('button');
-                b.className = 'diff-btn flex flex-col items-center px-2 py-2 rounded-xl bg-slate-950 border border-slate-700 text-slate-300 font-bold transition-all hover:border-cyan-500/60';
+                b.className = 'chip';
                 b.setAttribute('aria-pressed', key === difficulty ? 'true' : 'false');
-                b.innerHTML = `<span class="text-xl">${d.emoji}</span><span class="font-orbitron text-xs sm:text-sm">${d.label}</span><span class="text-[11px] text-slate-400 font-semibold">${d.hint}</span>`;
+                b.innerHTML = `<span>${d.emoji} ${d.label}</span><small>${d.hint}</small>`;
                 b.addEventListener('click', () => {
                     difficulty = key;
                     STORAGE.set('begreppssnake_difficulty', key);
@@ -572,30 +658,50 @@
             });
         }
 
-        function populateSelect(selectName) {
-            const select = $('datasetSelect');
-            select.innerHTML = '';
-            const data = allDatasets();
-            Object.keys(data).forEach(name => {
-                const opt = document.createElement('option');
-                opt.value = name;
-                opt.textContent = `${name} (${data[name].length} begrepp)${customDatasets[name] ? ' ★' : ''}`;
-                select.appendChild(opt);
-            });
-            const last = selectName || STORAGE.get('begreppssnake_last_list', null);
-            if (last && data[last]) select.value = last;
+        // Två rullistor: först ämne (kurs), sedan bana inom ämnet.
+        function renderBanor(valj) {
+            const alla = allaBanor();
+            if (valj && alla.some(b => b.key === valj)) valdBana = valj;
+            if (!alla.some(b => b.key === valdBana)) valdBana = alla.length ? alla[0].key : null;
+            const aktiv = banaByKey(valdBana);
+            const amnen = [...new Set(alla.map(b => b.kurs))];
+            const amneSel = $('amneSelect');
+            amneSel.innerHTML = amnen.map(k => `<option value="${escapeHtml(k)}">${escapeHtml(k)}</option>`).join('');
+            if (aktiv) amneSel.value = aktiv.kurs;
+            fyllBanSelect(amneSel.value);
+            if (valdBana) $('banSelect').value = valdBana;
+            if (!renderBanor.kopplad) {   // lyssna bara en gång, annars körs händelsen flera gånger
+                renderBanor.kopplad = true;
+                amneSel.addEventListener('change', () => { fyllBanSelect(amneSel.value); bytBana($('banSelect').value); });
+                $('banSelect').addEventListener('change', () => bytBana($('banSelect').value));
+            }
+            uppdateraEgenKnapp();
             refreshBoard('menuBoardBody', 'menuBoardCaption');
+        }
+        function fyllBanSelect(amne) {
+            const sel = $('banSelect');
+            sel.innerHTML = allaBanor().filter(b => b.kurs === amne)
+                .map(b => `<option value="${escapeHtml(b.key)}">${escapeHtml(b.namn)} (${b.terms.length} begrepp)</option>`).join('');
+        }
+        function bytBana(key) {
+            if (!key || !banaByKey(key)) return;
+            valdBana = key;
+            STORAGE.set('begreppssnake_last_list', valdBana);
+            uppdateraEgenKnapp();
+            refreshBoard('menuBoardBody', 'menuBoardCaption');
+        }
+        // En egen Snake-bana som är vald går att ändra; annars skapar knappen en ny.
+        function uppdateraEgenKnapp() {
+            $('openCustomBtn').textContent = customDatasets[valdBana] ? '✎ Ändra banan' : '+ Skapa egen bana';
         }
 
         function openCustom() {
             $('customError').textContent = '';
-            const sel = $('datasetSelect').value;
+            const sel = valdBana;
             const isCustom = !!customDatasets[sel];
             $('deleteCustomBtn').classList.toggle('hidden', !isCustom);
-            if (isCustom) {
-                $('customName').value = sel;
-                $('customText').value = customDatasets[sel].map(t => `${t.term} | ${t.def}`).join('\n');
-            }
+            $('customName').value = isCustom ? sel : 'Egen bana';
+            $('customText').value = isCustom ? customDatasets[sel].map(t => `${t.term} | ${t.def}`).join('\n') : '';
             $('customOverlay').classList.remove('hidden');
             $('customText').focus();
         }
@@ -622,25 +728,26 @@
         }
 
         function saveCustom() {
-            const name = ($('customName').value.trim() || 'Egen lista').slice(0, 60);
+            const name = ($('customName').value.trim() || 'Egen bana').slice(0, 60);
             const list = parseCustom($('customText').value);
-            if (BUILTIN_DATASETS[name]) { $('customError').textContent = 'Det namnet används redan av en inbyggd lista. Välj ett annat namn.'; return; }
+            if (allaBanor().some(b => !b.snake && (b.key === name || b.namn === name))) { $('customError').textContent = 'Det namnet används redan av en annan bana. Välj ett annat namn.'; return; }
             if (list.length < 3) {
                 $('customError').textContent = `Hittade ${list.length} giltiga rader. Skriv minst 3, i formatet Begrepp | Förklaring.`;
                 return;
             }
             customDatasets[name] = list;
             STORAGE.set(CUSTOM_KEY, customDatasets);
-            populateSelect(name);
+            STORAGE.set('begreppssnake_last_list', name);
+            renderBanor(name);
             closeCustom();
         }
 
         function deleteCustom() {
-            const sel = $('datasetSelect').value;
+            const sel = valdBana;
             if (!customDatasets[sel]) return;
             delete customDatasets[sel];
             STORAGE.set(CUSTOM_KEY, customDatasets);
-            populateSelect();
+            renderBanor();
             closeCustom();
         }
 
@@ -649,9 +756,9 @@
         // =========================================================
         function startGame() {
             audio.init();
-            const name = $('datasetSelect').value;
-            const list = allDatasets()[name];
-            if (!list || list.length < 2) return;
+            const bana = aktivBana();
+            if (!bana || bana.terms.length < 2) return;
+            const name = bana.key, list = bana.terms;
             STORAGE.set('begreppssnake_last_list', name);
 
             state.listName = name;
@@ -703,11 +810,8 @@
 
             $('questionText').textContent = `”${q.def}”`;
             $('questionLabel').textContent = state.isRepeat ? '🔁 Repetition – det här missade du tidigare' : 'Vilket begrepp förklaras?';
-            $('questionLabel').className = state.isRepeat
-                ? 'text-[11px] sm:text-xs text-pink-400 font-bold tracking-wider'
-                : 'text-[11px] sm:text-xs text-yellow-500/80 font-bold tracking-wider';
             const box = $('questionBox');
-            box.classList.toggle('neon-box-repeat', state.isRepeat);
+            box.classList.toggle('repetition', state.isRepeat);
             box.classList.remove('q-flash'); void box.offsetWidth; box.classList.add('q-flash');
             updateProgress();
             spawnTerms();
@@ -852,8 +956,8 @@
             for (const type in state.activePowerups) {
                 const sec = Math.max(0, Math.ceil((state.activePowerups[type] - now) / 1000));
                 const cfg = EFFECTS[type];
-                html += `<div class="flex items-center gap-1.5 px-3 py-1 rounded-full bg-slate-900/90 border text-xs font-bold animate-pulse" style="border-color:${cfg.color}">
-                    <span>${cfg.emoji}</span> <span style="color:${cfg.color}">${cfg.name}</span> <span class="text-slate-400 font-mono">(${sec}s)</span></div>`;
+                html += `<div class="effekt" style="border-color:${cfg.color}">
+                    <span>${cfg.emoji}</span> <span style="color:${cfg.color}">${cfg.name}</span> <span class="tid">(${sec}s)</span></div>`;
             }
             if (html !== lastBarRender) { powerupBar.innerHTML = html; lastBarRender = html; }
         }
@@ -871,9 +975,7 @@
         }
         function renderAchievements() {
             $('achievementsContainer').innerHTML = ACHIEVEMENTS.map(ach =>
-                `<div title="${escapeHtml(ach.desc)}" class="flex items-center gap-1 px-2 py-1 rounded text-xs border ${ach.unlocked
-                    ? 'bg-amber-500/20 border-amber-500/50 text-amber-300 font-semibold'
-                    : 'bg-slate-950/40 border-slate-800 text-slate-600 opacity-60'}"><span>${ach.icon}</span> <span>${ach.name}</span></div>`
+                `<div title="${escapeHtml(ach.desc)}" class="marke${ach.unlocked ? ' klar' : ''}"><span>${ach.icon}</span> <span>${ach.name}</span></div>`
             ).join('');
         }
 
@@ -924,8 +1026,8 @@
             createExplosionPx(cx, cy, '#4ade80', 30);
             createExplosionPx(cx, cy, term.color, 12);
             createFloatingTextPx(`+${pts} RÄTT!`, cx, cy, '#4ade80');
-            $('feedbackLine').innerHTML = `<span class="text-emerald-400 font-bold">✔ Rätt: ${escapeHtml(term.term)}</span>` +
-                (comesBack ? ' <span class="text-pink-300">– det kommer tillbaka lite senare 🔁</span>' : '');
+            $('feedbackLine').innerHTML = `<span class="ok">✔ Rätt: ${escapeHtml(term.term)}</span>` +
+                (comesBack ? ' <span class="rep">– det kommer tillbaka lite senare 🔁</span>' : '');
 
             unlockAchievement('first_right');
             if (state.streak >= 3) unlockAchievement('streak3');
@@ -950,9 +1052,16 @@
             state.screenShake = 12;
             createExplosionPx(cx, cy, '#f43f5e', 22);
             createFloatingTextPx(`FEL! −${PENALTY_WRONG}`, cx, cy, '#f43f5e');
-            $('feedbackLine').innerHTML = `<span class="text-rose-400 font-bold">✖ ${escapeHtml(term.term)}</span> <span class="text-slate-300">betyder: ${escapeHtml(term.def)}</span>`;
+            $('feedbackLine').innerHTML = `<span class="fel">✖ ${escapeHtml(term.term)}</span> <span class="ljus">betyder: ${escapeHtml(term.def)}</span>`;
             activatePowerup('CONFUSED', CONFUSED_MS);
             state.dirQueue = [];
+            if (state.mistakes >= MAX_MISTAKES) {
+                // Rundan tar slut: visa felet en stund, sedan resultatet
+                state.running = false;
+                state.terms = [];
+                setTimeout(() => showEnd(false), 1000);
+                return;
+            }
             spawnTerms();
         }
 
@@ -1035,7 +1144,7 @@
             updateProgress();
             $('questionText').textContent = 'Alla begrepp klarade! 🎉';
             $('questionLabel').textContent = 'Snyggt jobbat';
-            $('questionBox').classList.remove('neon-box-repeat');
+            $('questionBox').classList.remove('repetition');
             audio.playVictory();
             state.screenShake = 10;
             for (let i = 0; i < 8; i++) createExplosionPx(Math.random() * W, Math.random() * H, TERM_COLORS[i % TERM_COLORS.length], 20);
@@ -1050,11 +1159,12 @@
 
         function showEnd(won) {
             const d = DIFFICULTIES[difficulty];
-            $('endIcon').textContent = won ? (state.mistakes === 0 ? '👑' : '🏆') : '⏹️';
-            $('endTitle').textContent = won ? 'ALLA BEGREPP KLARADE!' : 'SPELET AVSLUTAT';
+            $('endTitle').textContent = won ? (state.mistakes === 0 ? '👑 Felfritt!' : '🏆 Alla begrepp klarade!') : 'Rundan avslutad';
             $('endReason').textContent = won
-                ? (state.mistakes === 0 ? `Felfritt! Du kunde alla ${state.totalQ} begrepp.` : `Du tog dig igenom alla ${state.totalQ} begrepp.`)
-                : `Du klarade ${state.mastered} av ${state.totalQ} begrepp.`;
+                ? (state.mistakes === 0 ? `Du kunde alla ${state.totalQ} begrepp utan ett enda fel.` : `Du tog dig igenom alla ${state.totalQ} begrepp.`)
+                : (state.mistakes >= MAX_MISTAKES
+                    ? `Tre felval och rundan är slut. Du klarade ${state.mastered} av ${state.totalQ} begrepp.`
+                    : `Du klarade ${state.mastered} av ${state.totalQ} begrepp.`);
             $('finalScore').textContent = state.score;
             $('finalDifficulty').textContent = `${d.emoji} ${d.label}`;
             $('finalFirstTry').textContent = `${state.firstTry}/${state.totalQ}`;
@@ -1063,14 +1173,14 @@
             // Topplista: bara fullständiga omgångar kan sparas
             const canSave = won && state.score > 0;
             $('submitSection').classList.toggle('hidden', !canSave);
-            $('saveMsg').className = 'min-h-[20px] text-sm mb-3 text-slate-400';
+            $('saveMsg').className = 'msg';
             $('saveMsg').textContent = won ? (state.score > 0 ? '' : 'Inga poäng att spara den här gången.') : 'Klara hela listan för att kunna spara på topplistan.';
             $('playerName').value = STORAGE.get('begreppssnake_name', '');
 
             const practice = Object.keys(state.mistakeTerms);
             $('practiceList').innerHTML = practice.map(termName => {
                 const t = state.list.find(x => x.term === termName);
-                return `<li><strong class="text-pink-300">${escapeHtml(termName)}</strong> <span class="text-slate-500">(${state.mistakeTerms[termName]} fel)</span><br><span class="text-slate-400">${escapeHtml(t ? t.def : '')}</span></li>`;
+                return `<li><strong>${escapeHtml(termName)}</strong> <em>(${state.mistakeTerms[termName]} fel)</em><br>${escapeHtml(t ? t.def : '')}</li>`;
             }).join('');
             $('practiceBox').classList.toggle('hidden', practice.length === 0);
 
@@ -1094,9 +1204,9 @@
         function showMenu() {
             $('endOverlay').classList.add('hidden');
             $('startOverlay').classList.remove('hidden');
-            $('questionText').textContent = 'Välj en begreppslista och starta spelet.';
+            $('questionText').textContent = 'Välj en bana och starta spelet.';
             $('questionLabel').textContent = 'Vilket begrepp förklaras?';
-            $('questionBox').classList.remove('neon-box-repeat');
+            $('questionBox').classList.remove('repetition');
             $('feedbackLine').textContent = '';
             state.recordBroken = false;
             refreshBoard('menuBoardBody', 'menuBoardCaption');
@@ -1318,7 +1428,7 @@
                 case 'ArrowRight': case 'd': case 'D': handleDirectionInput(1, 0); break;
                 case 'p': case 'P': case 'Escape': togglePause(); break;
                 case 'Enter':
-                    if (isOpen('startOverlay') && !['BUTTON', 'SELECT'].includes(document.activeElement.tagName)) { e.preventDefault(); startGame(); }
+                    if (isOpen('startOverlay') && document.activeElement.tagName !== 'BUTTON') { e.preventDefault(); startGame(); }
                     break;
             }
         });
@@ -1355,7 +1465,7 @@
         $('saveScoreBtn').addEventListener('click', saveScore);
         $('closeAllBtn').addEventListener('click', () => $('allScoresOverlay').classList.add('hidden'));
         document.querySelectorAll('.showAllBtn').forEach(b => b.addEventListener('click', openAllScores));
-        $('datasetSelect').addEventListener('change', () => refreshBoard('menuBoardBody', 'menuBoardCaption'));
+        $('pauseBtn').addEventListener('click', () => { audio.init(); togglePause(); });
         $('soundToggleBtn').addEventListener('click', () => {
             audio.init();
             audio.muted = !audio.muted;
@@ -1368,7 +1478,16 @@
 
         // Init
         renderDifficulty();
-        populateSelect();
+        // ?bana=<id> i länken väljer banan (direktlänkar från hubben och lärarsidan), annars den senast spelade.
+        const forvald = () => { const b = allaBanor().find(x => x.id === URLQ.get('bana')); return b ? b.key : STORAGE.get('begreppssnake_last_list', null); };
+        renderBanor(forvald());
+        // Lärarnas delade banor hämtas från nätet och läggs till när de har kommit.
+        const lankFanns = !!allaBanor().find(x => x.id === URLQ.get('bana'));
+        if (window.DLGSpel) DLGSpel.laddaDelade().then(() => {
+            if (state.running) return;
+            const lankad = allaBanor().find(x => x.id === URLQ.get('bana'));
+            renderBanor(lankad && !lankFanns ? lankad.key : valdBana);
+        }).catch(() => {});
         renderAchievements();
         fitCanvas();
         requestAnimationFrame(gameLoop);

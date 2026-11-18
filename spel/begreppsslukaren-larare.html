@@ -10,12 +10,12 @@
   body.tavla{overflow:hidden !important;height:100%}
   .lr-top{display:flex;align-items:center;gap:14px;padding:12px 20px;background:#242422}
   .lr-top .logo{font-weight:900;font-size:22px;letter-spacing:-.03em}
-  .lr-top .logo span{color:var(--yellow)}
+  .lr-top .logo span{color:var(--t-accent)}
   .lr-top .info{margin-left:auto;font-weight:700;color:var(--sky);font-size:18px}
-  .lr-top .info b{color:var(--yellow);letter-spacing:.12em}
+  .lr-top .info b{color:var(--t-accent);letter-spacing:.12em}
   .lr-wrap{max-width:1100px;margin:0 auto;padding:24px 20px 60px;display:flex;flex-direction:column;gap:16px}
   .lr-wrap h1{margin:0;font-size:clamp(36px,5vw,60px);font-weight:900;letter-spacing:-.045em;line-height:1}
-  .lr-wrap h1 span{color:var(--yellow)}
+  .lr-wrap h1 span{color:var(--t-accent)}
   .lr-falt{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
   .lr-num{width:90px !important;text-align:center;font-weight:700}
   .lr-err{color:var(--red);font-weight:700;margin:0}
@@ -23,7 +23,7 @@
   .lr-lobby{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:20px;padding:24px;min-height:calc(100vh - 56px)}
   .lr-kodruta{background:#fff;color:var(--black);padding:28px 32px;display:flex;flex-direction:column;gap:10px;justify-content:center}
   .lr-kodruta .k{font-size:clamp(18px,1.6vw,28px);font-weight:700;color:var(--slate)}
-  .lr-kodruta .url{font-size:clamp(22px,2.3vw,44px);font-weight:900;color:var(--navy);word-break:break-all;letter-spacing:-.02em}
+  .lr-kodruta .url{font-size:clamp(22px,2.3vw,44px);font-weight:900;color:var(--t-vald);word-break:break-all;letter-spacing:-.02em}
   .lr-kodruta .kod{font-size:clamp(110px,15vw,260px);font-weight:900;letter-spacing:.12em;line-height:1;color:var(--black);font-variant-numeric:tabular-nums}
   .lr-kodruta .direkt{font-size:15px;color:var(--slate);word-break:break-all}
   .lr-lista{display:flex;flex-direction:column;gap:14px}
@@ -41,12 +41,12 @@
   .lr-scen{position:relative;min-height:0}
   .lr-scen canvas{position:absolute;inset:0;width:100%;height:100%}
   .lr-sida{background:#242422;padding:16px;display:flex;flex-direction:column;gap:14px;overflow:auto}
-  .lr-kort h3{margin:0 0 6px;font-size:clamp(15px,1.1vw,20px);text-transform:uppercase;letter-spacing:.08em;color:var(--yellow)}
+  .lr-kort h3{margin:0 0 6px;font-size:clamp(15px,1.1vw,20px);text-transform:uppercase;letter-spacing:.08em;color:var(--t-accent)}
   .lr-kort ol{margin:0;padding:0;list-style:none;display:grid;gap:4px}
   .lr-kort li{display:grid;grid-template-columns:26px 18px 1fr auto;align-items:center;gap:8px;font-size:clamp(16px,1.25vw,24px);font-weight:700;font-variant-numeric:tabular-nums}
   .lr-kort li i{width:16px;height:16px;border-radius:50%;border:2px solid #fff}
   .lr-kort li span:first-child{color:var(--grey)}
-  .lr-kort li b{color:var(--yellow)}
+  .lr-kort li b{color:var(--t-accent)}
   .lr-kort li .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .lr-sida details summary{cursor:pointer;font-weight:700;color:var(--sky)}
   .lr-sida .lr-chips{margin-top:8px}
@@ -54,8 +54,8 @@
   .lr-pall{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:end;gap:12px;text-align:center}
   .lr-pall div{display:flex;flex-direction:column;align-items:center;gap:8px}
   .lr-pall .blobb{border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;padding:8px;border:4px solid #fff;word-break:break-word;font-size:clamp(14px,1.4vw,22px)}
-  .lr-pall .steg{width:100%;background:var(--yellow);color:var(--black);font-weight:900;font-size:clamp(28px,3vw,52px);padding:8px 0}
-  .lr-pall .massa{color:var(--cream);font-weight:700}
+  .lr-pall .steg{width:100%;background:var(--t-accent);color:var(--black);font-weight:900;font-size:clamp(28px,3vw,52px);padding:8px 0}
+  .lr-pall .massa{color:var(--t-accent-ljus);font-weight:700}
   .lr-tva{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.6fr);gap:16px}
   @media (max-width:800px){.lr-tva{grid-template-columns:1fr}}
   .dlg-miss{max-height:none !important}
@@ -74,7 +74,7 @@
    Den här webbläsaren är värd och "sanningen": den kör reglerna (SL.Varld, 20 steg/s) och skickar
    en kompakt ögonblicksbild ca 10 gånger/s till eleverna. Se assets/js/slukaren-natet.js för nätet. */
 
-DLGSpel.stil();
+DLGSpel.tema(SL.TEMA);
 const { esc, fmt, store } = DLGSpel;
 const $ = s => document.querySelector(s);
 const root = $('#lr');
@@ -98,9 +98,13 @@ function visaSkapa(fel = '') {
   root.innerHTML = topp() + `<div class="lr-wrap">
     <h1>Skapa ett <span>klassrum</span></h1>
     <p class="dlg-lead">Eleverna går med på mobil eller Chromebook med en kod. Din skärm blir tavlan – visa den på projektorn.</p>
-    <div class="dlg-box"><h2>Bana</h2><div class="dlg-banor">${Object.entries(grupper).map(([k, banor]) => `
-      <div class="dlg-kurs">${esc(k)}</div>
-      <div class="dlg-chips">${banor.map(b => `<button class="dlg-chip" data-b="${esc(b.id)}" aria-pressed="${b.id === inst.bana}">${esc(b.namn)}<small>${b.begrepp.length}</small></button>`).join('')}</div>`).join('')}</div>
+    <div class="dlg-box"><h2>Bana</h2><div class="dlg-banor">
+      <label class="dlg-etikett">Ämne
+        <select class="dlg-select" id="lr-amne">${Object.keys(grupper).map(k => `<option value="${esc(k)}"${grupper[k].some(b => b.id === inst.bana) ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
+      </label>
+      <label class="dlg-etikett">Bana
+        <select class="dlg-select" id="lr-bana"></select>
+      </label></div>
       <p class="dlg-small">Egna banor som alla elever kan spela laddar du upp på DLG Arcades lärarsida.</p></div>
     <div class="lr-falt">
       <div class="dlg-box"><h2>När slutar omgången?</h2>
@@ -123,7 +127,13 @@ function visaSkapa(fel = '') {
     visaTyp();
   });
   const visaTyp = () => root.querySelectorAll('[data-visa]').forEach(e => e.hidden = e.dataset.visa !== inst.typ);
-  val('data-b', 'bana'); val('data-typ', 'typ'); val('data-n', 'niva'); visaTyp();
+  const banSel = root.querySelector('#lr-bana');
+  const fyllBana = k => { banSel.innerHTML = (grupper[k] || []).map(b => `<option value="${esc(b.id)}"${b.id === inst.bana ? ' selected' : ''}>${esc(b.namn)} (${b.begrepp.length} begrepp)</option>`).join(''); };
+  fyllBana(root.querySelector('#lr-amne').value);
+  inst.bana = banSel.value || inst.bana;
+  root.querySelector('#lr-amne').onchange = e => { fyllBana(e.target.value); inst.bana = banSel.value; };
+  banSel.onchange = () => { inst.bana = banSel.value; };
+  val('data-typ', 'typ'); val('data-n', 'niva'); visaTyp();
   $('#lr-skapa').onclick = skapaRum;
 }
 

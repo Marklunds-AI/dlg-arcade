@@ -12,10 +12,10 @@
   .sl-farger button[aria-pressed="true"]{border-color:#242422;transform:scale(1.08)}
   .sl-kod{font-size:28px !important;font-weight:900;letter-spacing:.3em;text-transform:uppercase;text-align:center}
   .sl-fel{color:#A43033;font-weight:700;margin:0}
-  .sl-lobby{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:rgba(36,36,34,.55)}
+  .sl-lobby{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;text-align:center;background:var(--t-overlay)}
   .sl-lobby .blobb{width:120px;height:120px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-weight:900;font-size:18px;padding:8px;word-break:break-word;border:4px solid #fff}
   .sl-lobby h2{margin:0;font-size:clamp(24px,5vw,40px);font-weight:900;letter-spacing:-.03em}
-  .sl-lobby p{margin:0;color:#F8EAA4;font-family:"Inria Serif",Georgia,serif;font-size:20px}
+  .sl-lobby p{margin:0;color:var(--t-ingress);font-family:"Inria Serif",Georgia,serif;font-size:20px}
   .sl-natstatus{position:absolute;right:8px;bottom:8px;z-index:3;font-size:12px;background:rgba(0,0,0,.45);padding:4px 8px;border-radius:999px;pointer-events:none}
 </style>
 </head>
@@ -37,6 +37,7 @@ let aktiv = null;   // pågående spel (fritt eller klassrum), har stopp()
 DLGSpel.start({
   id: 'slukaren',
   titel: 'Begreppsslukaren',
+  tema: SL.TEMA,
   ingress: 'Ät rätt begrepp och väx. Ingen åker ut – men den som kan sina begrepp tar över kartan.',
   instruktion: [
     'Frågan visas stort och allt står stilla. Läs!',

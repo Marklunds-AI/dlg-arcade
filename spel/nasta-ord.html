@@ -132,7 +132,11 @@ h1 span{color:var(--yellow)}
       </ol>
       <p class="small">Sannolikheterna är förberäknade uppskattningar som visar principen. Riktiga modeller räknar på ordbitar (tokens), och siffrorna skiljer sig mellan olika modeller.</p>
     </div>
-    <div class="row"><button class="btn" id="btn-start">Starta – 10 rundor</button></div>
+    <div class="row"><button class="btn" id="btn-start">Spela ▶</button><span class="small" style="color:var(--cream)">10 rundor. Tangenter 1–4 väljer ord.</span></div>
+    <aside class="hs" style="flex:none;min-width:0">
+      <h2>Topp 10 – Nästa ord</h2>
+      <div id="hs-start"><div class="small">Hämtar…</div></div>
+    </aside>
   </section>
 
   <!-- RUNDA -->
@@ -353,6 +357,7 @@ async function loadTop() {
       `<div class="r ${r.id === savedId ? 'me' : ''}"><span class="n">${i + 1}</span><span class="nm">${esc(r.name)}</span><span class="s">${esc(r.score)}</span></div>`).join('')
       : '<div class="small">Inga resultat än – bli först!</div>';
   } catch (e) { box.innerHTML = `<div class="small">${esc(e instanceof TypeError ? 'Kunde inte nå topplistan just nu.' : (e.message || 'Kunde inte hämta topplistan.'))}</div>`; }
+  box.id === 'hs-rows' && (document.getElementById('hs-start').innerHTML = box.innerHTML);
 }
 
 async function save() {
@@ -379,6 +384,7 @@ async function save() {
 }
 
 $('#btn-start').addEventListener('click', start);
+loadTop();
 $('#btn-again').addEventListener('click', start);
 $('#btn-next').addEventListener('click', next);
 $('#btn-save').addEventListener('click', save);

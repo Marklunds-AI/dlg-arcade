@@ -7,7 +7,7 @@
 <link rel="icon" href="../assets/img/favicon.svg">
 <style>
   .def-panel{position:absolute;left:50%;top:10px;transform:translateX(-50%);width:min(760px,calc(100% - 20px));z-index:1;
-    background:#fff;color:#242422;border-left:8px solid #F7D563;padding:10px 14px;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:border-color 150ms}
+    background:#fff;color:#242422;border-left:8px solid var(--t-accent);padding:10px 14px;box-shadow:0 6px 0 rgba(0,0,0,.18);transition:border-color 150ms}
   .def-panel .k{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#484F59}
   .def-panel .t{font-family:"Inria Serif",Georgia,serif;font-size:clamp(17px,2.4vw,23px);line-height:1.2}
   .def-panel.ratt{border-color:#3fa66b}
@@ -27,7 +27,14 @@ const NIVA = {
   normal:   { alt: 4, tid: 22, fart: 60, fartOka: 5,  skott: 2.2, skottFart: 200, cooldown: 0.28, poang: 1.5 },
   hardcore: { alt: 4, tid: 15, fart: 85, fartOka: 7,  skott: 1.1, skottFart: 280, cooldown: 0.30, poang: 2.2 }
 };
-const FARGER = ['#F7D563', '#C9E0EE', '#F1D9EA', '#E1EFE3', '#848AC4'];
+const FARGER = ['#5EE6F0', '#FF7AD9', '#FFE066', '#B79CFF', '#FF9F5A'];
+// Utseendet: mörk rymd, fosforgrönt och kantiga hörn som i en arkadhall.
+const TEMA = {
+  bg: '#0A0C1C', accent: '#7DFF8A', accentLjus: '#C4FFCB', accentText: '#04130A',
+  vald: '#141833', valdSub: '#7DFF8A', ingress: '#C9D3F5', sub: '#9FB0E8', overlay: 'rgba(5,6,16,.74)',
+  rubrikFont: 'ui-monospace,"SF Mono",Menlo,Consolas,monospace', rubrikVikt: 800, rubrikSparr: '-.02em', rubrikSkala: .74,
+  versaler: true, radie: '0px', boxRadie: '0px'
+};
 // 11×8 pixelgubbar, två animationsrutor var
 const SPRITES = [
   ['00100000100','00010001000','00111111100','01101110110','11111111111','10111111101','10100000101','00011011000'],
@@ -41,6 +48,7 @@ let G = null; // spelets tillstånd
 DLGSpel.start({
   id: 'invaders',
   titel: 'Begreppsinvaders',
+  tema: TEMA,
   ingress: 'Begreppen invaderar. Läs definitionen och skjut rätt begrepp innan de når marken.',
   instruktion: [
     'Definitionen står överst. Fienderna bär varsitt begrepp.',
@@ -222,7 +230,7 @@ function traff(e) {
   const f = G.form;
   const px = f.x + e.cx, py = f.y + e.cy;
   e.alive = false;
-  explosion(px, py, e.ratt ? '#F7D563' : '#A43033', 26);
+  explosion(px, py, e.ratt ? TEMA.accent : '#ff6b6b', 26);
   if (e.ratt) {
     const hojdBonus = Math.round(100 * Math.max(0, 1 - (f.y - 60) / (G.markY - 160)));
     const mult = 1 + Math.min(G.svit, 10) * 0.2;
@@ -230,13 +238,13 @@ function traff(e) {
     if (G.besvarad) p = Math.round(p * 0.25); // rätt efter ett fel ger mindre
     else { G.ctx.fragor.svara(G.fraga.begrepp, true); G.svit++; G.basta = Math.max(G.basta, G.svit); }
     G.poang += p; G.ctx.setPoang(G.poang);
-    G.texter.push({ x: px, y: py, text: '+' + p, farg: '#F7D563', liv: 1 });
+    G.texter.push({ x: px, y: py, text: '+' + p, farg: TEMA.accent, liv: 1 });
     DLGSpel.ljud('ratt');
     G.panel.className = 'def-panel ratt';
     G.panel.querySelector('.k').textContent = `Rätt! ${G.fraga.svar}`;
     if (G.svit > 0 && G.svit % 5 === 0 && !G.besvarad) { G.dubbel = 8; G.ctx.toast('Dubbelskott! ×' + (1 + Math.min(G.svit, 10) * 0.2).toFixed(1)); DLGSpel.ljud('niva'); }
     else if (G.svit >= 3 && !G.besvarad) G.ctx.toast(G.svit + ' i rad!');
-    f.fiender.forEach(o => { if (o.alive) { o.alive = false; explosion(f.x + o.cx, f.y + o.cy, '#C9E0EE', 10); } });
+    f.fiender.forEach(o => { if (o.alive) { o.alive = false; explosion(f.x + o.cx, f.y + o.cy, '#B79CFF', 10); } });
     nastaVag(0.9);
   } else {
     if (!G.besvarad) { G.ctx.fragor.svara(G.fraga.begrepp, false); G.besvarad = true; }
@@ -299,8 +307,9 @@ function rita() {
     c.fillRect(s.x * W, y, s.z * 2.2, s.z * 2.2);
   });
   // mark
-  c.fillStyle = 'rgba(247,213,99,.35)';
+  c.globalAlpha = .45; c.fillStyle = TEMA.accent;
   c.fillRect(0, G.markY + 16, W, 3);
+  c.globalAlpha = 1;
 
   // fiender
   const f = G.form;
@@ -325,7 +334,7 @@ function rita() {
   // spelaren
   const s = G.spelare;
   if (G.liv > 0 && (s.osarbar <= 0 || Math.floor(G.t * 12) % 2)) {
-    c.fillStyle = G.dubbel > 0 ? '#F8EAA4' : '#F7D563';
+    c.fillStyle = G.dubbel > 0 ? TEMA.accentLjus : TEMA.accent;
     const x = s.x, y = G.markY;
     c.fillRect(x - 22, y, 44, 12);
     c.fillRect(x - 15, y - 6, 30, 6);
@@ -333,7 +342,7 @@ function rita() {
     if (G.dubbel > 0) { c.fillRect(x - 18, y - 12, 5, 8); c.fillRect(x + 13, y - 12, 5, 8); }
   }
   // skott
-  c.fillStyle = '#F8EAA4';
+  c.fillStyle = TEMA.accentLjus;
   G.skott.forEach(b => c.fillRect(b.x - 2, b.y - 10, 4, 14));
   c.fillStyle = '#ff6b6b';
   G.fiendeSkott.forEach(b => { c.fillRect(b.x - 2, b.y, 4, 10); c.fillRect(b.x - 4, b.y + 4, 8, 3); });

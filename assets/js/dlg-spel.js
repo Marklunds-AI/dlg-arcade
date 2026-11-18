@@ -20,6 +20,9 @@
      banFilter: b => !!b.sprak             // visa bara vissa banor (valet sparas då per spel)
      nyBana: { hjalp, placeholder, tolka(text), extra }   // egen inmatning av egna banor, extra = fält på banan
      tangentText: '...'                    // raden om tangentbordet på startskärmen
+     tema: { bg, accent, accentLjus, accentText, vald, valdText, valdSub, ingress, sub, overlay,
+             rubrikFont, rubrikVikt, rubrikSparr, rubrikSkala, versaler, radie, boxRadie }
+                                           // spelets eget utseende – se tema() nedan. Färgerna läses sedan ur DLGSpel.farger
      onStart(overlay)                      // körs när startskärmen har ritats
      ctx.slut(poang, { rubrik, html, efter(overlay), doljMissade })   // eget innehåll på resultatskärmen
      resultat() => ({ rubrik, html, ... })  // samma sak, men gäller även när rundan avslutas från pausmenyn
@@ -168,18 +171,19 @@
   const CSS = `
 @font-face{font-family:"Inria Serif";font-weight:400;font-display:swap;src:url("../assets/fonts/InriaSerif-400-normal.woff2") format("woff2");}
 @font-face{font-family:"Inter";font-weight:300 900;font-display:swap;src:url("../assets/fonts/Inter-300-900-normal.woff2") format("woff2");}
-:root{--navy:#363B68;--sky:#C9E0EE;--yellow:#F7D563;--cream:#F8EAA4;--red:#A43033;--pink:#F1D9EA;--forest:#205B4F;--mint:#E1EFE3;--black:#242422;--slate:#484F59;--grey:#C8CACD;--sans:"Inter",Arial,Helvetica,sans-serif;--serif:"Inria Serif",Georgia,serif;--ease:cubic-bezier(.2,0,0,1)}
+:root{--navy:#363B68;--sky:#C9E0EE;--yellow:#F7D563;--cream:#F8EAA4;--red:#A43033;--pink:#F1D9EA;--forest:#205B4F;--mint:#E1EFE3;--black:#242422;--slate:#484F59;--grey:#C8CACD;--sans:"Inter",Arial,Helvetica,sans-serif;--serif:"Inria Serif",Georgia,serif;--ease:cubic-bezier(.2,0,0,1);
+--t-bg:var(--navy);--t-accent:var(--yellow);--t-accent-ljus:var(--cream);--t-accent-text:var(--black);--t-vald:var(--navy);--t-vald-text:#fff;--t-vald-sub:var(--sky);--t-ingress:var(--cream);--t-sub:var(--sky);--t-overlay:rgba(36,36,34,.55);--t-rubrik:var(--sans);--t-rubrik-vikt:900;--t-rubrik-sparr:-.045em;--t-rubrik-vers:none;--t-rubrik-skala:1;--t-radie:4px;--t-box-radie:2px}
 *{box-sizing:border-box}
-html,body{margin:0;height:100%;overflow:hidden;background:var(--dlg-bg,var(--navy));color:#fff;font-family:var(--sans);-webkit-font-smoothing:antialiased;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+html,body{margin:0;height:100%;overflow:hidden;background:var(--dlg-bg,var(--t-bg));color:#fff;font-family:var(--sans);-webkit-font-smoothing:antialiased;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 button{font:inherit;cursor:pointer}
-button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--yellow);outline-offset:2px}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible{outline:3px solid var(--t-accent);outline-offset:2px}
 [hidden]{display:none!important}
 .dlg-root{position:fixed;inset:0;display:flex;flex-direction:column}
 .dlg-hud{display:flex;gap:8px;align-items:center;padding:10px 12px;flex-wrap:wrap;z-index:2}
-.dlg-hud .logo{font-weight:900;letter-spacing:-.03em;font-size:18px;margin-right:auto}
-.dlg-hud .logo span{color:var(--yellow)}
+.dlg-hud .logo{font-family:var(--t-rubrik);font-weight:var(--t-rubrik-vikt);text-transform:var(--t-rubrik-vers);letter-spacing:-.03em;font-size:calc(18px*var(--t-rubrik-skala));margin-right:auto}
+.dlg-hud .logo span{color:var(--t-accent)}
 .dlg-stat{background:rgba(255,255,255,.12);border-radius:999px;padding:4px 12px;font-size:14px;font-weight:600;font-variant-numeric:tabular-nums;white-space:nowrap}
-.dlg-stat b{color:var(--yellow);font-weight:800}
+.dlg-stat b{color:var(--t-accent);font-weight:800}
 .dlg-iconbtn{background:rgba(255,255,255,.12);border:0;color:#fff;border-radius:999px;width:34px;height:30px;font-size:15px}
 .dlg-iconbtn:hover{background:rgba(255,255,255,.22)}
 .dlg-stage{position:relative;flex:1;min-height:0}
@@ -187,45 +191,47 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .dlg-pad{display:none;gap:10px;padding:8px 12px calc(10px + env(safe-area-inset-bottom));justify-content:space-between;z-index:2}
 .dlg-pad .grp{display:flex;gap:10px}
 .dlg-pad button{width:68px;height:60px;border-radius:14px;border:2px solid rgba(255,255,255,.35);background:rgba(255,255,255,.1);color:#fff;font-size:24px;touch-action:none}
-.dlg-pad button.skjut{width:92px;background:var(--yellow);color:var(--black);border-color:var(--yellow)}
+.dlg-pad button.skjut{width:92px;background:var(--t-accent);color:var(--t-accent-text);border-color:var(--t-accent)}
 .dlg-pad button.on{transform:scale(.94);background:rgba(255,255,255,.3)}
-.dlg-pad button.skjut.on{background:var(--cream)}
+.dlg-pad button.skjut.on{background:var(--t-accent-ljus)}
 @media (pointer:coarse){.dlg-pad{display:flex}}
 @media (max-width:560px){.dlg-hud .logo{display:none}.dlg-hud{gap:6px;padding:8px 10px}.dlg-stat{padding:4px 10px;font-size:13px}}
-.dlg-overlay{position:fixed;inset:0;z-index:10;background:rgba(36,36,34,.55);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:20px 14px}
+.dlg-overlay{position:fixed;inset:0;z-index:10;background:var(--t-overlay);display:flex;align-items:flex-start;justify-content:center;overflow:auto;padding:56px 14px 20px}
 .dlg-panel{width:min(720px,100%);margin:auto 0;display:flex;flex-direction:column;gap:16px}
-.dlg-panel h1{margin:0;font-size:clamp(38px,8vw,64px);line-height:.95;font-weight:900;letter-spacing:-.045em}
-.dlg-panel h1 span{color:var(--yellow)}
-.dlg-lead{font-family:var(--serif);font-size:clamp(18px,2.6vw,23px);line-height:1.3;color:var(--cream);margin:0}
-.dlg-box{background:#fff;color:var(--black);padding:18px 20px;display:flex;flex-direction:column;gap:10px;border-radius:2px}
+.dlg-panel h1{margin:0;font-family:var(--t-rubrik);font-size:calc(clamp(38px,8vw,64px)*var(--t-rubrik-skala));line-height:.95;font-weight:var(--t-rubrik-vikt);letter-spacing:var(--t-rubrik-sparr);text-transform:var(--t-rubrik-vers);overflow-wrap:anywhere}
+.dlg-panel h1 span{color:var(--t-accent)}
+.dlg-lead{font-family:var(--serif);font-size:clamp(18px,2.6vw,23px);line-height:1.3;color:var(--t-ingress);margin:0}
+.dlg-box{background:#fff;color:var(--black);padding:18px 20px;display:flex;flex-direction:column;gap:10px;border-radius:var(--t-box-radie)}
 .dlg-box h2{margin:0;font-size:18px;font-weight:800}
 .dlg-box ol{margin:0;padding-left:22px;display:grid;gap:4px}
 .dlg-small{font-size:14px;color:var(--slate)}
-.dlg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 26px;font-size:18px;font-weight:700;border:2px solid var(--yellow);border-radius:4px;background:var(--yellow);color:var(--black);transition:background 120ms var(--ease)}
-.dlg-btn:hover{background:var(--cream);border-color:var(--cream)}
+.dlg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 26px;font-size:18px;font-weight:700;border:2px solid var(--t-accent);border-radius:var(--t-radie);background:var(--t-accent);color:var(--t-accent-text);transition:background 120ms var(--ease)}
+.dlg-btn:hover{background:var(--t-accent-ljus);border-color:var(--t-accent-ljus)}
 .dlg-btn.ghost{background:transparent;color:#fff;border-color:#fff}
 .dlg-btn.ghost:hover{background:rgba(255,255,255,.12)}
-.dlg-btn.dark{background:var(--navy);border-color:var(--navy);color:#fff}
+.dlg-btn.dark{background:var(--t-vald);border-color:var(--t-vald);color:var(--t-vald-text)}
 .dlg-btn.small{height:40px;font-size:15px;padding:0 14px}
 .dlg-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .dlg-banor{display:flex;flex-direction:column;gap:12px}
+.dlg-etikett{display:flex;flex-direction:column;gap:6px;font-size:13px;font-weight:700;color:var(--slate)}
+.dlg-select{width:100%;height:46px;padding:0 12px;border:2px solid var(--grey);border-radius:4px;background:#fff;color:var(--black);font:inherit;font-size:16px;font-weight:600;cursor:pointer}
 .dlg-kurs{font-size:13px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:var(--slate);margin:4px 0 -4px}
 .dlg-chips{display:flex;flex-wrap:wrap;gap:8px}
 .dlg-chip{border:2px solid var(--grey);background:#fff;color:var(--black);border-radius:999px;padding:8px 14px;font-weight:600;font-size:15px}
 .dlg-chip small{color:var(--slate);font-weight:500;margin-left:4px}
-.dlg-chip:hover{border-color:var(--navy)}
-.dlg-chip[aria-pressed="true"]{background:var(--navy);border-color:var(--navy);color:#fff}
-.dlg-chip[aria-pressed="true"] small{color:var(--sky)}
+.dlg-chip:hover{border-color:var(--t-vald)}
+.dlg-chip[aria-pressed="true"]{background:var(--t-vald);border-color:var(--t-vald);color:var(--t-vald-text)}
+.dlg-chip[aria-pressed="true"] small{color:var(--t-vald-sub)}
 .dlg-niva{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dlg-niva .dlg-chip{border-radius:8px;padding:10px 8px;display:flex;flex-direction:column;align-items:center;gap:2px}
 .dlg-niva .dlg-chip small{margin:0;font-size:12px;text-align:center}
 .dlg-input,.dlg-text{width:100%;border:2px solid var(--grey);border-radius:4px;padding:10px 12px;font:inherit;font-size:16px;color:var(--black);background:#fff}
 .dlg-text{min-height:160px;resize:vertical;font-size:15px}
-.dlg-score{font-size:clamp(48px,11vw,84px);font-weight:900;letter-spacing:-.04em;line-height:1;color:var(--yellow)}
+.dlg-score{font-size:clamp(48px,11vw,84px);font-weight:900;letter-spacing:-.04em;line-height:1;color:var(--t-accent)}
 .dlg-kpi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 .dlg-kpi div{background:rgba(255,255,255,.12);padding:10px 12px;border-radius:2px}
 .dlg-kpi b{display:block;font-size:24px}
-.dlg-kpi span{font-size:13px;color:var(--sky)}
+.dlg-kpi span{font-size:13px;color:var(--t-sub)}
 .dlg-miss{display:grid;gap:8px;max-height:240px;overflow:auto}
 .dlg-miss div{border-left:4px solid var(--red);padding:4px 10px;background:var(--pink)}
 .dlg-miss b{display:block}
@@ -236,6 +242,16 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .dlg-toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);z-index:5;pointer-events:none;font-weight:900;font-size:clamp(28px,6vw,46px);letter-spacing:-.03em;text-shadow:0 3px 0 rgba(0,0,0,.35);animation:dlgToast 1s var(--ease) forwards;white-space:nowrap}
 @keyframes dlgToast{0%{opacity:0;transform:translate(-50%,10px) scale(.9)}15%{opacity:1;transform:translate(-50%,0) scale(1.05)}80%{opacity:1}100%{opacity:0;transform:translate(-50%,-14px)}}
 `;
+
+  /* ---------- tema ---------- */
+  // nyckel i tema-objektet → CSS-variabel
+  const TEMA_VAR = {
+    bg: '--t-bg', accent: '--t-accent', accentLjus: '--t-accent-ljus', accentText: '--t-accent-text',
+    vald: '--t-vald', valdText: '--t-vald-text', valdSub: '--t-vald-sub', ingress: '--t-ingress', sub: '--t-sub',
+    overlay: '--t-overlay', rubrikFont: '--t-rubrik', rubrikVikt: '--t-rubrik-vikt', rubrikSparr: '--t-rubrik-sparr',
+    rubrikSkala: '--t-rubrik-skala', radie: '--t-radie', boxRadie: '--t-box-radie'
+  };
+  const TEMA_STD = { bg: '#363B68', accent: '#F7D563', accentLjus: '#F8EAA4', accentText: '#242422', vald: '#363B68', ingress: '#F8EAA4', sub: '#C9E0EE' };
 
   /* ---------- motorn ---------- */
   const DLGSpel = {
@@ -248,6 +264,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
     start(cfg) {
       this.cfg = cfg = Object.assign({ maxPoang: 100000, knappar: [], hud: [], instruktion: [], ingress: '', farg: null, lage: 'def', startKnappar: [] }, cfg);
       this.stil();
+      this.tema(cfg.tema);
       if (cfg.farg) document.documentElement.style.setProperty('--dlg-bg', cfg.farg);
       document.title = cfg.titel + ' – DLG Arcade';
 
@@ -318,6 +335,19 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       if (visa) this.visaStart();
     },
 
+    /* Spelets eget utseende. Strukturen är densamma i alla spel – temat byter bara färger, rubrikstil och hörn.
+       Allt är valfritt; det som utelämnas får standardutseendet. Färgerna finns sedan i DLGSpel.farger
+       så att spelet kan rita med dem på sin canvas. */
+    farger: Object.assign({}, TEMA_STD),
+    tema(t) {
+      this.stil();
+      const f = this.farger = Object.assign({}, TEMA_STD, t || {});
+      const st = document.documentElement.style;
+      Object.keys(TEMA_VAR).forEach(k => { if (t && t[k] != null) st.setProperty(TEMA_VAR[k], String(t[k])); });
+      if (t && t.versaler != null) st.setProperty('--t-rubrik-vers', t.versaler ? 'uppercase' : 'none');
+      return f;
+    },
+
     stil() {
       if (document.getElementById('dlg-stil')) return;
       const st = document.createElement('style'); st.id = 'dlg-stil'; st.textContent = CSS; document.head.appendChild(st);
@@ -330,7 +360,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       el.innerHTML = `${esc(etikett)} <b>${esc(varde)}</b>`;
     },
     setPoang(p) { this.poang = p; document.getElementById('dlg-poang').textContent = fmt(p); },
-    toast(text, farg = '#F7D563') {
+    toast(text, farg = this.farger.accent) {
       const t = document.createElement('div'); t.className = 'dlg-toast'; t.style.color = farg; t.textContent = text;
       document.body.appendChild(t); setTimeout(() => t.remove(), 1000);
     },
@@ -374,17 +404,31 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       cfg.onStart && cfg.onStart(o);
     },
 
+    // Två rullistor: först ämne (kurs), sedan bana inom ämnet.
     ritaBanor() {
       const el = this.ov.querySelector('#dlg-banor');
+      const alla = allaBanor();
       const grupper = {};
-      allaBanor().forEach(b => { const k = b.egen ? 'Egna banor' : (b.kurs || 'Övrigt'); (grupper[k] = grupper[k] || []).push(b); });
-      el.innerHTML = Object.entries(grupper).map(([kurs, banor]) => `
-        <div class="dlg-kurs">${esc(kurs)}</div>
-        <div class="dlg-chips">${banor.map(b => `<button class="dlg-chip" data-b="${esc(b.id)}" aria-pressed="${b.id === this.valdBana}">${esc(b.namn)}<small>${b.begrepp.length}</small></button>`).join('')}</div>`).join('');
-      el.querySelectorAll('[data-b]').forEach(b => b.onclick = () => {
-        this.valdBana = b.dataset.b; store.set(this.banKey, this.valdBana);
-        el.querySelectorAll('[data-b]').forEach(x => x.setAttribute('aria-pressed', x === b));
-      });
+      alla.forEach(b => { const k = b.egen ? 'Egna banor' : (b.kurs || 'Övrigt'); (grupper[k] = grupper[k] || []).push(b); });
+      const kurser = Object.keys(grupper);
+      const aktiv = alla.find(b => b.id === this.valdBana);
+      const valtKurs = aktiv ? (aktiv.egen ? 'Egna banor' : (aktiv.kurs || 'Övrigt')) : kurser[0];
+      el.innerHTML = `
+        <label class="dlg-etikett">Ämne
+          <select class="dlg-select" id="dlg-amne">${kurser.map(k => `<option value="${esc(k)}"${k === valtKurs ? ' selected' : ''}>${esc(k)}</option>`).join('')}</select>
+        </label>
+        <label class="dlg-etikett">Bana
+          <select class="dlg-select" id="dlg-bana"></select>
+        </label>`;
+      const banSel = el.querySelector('#dlg-bana');
+      const fyll = kurs => {
+        banSel.innerHTML = (grupper[kurs] || []).map(b => `<option value="${esc(b.id)}"${b.id === this.valdBana ? ' selected' : ''}>${esc(b.namn)} (${b.begrepp.length} begrepp)</option>`).join('');
+      };
+      const valj = id => { this.valdBana = id; store.set(this.banKey, id); };
+      fyll(valtKurs);
+      if (banSel.value) valj(banSel.value);
+      el.querySelector('#dlg-amne').onchange = e => { fyll(e.target.value); if (banSel.value) valj(banSel.value); };
+      banSel.onchange = () => valj(banSel.value);
     },
 
     visaNyBana() {

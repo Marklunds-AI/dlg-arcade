@@ -35,6 +35,12 @@
     { namn: 'Mint', hex: '#E1EFE3' }, { namn: 'Lavendel', hex: '#848AC4' }, { namn: 'Röd', hex: '#A43033' },
     { namn: 'Skog', hex: '#205B4F' }, { namn: 'Grädde', hex: '#F8EAA4' }
   ];
+  // Spelets utseende. Används av DLGSpel.tema() på både elevsidan och tavlan, och av rita() nedan.
+  const TEMA = {
+    bg: '#2A1533', karta: '#3D2149', accent: '#B9F27C', accentLjus: '#D9F9B4', accentText: '#1E1226',
+    vald: '#4A2A5A', valdSub: '#D9F9B4', ingress: '#EBDDF2', sub: '#D5BEE0', overlay: 'rgba(30,14,38,.62)',
+    rubrikSparr: '-.05em', radie: '999px', boxRadie: '18px'
+  };
   const SMUL_FARGER = ['#C9E0EE', '#F1D9EA', '#E1EFE3', '#F8EAA4', '#848AC4'];
 
   const radie = m => 6 * Math.sqrt(m);
@@ -367,10 +373,10 @@
     const z = kam.z;
     const sx = x => (x - kam.x) * z + W / 2, sy = y => (y - kam.y) * z + H / 2;
     const t = vy.t || performance.now() / 1000;
-    c.fillStyle = '#2b2f55'; c.fillRect(0, 0, W, H);
+    c.fillStyle = TEMA.bg; c.fillRect(0, 0, W, H);
     // kartan
     const x0 = sx(0), y0 = sy(0), x1 = sx(vy.L), y1 = sy(vy.L);
-    c.fillStyle = '#363B68'; c.fillRect(x0, y0, x1 - x0, y1 - y0);
+    c.fillStyle = TEMA.karta; c.fillRect(x0, y0, x1 - x0, y1 - y0);
     const steg = 100 * z;
     if (steg > 6) {
       c.strokeStyle = 'rgba(255,255,255,.06)'; c.lineWidth = 1; c.beginPath();
@@ -378,7 +384,7 @@
       for (let gy = Math.max(y0, y0 + Math.ceil((0 - y0) / steg) * steg); gy < Math.min(H, y1); gy += steg) { c.moveTo(Math.max(0, x0), gy); c.lineTo(Math.min(W, x1), gy); }
       c.stroke();
     }
-    c.strokeStyle = 'rgba(247,213,99,.5)'; c.lineWidth = 3; c.strokeRect(x0, y0, x1 - x0, y1 - y0);
+    c.globalAlpha = .5; c.strokeStyle = TEMA.accent; c.lineWidth = 3; c.strokeRect(x0, y0, x1 - x0, y1 - y0); c.globalAlpha = 1;
 
     // smulor
     for (const s of vy.smulor) {
@@ -400,7 +406,7 @@
       const bob = Math.sin(t * 2.4 + b.id) * 2;
       c.fillStyle = 'rgba(0,0,0,.25)'; rundRekt(c, px - w / 2 + 2, py - h / 2 + 4 + bob, w, h, 8); c.fill();
       c.fillStyle = '#fff'; rundRekt(c, px - w / 2, py - h / 2 + bob, w, h, 8); c.fill();
-      c.strokeStyle = '#F7D563'; c.lineWidth = 2.5; c.stroke();
+      c.strokeStyle = TEMA.accent; c.lineWidth = 2.5; c.stroke();
       c.fillStyle = '#242422';
       rader.forEach((r, i) => c.fillText(r, px, py + bob + (i - (rader.length - 1) / 2) * fs * 1.2));
     }
@@ -415,8 +421,8 @@
       else if (b.skydd > 0 && Math.floor(t * 8) % 2) c.globalAlpha = 0.4;
       if (b.kraft > 0) {
         const puls = 0.5 + 0.5 * Math.sin(t * 10);
-        c.shadowColor = '#F7D563'; c.shadowBlur = 18 + 14 * puls;
-        c.strokeStyle = '#F7D563'; c.lineWidth = Math.max(4, 7 * z);
+        c.shadowColor = TEMA.accent; c.shadowBlur = 18 + 14 * puls;
+        c.strokeStyle = TEMA.accent; c.lineWidth = Math.max(4, 7 * z);
         c.beginPath(); c.arc(px, py, r + Math.max(4, 6 * z) + puls * 3, 0, 6.2832); c.stroke();
         c.shadowBlur = 0;
       }
@@ -445,7 +451,7 @@
       const j = opt.joy;
       c.strokeStyle = 'rgba(255,255,255,.45)'; c.lineWidth = 3;
       c.beginPath(); c.arc(j.ox, j.oy, 56, 0, 6.2832); c.stroke();
-      c.fillStyle = 'rgba(247,213,99,.75)'; c.beginPath(); c.arc(j.ox + j.dx * 56, j.oy + j.dy * 56, 22, 0, 6.2832); c.fill();
+      c.globalAlpha = .75; c.fillStyle = TEMA.accent; c.beginPath(); c.arc(j.ox + j.dx * 56, j.oy + j.dy * 56, 22, 0, 6.2832); c.fill(); c.globalAlpha = 1;
     }
   }
 
@@ -528,19 +534,19 @@
   // Texterna skalas efter spelytan (cqw), inte hela fönstret – tavlan har en sidopanel.
   const VY_CSS = `
 .sl-vy{position:absolute;inset:0;container-type:size;pointer-events:none;z-index:2}
-.sl-stor{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:rgba(36,36,34,.62);z-index:3;text-align:center;pointer-events:none}
-.sl-stor .k{font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:#F7D563;font-size:clamp(14px,1.9cqw,28px)}
+.sl-stor{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;padding:20px;background:var(--t-overlay,rgba(36,36,34,.62));z-index:3;text-align:center;pointer-events:none}
+.sl-stor .k{font-weight:800;text-transform:uppercase;letter-spacing:.08em;color:var(--t-accent,#F7D563);font-size:clamp(14px,1.9cqw,28px)}
 .sl-stor .t{font-family:"Inria Serif",Georgia,serif;font-size:clamp(26px,4.6cqw,80px);line-height:1.15;max-width:100%;color:#fff;text-wrap:balance;overflow-wrap:anywhere}
-.sl-stor .n{font-weight:900;font-size:clamp(30px,4cqw,64px);color:#F8EAA4;font-variant-numeric:tabular-nums}
+.sl-stor .n{font-weight:900;font-size:clamp(30px,4cqw,64px);color:var(--t-accent-ljus,#F8EAA4);font-variant-numeric:tabular-nums}
 .sl-stor.facit .t{font-family:var(--sans,Inter,Arial,sans-serif);font-weight:900}
-.sl-stor.facit .t b{color:#F7D563}
+.sl-stor.facit .t b{color:var(--t-accent,#F7D563)}
 .sl-banner{position:absolute;left:50%;top:8px;transform:translateX(-50%);width:min(980px,calc(100% - 16px));z-index:2;pointer-events:none;
-  background:#fff;color:#242422;border-left:8px solid #F7D563;padding:8px 14px 10px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
+  background:#fff;color:#242422;border-left:8px solid var(--t-accent,#F7D563);padding:8px 14px 10px;box-shadow:0 6px 0 rgba(0,0,0,.18)}
 .sl-banner .k{font-size:12px;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:#484F59;display:flex;justify-content:space-between;gap:8px}
 .sl-banner .t{font-family:"Inria Serif",Georgia,serif;font-size:clamp(16px,2.6cqw,44px);line-height:1.15}
 .sl-banner .bar{height:5px;background:#E3E4E6;margin-top:6px}
-.sl-banner .bar i{display:block;height:100%;background:#F7D563;transition:width .2s linear}
-.sl-paus{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:rgba(36,36,34,.55);font-weight:900;font-size:clamp(32px,5vw,80px);color:#F7D563;pointer-events:none}
+.sl-banner .bar i{display:block;height:100%;background:var(--t-accent,#F7D563);transition:width .2s linear}
+.sl-paus{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:var(--t-overlay,rgba(36,36,34,.55));font-weight:900;font-size:clamp(32px,5vw,80px);color:var(--t-accent,#F7D563);pointer-events:none}
 @media (max-width:560px){.sl-banner{top:4px;padding:6px 10px 8px}.sl-banner .t{font-size:15px}}
 `;
   class FragaVy {
@@ -582,5 +588,5 @@
     ta_bort() { this.el.remove(); }
   }
 
-  window.SL = { REGLER, FARGER, radie, fart, kartStorlek, median, Varld, Bot, rita, kamera, Styrning, FragaVy };
+  window.SL = { REGLER, FARGER, TEMA, radie, fart, kartStorlek, median, Varld, Bot, rita, kamera, Styrning, FragaVy };
 })();
