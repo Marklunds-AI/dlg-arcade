@@ -44,7 +44,12 @@ const TOOLS = [
     href: 'spel/habla.html', table: 'ArcadeScore', game: 'habla', unit: '',
     bg: '#7E2A2D', soft: 'var(--lk-cream)', time: '5–10 min',
     courses: ['Spanska', 'Franska', 'Tyska', 'Engelska', 'Moderna språk'],
-    desc: 'Lyssna, läs, säg och skriv glosor på spanska, franska, tyska eller engelska. Mikrofonen kollar ditt uttal, spelet blir svårare ju bättre du blir – och var femte runda väntar en boss.' }
+    desc: 'Lyssna, läs, säg och skriv glosor på spanska, franska, tyska eller engelska. Mikrofonen kollar ditt uttal, spelet blir svårare ju bättre du blir – och var femte runda väntar en boss.' },
+     { id: 'artkannedom', title: 'Artkännedom', short: 'Artkännedom', type: 'Spel', program: 'Alla program', added: '2026-12-09',
+    href: 'spel/artkannedom.html', table: 'ArcadeScore', game: 'artkannedom',
+    unit: '', bg: '#173D2E', soft: '#E3EFE7', time: '5–15 min',
+    courses: ['Naturturism', 'Biologi', 'Naturkunskap'],
+    desc: 'Öva inför artförhöret: känn igen 39 svenska arter från bilder med artkort, flerval, stavning, memory och provläge.' }
 ];
 // Veckans spel väljs automatiskt (se featuredTool). Skriv ett id här för att låsa ett spel.
 const FEATURED_ID = null;
