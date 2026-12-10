@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Artkännedom – öva</title>
-<meta name="claude:search" content="Övningsspel i artkännedom för gymnasieelever inför ett artförhör i skogen. Eleven tränar på att känna igen 39 svenska arter från bilder – träd, växter, däggdjur, fåglar och insekter – med artkort, flervalsquiz, tidsjakt, stavningsövning, memory och provläge. Mörkgrön skogsinspirerad design med foton.">
+<meta name="claude:search" content="Övningsspel i artkännedom för gymnasieelever inför ett artförhör i skogen. Eleven tränar på att känna igen 39 svenska arter från bilder – träd, växter, däggdjur, fåglar och insekter – med artkort, flervalsquiz, tidsjakt, stavningsövning, memory, provläge, parövningen Beskriv och gissa samt klassrumsquiz och duell i realtid. Mörkgrön skogsinspirerad design med foton.">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -47,7 +47,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 <nav class="wrap" aria-label="Artgrupp och övning">
 <div class="sets" id="sets"></div>
 <div class="tabs" id="tabs">
-<a href="#lar">Artkort</a><a href="#flerval">Flerval</a><a href="#skriv">Skriv namnet</a><a href="#memory">Memory</a><a href="#prov">Provläge</a>
+<a href="#lar">Artkort</a><a href="#flerval">Flerval</a><a href="#skriv">Skriv namnet</a><a href="#memory">Memory</a><a href="#prov">Provläge</a><a href="#beskriv">Beskriv och gissa</a><a href="#klassrum">Klassrumsquiz</a><a href="#duell">Duell</a>
 </div>
 </nav>
 
@@ -69,6 +69,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .opts{display:grid;gap:10px}
 .opts button{text-align:left;font-size:19px;min-height:54px;background:var(--surf)}
 .opts button.r{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 18%,var(--bg))}
+.opts button.sel{border-color:var(--fg2);background:color-mix(in srgb,var(--fg2) 16%,var(--bg))}
 .opts button.f{border-color:var(--red);background:color-mix(in srgb,var(--red) 14%,var(--bg))}
 .fb{margin-top:14px;padding:12px 14px;border-radius:12px;background:var(--surf);border-left:6px solid var(--line)}
 .fb.ok{border-color:var(--ok)}.fb.no{border-color:var(--red)}.fb.mid{border-color:var(--warn)}
@@ -96,6 +97,22 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .box .key{font-weight:700;margin:12px 0 6px}.box ul{padding-left:20px;margin:6px 0}.box h3{font-size:18px;margin-top:12px;color:var(--red)}.box p{margin:4px 0}
 .box a{color:var(--fg2)}
 .chips{display:flex;gap:8px;flex-wrap:wrap}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;max-width:900px}
+.panel{background:var(--surf);border-radius:16px;padding:20px 22px}
+.panel h3{font-size:24px;color:var(--fg2);margin-bottom:6px}
+.panel label{display:block;font-weight:700;margin:12px 0 4px;font-size:15px}
+.seg{display:flex;gap:8px;flex-wrap:wrap}.seg button[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#fff}
+.err{color:var(--red);font-weight:700;min-height:1.4em;margin:10px 0 0}
+.kod{font-family:"Zilla Slab",serif;font-size:clamp(56px,11vw,110px);letter-spacing:.12em;color:var(--fg2);line-height:1}
+.names{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.names span{background:var(--surf);border:2px solid var(--line);border-radius:99px;padding:4px 12px;font-weight:700}
+.timer{font-family:"Zilla Slab",serif;font-size:40px;color:var(--red);min-width:2.2ch;text-align:right}
+.opts .opt{display:flex;gap:12px;align-items:center}.opts .opt i{font-style:normal;flex:none;width:30px;height:30px;border-radius:8px;background:var(--forest);color:#fff;display:grid;place-items:center;font-size:15px}
+.opts .opt em{font-style:normal;margin-left:auto;color:var(--mut);font-size:15px}
+.board{display:grid;gap:6px;margin-top:10px}.board div{display:grid;grid-template-columns:2ch 1fr auto;gap:10px;background:var(--surf);border-radius:10px;padding:8px 12px}
+.board b{font-variant-numeric:tabular-nums}.board small{color:var(--ok);font-weight:700}
+.board .me{outline:3px solid var(--red)}
+.bgname{font-family:"Zilla Slab",serif;font-size:clamp(40px,6vw,60px);color:var(--fg2);line-height:1}
+.bgtips{margin:8px 0 0;padding-left:20px}
 .note{color:var(--mut);font-size:15px}
 </style>
 <main class="wrap stage" id="app" aria-live="polite"></main>
@@ -226,9 +243,194 @@ function endP(){let pts=0;const rows=R.q.map((c,i)=>{const r=check(c.s,R.a[i]);p
  <ul>${rows.join('')}</ul><div class="row"><button class="btn" id="ag">Gör ett nytt prov</button>${miss.length?'<button id="pm">Öva på missarna</button>':''}</div></div>`;
  $('#ag').onclick=prov;if(miss.length)$('#pm').onclick=()=>{st.custom=[...new Set(miss.map(c=>c.s.nr))];st.set='egna';drawSets();location.hash='flerval';route()}}
 
+/* ---- Beskriv och gissa (två och två, en dator) ---- */
+let BG=null,bgT=null,BGN=['',''];
+function beskriv(){clearInterval(bgT);const l=ids();if(!l.length)return empty();
+ app.innerHTML=`<div class="end"><h2 style="font-size:34px">Beskriv och gissa</h2>
+ <p>Två och två vid en dator. Den som <b>beskriver</b> ser arten och berättar hur den ser ut, var den lever och vilka spår den lämnar – <b>utan att säga namnet</b>. Den som <b>gissar</b> tittar bort från skärmen. När tiden är slut byter ni.</p>
+ <div class="two" style="margin-top:14px"><label>Spelare 1<input class="in" id="n1" maxlength="16" value="${esc(BGN[0])}" placeholder="Namn"></label><label>Spelare 2<input class="in" id="n2" maxlength="16" value="${esc(BGN[1])}" placeholder="Namn"></label></div>
+ <p style="margin:16px 0 6px;font-weight:700">Tid per person</p><div class="seg" id="tid">${[60,120,180].map(s=>`<button class="${s===120?'btn':''}" data-s="${s}">${s/60} min</button>`).join('')}</div>
+ <p class="note">Arterna tas från artgruppen du har valt ovan (${l.length} arter).</p></div>`;
+ $('#tid').onclick=e=>{const b=e.target.closest('button');if(!b)return;BGN=[$('#n1').value.trim()||'Spelare 1',$('#n2').value.trim()||'Spelare 2'];
+  BG={nm:BGN,secs:+b.dataset.s,turn:0,res:[[],[]]};bgReady()}}
+function bgReady(){const d=BG.nm[BG.turn],g=BG.nm[1-BG.turn];
+ app.innerHTML=`<div class="end"><div class="big">${esc(d)} beskriver</div><p style="font-size:20px">${esc(g)} – vänd dig bort från skärmen och gissa högt!</p>
+ <p>Tryck <b>Rätt gissat</b> när ${esc(g)} säger rätt namn, eller <b>Hoppa över</b> om det är för svårt. Säg inte namnet eller delar av det.</p>
+ <div class="row"><button class="btn" id="go">Starta – ${BG.secs/60} min</button></div></div>`;
+ $('#go').onclick=bgRun}
+function bgRun(){const q=shuf(cardsOf(ids()));let i=0;const end=Date.now()+BG.secs*1000,res=BG.res[BG.turn];
+ const show=()=>{if(i>=q.length){q.push(...shuf(cardsOf(ids())))}const c=q[i];
+  app.innerHTML=`<div class="q">${pic(c)}<div><div class="qh"><span>${esc(BG.nm[BG.turn])} beskriver · ${res.filter(r=>r.ok).length} rätt</span><span class="timer" id="bt"></span></div>
+  <div class="bgname">${esc(c.s.n)}</div><p class="note" style="margin:4px 0 0">Säg inte namnet! Berätta till exempel om:</p>
+  <ul class="bgtips">${c.s.info.slice(0,3).map(x=>`<li>${esc(x)}</li>`).join('')}<li>${esc(c.s.sign)}</li></ul>
+  <div class="row"><button class="btn" id="ok">Rätt gissat ✓</button><button id="skip">Hoppa över</button></div></div></div>`;
+  tick();$('#ok').onclick=()=>{res.push({c,ok:true});i++;show()};$('#skip').onclick=()=>{res.push({c,ok:false});i++;show()}};
+ const tick=()=>{const s=Math.max(0,Math.ceil((end-Date.now())/1000));const t=$('#bt');if(t)t.textContent=`${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`;if(s<=0){clearInterval(bgT);bgDone()}};
+ clearInterval(bgT);bgT=setInterval(tick,250);show()}
+function bgDone(){const r=BG.res,ok=k=>r[k].filter(x=>x.ok).length;
+ if(BG.turn===0){BG.turn=1;app.innerHTML=`<div class="end"><div class="big">Tiden är slut!</div><p style="font-size:20px">${esc(BG.nm[0])} beskrev ${ok(0)} arter som ${esc(BG.nm[1])} gissade rätt.</p><div class="row"><button class="btn" id="nx">Byt – nu beskriver ${esc(BG.nm[1])}</button></div></div>`;$('#nx').onclick=bgReady;return}
+ const miss=[...new Map([...r[0],...r[1]].filter(x=>!x.ok).map(x=>[x.c.s.nr,x.c])).values()];
+ app.innerHTML=`<div class="end"><div class="big">Tillsammans: ${ok(0)+ok(1)} arter</div>
+ <p style="font-size:19px">${esc(BG.nm[0])} beskrev ${ok(0)} · ${esc(BG.nm[1])} beskrev ${ok(1)}</p>
+ ${miss.length?`<h3 style="margin-top:18px">Arter ni hoppade över – öva mer på dem</h3><ul>${miss.map(c=>`<li><img src="${IM[c.im]}" alt=""><div><b>${esc(c.s.n)}</b><br><em>${esc(c.s.key)}</em></div><span></span></li>`).join('')}</ul>`:''}
+ <div class="row"><button class="btn" id="ag">Spela igen</button>${miss.length?'<button id="pm">Öva på de överhoppade</button>':''}</div></div>`;
+ $('#ag').onclick=beskriv;if(miss.length)$('#pm').onclick=()=>{st.custom=miss.map(c=>c.s.nr);st.set='egna';drawSets();beskriv()}}
+
+/* ---- Tillsammans: klassrumsquiz och duell (Supabase Broadcast, samma upplägg som Begreppsslukaren) ---- */
+const SB_URL='https://yafkxfuveudkccjkkcto.supabase.co';
+const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlhZmt4ZnV2ZXVka2NjamtrY3RvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxMjgxNzMsImV4cCI6MjA5MTcwNDE3M30.yR26rgUwAouA9LV6MuXncOTsIiQvrhhe06o4vqK3pA0';
+const SB_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
+const KT='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+const nyKod=()=>Array.from({length:4},()=>KT[Math.random()*KT.length|0]).join('');
+const stada=s=>String(s||'').toUpperCase().split('').filter(c=>KT.includes(c)).join('').slice(0,4);
+const TESTNET=/[?&]testnet/.test(location.search);
+const sget=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){return null}};
+const sset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
+const myPid=()=>{const tp=TESTNET&&new URLSearchParams(location.search).get('pid');if(tp)return tp;let p=sget('artq-pid');if(!p){p=Math.random().toString(36).slice(2,10);sset('artq-pid',p)}return p};
+let NET=null,H=null,C=null,TICK=null;
+function netStop(){if(H)clearTimeout(H.tm);clearInterval(TICK);try{NET&&NET.close()}catch(e){}NET=null;H=null;C=null}
+function loadSB(){if(window.supabase)return Promise.resolve();return new Promise((ok,fel)=>{const s=document.createElement('script');s.src=SB_JS;s.onload=ok;s.onerror=()=>fel(new Error('Kunde inte ansluta. Kontrollera att datorn är uppkopplad mot internet.'));document.head.appendChild(s)})}
+async function openNet(code,host,onMsg){
+ if(TESTNET){const a=new BroadcastChannel('artq-'+code),b=new BroadcastChannel('artq-'+code+'-ut');
+  if(host){a.onmessage=e=>onMsg(e.data);return{send:m=>b.postMessage(m),close:()=>{a.close();b.close()}}}
+  b.onmessage=e=>onMsg(e.data);return{send:m=>a.postMessage(m),close:()=>{a.close();b.close()}}}
+ await loadSB();
+ const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
+ const sub=ch=>new Promise((ok,fel)=>{const t=setTimeout(()=>fel(new Error('Fick ingen kontakt med servern. Försök igen – och använd DLGarcade om det inte fungerar här.')),10000);
+  ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(t);ok()}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(t);fel(new Error('Kunde inte ansluta ('+s+').'))}})});
+ const cfg={config:{broadcast:{self:false}}};
+ if(host){const inC=sb.channel('artq:'+code,cfg).on('broadcast',{event:'m'},({payload})=>onMsg(payload)),ut=sb.channel('artq:'+code+':ut',cfg);
+  await Promise.all([sub(inC),sub(ut)]);return{send:m=>ut.send({type:'broadcast',event:'m',payload:m}),close:()=>sb.removeAllChannels()}}
+ const ut=sb.channel('artq:'+code+':ut',cfg).on('broadcast',{event:'m'},({payload})=>onMsg(payload));await sub(ut);
+ const inC=sb.channel('artq:'+code);return{send:m=>inC.httpSend('m',m).catch(e=>console.warn('httpSend',e)),close:()=>sb.removeAllChannels()}}
+
+/* Värd: lärarens tavla (quiz) eller den som skapade duellen */
+function makeQs(n){const c=cardsOf(ids());let q=[];while(q.length<n)q=q.concat(shuf(c));return q.slice(0,n).map(x=>({sp:x.s.nr,im:x.im,o:opts(x.s).map(s=>s.nr)}))}
+function snap(){const h=H,q=h.n>=0&&h.n<h.q.length?h.q[h.n]:null,rev=h.ph==='rev'||h.ph==='end';
+ return{t:'s',mode:h.mode,code:h.code,ph:h.ph,n:h.n,tot:h.q.length,dur:h.dur,left:h.ph==='q'?Math.max(0,h.end-Date.now()):0,
+  q:q&&h.ph!=='lobby'?{im:q.im,o:q.o,sp:rev?q.sp:0}:null,
+  pl:[...h.pl.values()].sort((a,b)=>(h.ph==='q'?b.pts-b.g-(a.pts-a.g):b.pts-a.pts)).map(p=>({id:p.id,nm:p.nm,pts:h.ph==='q'?p.pts-p.g:p.pts,g:rev?p.g:0,ok:rev?p.ok:false,a:h.ph==='q'&&h.ans.has(p.id)}))}}
+function hostSend(){if(NET)NET.send(snap());hostRender()}
+function hostMsg(m){const h=H;if(!h||!m)return;
+ if(m.t==='hej'&&m.id){let p=h.pl.get(m.id);const nm=String(m.nm||'Elev').replace(/\s+/g,' ').trim().slice(0,16)||'Elev';
+  if(!p){if(h.mode==='duel'&&h.pl.size>=2){NET.send({t:'nej',id:m.id,why:'Duellen har redan två spelare.'});return}p={id:m.id,nm,pts:0,g:0,ok:false};h.pl.set(m.id,p)}else p.nm=nm;hostSend();return}
+ if(m.t==='svar')hostAns(m.id,m.n,m.v)}
+function hostAns(id,n,v){const h=H;if(!h||h.ph!=='q'||n!==h.n||h.ans.has(id)||!h.pl.has(id))return;
+ const q=h.q[h.n],frac=Math.max(0,Math.min(1,(h.end-Date.now())/(h.dur*1000))),p=h.pl.get(id),ok=v===q.sp;
+ h.ans.set(id,v);p.ok=ok;p.g=ok?500+Math.round(500*frac):0;p.pts+=p.g;
+ if(h.ans.size>=h.pl.size)hostReveal();else if(h.mode==='duel')hostSend();else hostRender()}
+function hostNext(){const h=H;if(!h)return;clearTimeout(h.tm);h.n++;
+ if(h.n>=h.q.length){h.ph='end';hostSend();return}
+ h.ph='q';h.ans=new Map();h.pl.forEach(p=>{p.g=0;p.ok=false});h.end=Date.now()+h.dur*1000;h.tm=setTimeout(hostReveal,h.dur*1000+400);hostSend()}
+function hostReveal(){const h=H;if(!h||h.ph!=='q')return;clearTimeout(h.tm);h.ph='rev';
+ h.cnt=h.q[h.n].o.map(o=>[...h.ans.values()].filter(v=>v===o).length);
+ if(h.me&&h.pl.has(h.me))rec(h.q[h.n].sp,h.ans.get(h.me)===h.q[h.n].sp);
+ hostSend();if(h.mode==='duel')h.tm=setTimeout(hostNext,5000)}
+function hostRestart(){const h=H;h.q=makeQs(h.q.length);h.n=-1;h.pl.forEach(p=>{p.pts=0;p.g=0;p.ok=false});h.ph='lobby';hostSend()}
+async function hostCreate(mode,nq,dur,nm){netStop();const code=nyKod();
+ H={mode,code,pl:new Map(),q:makeQs(nq),n:-1,ph:'lobby',dur,ans:new Map(),cnt:[],my:{}};
+ if(mode==='duel'){H.me=myPid();H.pl.set(H.me,{id:H.me,nm,pts:0,g:0,ok:false})}
+ const h=H;const net=await openNet(code,true,hostMsg);if(H!==h){net.close();return}NET=net;
+ TICK=setInterval(tickMP,250);hostSend()}
+
+/* Lärarens tavla */
+function hostRender(){const h=H;if(!h)return;
+ if(h.mode==='duel')return renderPlayer(snap(),h.me,v=>{h.my[h.n]=v;hostAns(h.me,h.n,v)},h.my,h.end);
+ const key=h.ph+'-'+h.n;
+ if(h.ph==='q'&&app.dataset.k===key){$('#cnt').textContent=`${h.ans.size} av ${h.pl.size} har svarat`;return}
+ app.dataset.k=key;const pl=[...h.pl.values()].sort((a,b)=>b.pts-a.pts),q=h.q[h.n];
+ const board=(list,gain)=>`<div class="board">${list.map((p,i)=>`<div><span>${i+1}</span><span>${esc(p.nm)}</span><b>${p.pts}${gain&&p.g?` <small>+${p.g}</small>`:''}</b></div>`).join('')}</div>`;
+ if(h.ph==='lobby'){app.innerHTML=`<div class="end" style="max-width:none"><p style="margin:0">Rummets kod</p><div class="kod">${h.code}</div>
+  <p style="font-size:19px">Eleverna öppnar <b>Artkännedom</b>, väljer fliken <b>Klassrumsquiz</b> och skriver koden under <b>Gå med</b>.</p>
+  <p class="note">${h.q.length} frågor · ${h.dur} sekunder per fråga · arter från gruppen du valt</p>
+  <h3 style="margin-top:14px">${h.pl.size} ${h.pl.size===1?'elev':'elever'} med</h3><div class="names">${pl.map(p=>`<span>${esc(p.nm)}</span>`).join('')||'<span class="note">Väntar på elever…</span>'}</div>
+  <div class="row"><button class="btn" id="hs" ${h.pl.size?'':'disabled'}>Starta quizet</button><button id="hx">Avsluta</button></div></div>`;
+  $('#hs').onclick=hostNext;$('#hx').onclick=()=>{netStop();klassrum()};return}
+ if(h.ph==='q'){app.innerHTML=`<div class="q">${pic({im:q.im})}<div><div class="qh"><span>Fråga ${h.n+1} av ${h.q.length} · kod ${h.code}</span><span class="timer" id="mt"></span></div>
+  <h2 style="font-size:28px;margin-bottom:12px">Vilken art är det?</h2><div class="opts">${q.o.map((o,i)=>`<div class="opt fb" style="margin:0"><i>${'ABCD'[i]}</i>${esc(BY[o].n)}</div>`).join('')}</div>
+  <p id="cnt" style="font-weight:700">${h.ans.size} av ${h.pl.size} har svarat</p><div class="row"><button id="hr">Visa svaret nu</button></div></div></div>`;
+  $('#hr').onclick=hostReveal;tickMP();return}
+ if(h.ph==='rev'){const s=BY[q.sp];app.innerHTML=`<div class="q">${pic({im:q.im})}<div><div class="qh"><span>Fråga ${h.n+1} av ${h.q.length}</span><span>${h.ans.size} svar</span></div>
+  <div class="opts">${q.o.map((o,i)=>`<div class="opt fb ${o===q.sp?'ok':''}" style="margin:0;${o===q.sp?'':'opacity:.6'}"><i>${'ABCD'[i]}</i>${esc(BY[o].n)}<em>${h.cnt[i]} st</em></div>`).join('')}</div>
+  <p><b>Känn igen ${esc(s.n.toLowerCase())}:</b> ${esc(s.key)}</p><h3>Topp 5</h3>${board(pl.slice(0,5),true)}
+  <div class="row"><button class="btn" id="hn">${h.n+1<h.q.length?'Nästa fråga':'Visa resultatet'}</button></div></div></div>`;$('#hn').onclick=hostNext;$('#hn').focus();return}
+ app.innerHTML=`<div class="end"><div class="big">${pl[0]?esc(pl[0].nm)+' vann!':'Slut!'}</div><h3 style="margin-top:14px">Resultat</h3>${board(pl,false)}
+  <div class="row"><button class="btn" id="ha">Ny omgång med samma elever</button><button id="hx">Avsluta</button></div></div>`;
+ $('#ha').onclick=hostRestart;$('#hx').onclick=()=>{netStop();klassrum()}}
+
+/* Elev: gå med */
+async function clientJoin(code,nm){netStop();C={code,id:myPid(),nm,my:{},joined:false};const c=C;
+ const net=await openNet(code,false,clientMsg);if(C!==c){net.close();return}NET=net;
+ await new Promise((ok,fel)=>{let n=0;c.ok=ok;c.fel=fel;const hej=()=>{if(C!==c||c.joined)return;if(n++>=4)return fel(new Error(`Hittar inget rum med koden ${code}. Kontrollera koden och att rummet är startat.`));NET.send({t:'hej',id:c.id,nm});setTimeout(hej,2500)};hej()});
+ TICK=setInterval(tickMP,250)}
+function clientMsg(m){const c=C;if(!c||!m)return;
+ if(m.t==='nej'&&m.id===c.id){c.fel&&c.fel(new Error(m.why));return}
+ if(m.t!=='s'||!m.pl.some(p=>p.id===c.id))return;
+ if(!c.joined){c.joined=true;c.ok&&c.ok()}
+ if(m.ph==='rev'&&c.last&&!(c.last.ph==='rev'&&c.last.n===m.n)&&m.q)rec(m.q.sp,c.my[m.n]===m.q.sp);
+ c.last=m;c.end=Date.now()+m.left;renderPlayer(m,c.id,v=>{c.my[m.n]=v;NET.send({t:'svar',id:c.id,n:m.n,v});renderPlayer(c.last,c.id,null,c.my,c.end)},c.my,c.end)}
+
+/* Spelarens skärm (elev i quiz, båda i duell) */
+function renderPlayer(m,me,answer,my,end){const mine=m.pl.find(p=>p.id===me)||{nm:'',pts:0},rank=m.pl.findIndex(p=>p.id===me)+1,duel=m.mode==='duel',opp=m.pl.find(p=>p.id!==me);
+ const sb=()=>duel?`<div class="board" id="sb">${m.pl.map(p=>`<div class="${p.id===me?'me':''}"><span></span><span>${esc(p.nm)}${p.id===me?' (du)':''}${m.ph==='q'&&p.a?' · har svarat':''}</span><b>${p.pts}</b></div>`).join('')}</div>`:'';
+ const key=m.ph+'-'+m.n+'-'+(my[m.n]||0);
+ if(app.dataset.k===key&&m.ph==='q'){const s=$('#sb');if(s)s.outerHTML=sb();return}
+ app.dataset.k=key;
+ if(m.ph==='lobby'){const isHost=H&&H.me===me;
+  app.innerHTML=`<div class="end">${duel?`<p style="margin:0">Duellens kod</p><div class="kod">${m.code}</div>`:''}
+  <div class="big" style="font-size:clamp(30px,5vw,44px)">${duel?(opp?`${esc(mine.nm)} mot ${esc(opp.nm)}`:'Väntar på motståndare…'):`Du är med, ${esc(mine.nm)}!`}</div>
+  <p style="font-size:19px">${duel?(opp?(isHost?'Tryck på Starta när ni är redo.':`Väntar på att ${esc(opp?m.pl.find(p=>p.id!==me).nm:'')} startar duellen.`):'Be din kompis öppna Artkännedom, välja fliken Duell och skriva koden under Gå med.'):'Vänta på att läraren startar quizet.'}</p>
+  ${duel?'':`<p class="note">${m.pl.length} med i rummet</p>`}
+  <div class="row">${isHost&&opp?'<button class="btn" id="ds">Starta duellen</button>':''}<button id="lv">Lämna</button></div></div>`;
+  if($('#ds'))$('#ds').onclick=hostNext;$('#lv').onclick=()=>{netStop();route()};return}
+ if(m.ph==='q'){const q=m.q,v=my[m.n];
+  app.innerHTML=`<div class="q">${pic({im:q.im})}<div><div class="qh"><span>Fråga ${m.n+1} av ${m.tot}</span><span class="timer" id="mt"></span></div>
+  <h2 style="font-size:28px;margin-bottom:12px">Vilken art är det?</h2><div class="opts" id="po">${q.o.map((o,i)=>`<button class="opt ${v===o?'sel':''}" data-o="${o}" ${v?'disabled':''}><i>${'ABCD'[i]}</i>${esc(BY[o].n)}</button>`).join('')}</div>
+  ${v?'<p style="font-weight:700">Svar skickat – vänta på de andra…</p>':''}${sb()}</div></div>`;
+  if(!v&&answer)$('#po').onclick=e=>{const b=e.target.closest('button');if(b)answer(+b.dataset.o)};tickMP(end);return}
+ if(m.ph==='rev'){const q=m.q,s=BY[q.sp],v=my[m.n],ok=v===q.sp;
+  app.innerHTML=`<div class="q">${pic({im:q.im})}<div><div class="fb ${ok?'ok':'no'}" style="margin-top:0"><b>${ok?'Rätt! +'+mine.g+' poäng':v?'Fel – det är '+esc(s.n):'Tiden tog slut – det är '+esc(s.n)}</b><p>Känn igen ${esc(s.n.toLowerCase())}: ${esc(s.key)}</p></div>
+  <p style="font-size:19px"><b>${mine.pts} poäng</b> · plats ${rank} av ${m.pl.length}</p>${sb()}
+  <p class="note">${duel?'Nästa fråga kommer strax…':'Vänta på nästa fråga.'}</p></div></div>`;return}
+ const win=duel&&m.pl.length===2?(m.pl[0].pts===m.pl[1].pts?'Oavgjort!':m.pl[0].id===me?'Du vann!':`${esc(m.pl[0].nm)} vann!`):`Plats ${rank} av ${m.pl.length}`;
+ app.innerHTML=`<div class="end"><div class="big">${win}</div><p style="font-size:20px">${mine.pts} poäng</p>
+ <div class="board">${m.pl.slice(0,duel?2:10).map((p,i)=>`<div class="${p.id===me?'me':''}"><span>${i+1}</span><span>${esc(p.nm)}</span><b>${p.pts}</b></div>`).join('')}</div>
+ <div class="row">${H&&H.me===me?'<button class="btn" id="dr">Ny duell mot samma spelare</button>':''}<button id="lv">${duel?'Avsluta':'Lämna'}</button></div></div>`;
+ if($('#dr'))$('#dr').onclick=hostRestart;$('#lv').onclick=()=>{netStop();route()}}
+function tickMP(end){const t=$('#mt');if(!t)return;const e=H?H.end:C?C.end:end;if(!e)return;t.textContent=Math.max(0,Math.ceil((e-Date.now())/1000))}
+
+/* Startskärmar */
+let QN=10,QD=20;
+function mpForm(o){return`<div class="panel"><h3>${o.title}</h3><p style="margin:0">${o.text}</p>${o.body}<p class="err" id="${o.id}-e" role="alert"></p><div class="row"><button class="btn" id="${o.id}-b">${o.btn}</button></div></div>`}
+function aliasField(id){return`<label for="${id}">Ditt namn eller alias</label><input class="in" id="${id}" maxlength="16" autocomplete="off" value="${esc(sget('artq-nm')||'')}" placeholder="t.ex. Lodjuret">`}
+function codeField(id){return`<label for="${id}">Kod (fyra tecken)</label><input class="in" id="${id}" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em">`}
+function bindJoin(id,codeId,nmId,after){const go=async()=>{const e=$('#'+id+'-e'),b=$('#'+id+'-b'),code=stada($('#'+codeId).value),nm=$('#'+nmId).value.replace(/\s+/g,' ').trim().slice(0,16);
+  if(code.length!==4){e.textContent='Koden har fyra tecken.';return}if(!nm){e.textContent='Skriv ditt namn eller ett alias.';return}
+  sset('artq-nm',nm);b.disabled=true;b.textContent='Ansluter…';e.textContent='';
+  try{await clientJoin(code,nm)}catch(x){netStop();e.textContent=x.message;b.disabled=false;b.textContent=after}};
+ $('#'+id+'-b').onclick=go;[codeId,nmId].forEach(i=>$('#'+i).addEventListener('keydown',ev=>{if(ev.key==='Enter')go()}))}
+function klassrum(){if(H&&H.mode==='quiz')return hostRender();if(C&&C.joined&&C.last&&C.last.mode==='quiz')return renderPlayer(C.last,C.id,null,C.my,C.end);netStop();app.dataset.k='';
+ const l=ids();
+ app.innerHTML=`<div class="end" style="max-width:none"><h2 style="font-size:34px">Klassrumsquiz</h2><p>Hela klassen samtidigt: läraren visar bilden på tavlan och eleverna svarar på sina egna datorer eller mobiler. Snabba rätta svar ger mest poäng.</p></div>
+ <div class="two">${mpForm({id:'jq',title:'Elev – gå med',text:'Skriv koden som står på tavlan.',body:codeField('jqc')+aliasField('jqn'),btn:'Gå med'})}
+ ${mpForm({id:'cq',title:'Lärare – skapa rum',text:`Frågorna tas från artgruppen du har valt ovan (${l.length} arter).`,body:`<label>Antal frågor</label><div class="seg" id="qn">${[10,15,20].map(n=>`<button aria-pressed="${n===QN}" data-v="${n}">${n}</button>`).join('')}</div>
+  <label>Tid per fråga</label><div class="seg" id="qd">${[15,20,30].map(n=>`<button aria-pressed="${n===QD}" data-v="${n}">${n} s</button>`).join('')}</div>`,btn:'Skapa rum'})}</div>`;
+ const seg=(id,set)=>$('#'+id).onclick=e=>{const b=e.target.closest('button');if(!b)return;set(+b.dataset.v);$('#'+id).querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+ seg('qn',v=>QN=v);seg('qd',v=>QD=v);bindJoin('jq','jqc','jqn','Gå med');
+ $('#cq-b').onclick=async()=>{const b=$('#cq-b');if(!l.length){$('#cq-e').textContent='Välj en artgrupp med arter.';return}b.disabled=true;b.textContent='Skapar…';
+  try{await hostCreate('quiz',QN,QD)}catch(x){netStop();$('#cq-e').textContent=x.message;b.disabled=false;b.textContent='Skapa rum'}}}
+function duell(){if(H&&H.mode==='duel')return hostRender();if(C&&C.joined&&C.last&&C.last.mode==='duel')return renderPlayer(C.last,C.id,null,C.my,C.end);netStop();app.dataset.k='';
+ app.innerHTML=`<div class="end" style="max-width:none"><h2 style="font-size:34px">Duell</h2><p>Två elever på varsin dator. Ni får samma 10 bilder samtidigt – den som svarar rätt snabbast får flest poäng.</p></div>
+ <div class="two">${mpForm({id:'cd',title:'Skapa duell',text:'Du får en kod som du ger till din kompis.',body:aliasField('cdn'),btn:'Skapa duell'})}
+ ${mpForm({id:'jd',title:'Gå med i duell',text:'Skriv koden som din kompis fick.',body:codeField('jdc')+aliasField('jdn'),btn:'Gå med'})}</div>`;
+ bindJoin('jd','jdc','jdn','Gå med');
+ $('#cd-b').onclick=async()=>{const b=$('#cd-b'),nm=$('#cdn').value.replace(/\s+/g,' ').trim().slice(0,16);if(!nm){$('#cd-e').textContent='Skriv ditt namn eller ett alias.';return}
+  sset('artq-nm',nm);b.disabled=true;b.textContent='Skapar…';try{await hostCreate('duel',10,15,nm)}catch(x){netStop();$('#cd-e').textContent=x.message;b.disabled=false;b.textContent='Skapa duell'}}}
+
 /* ---- Router ---- */
-const V={lar,flerval,skriv,memory,prov};
-function route(){clearInterval(timer);R=null;close();const h=(location.hash||'#lar').slice(1),v=V[h]?h:'lar';
+const V={lar,flerval,skriv,memory,prov,beskriv,klassrum,duell};
+function route(){clearInterval(timer);clearInterval(bgT);R=null;close();app.dataset.k='';
+ const hv=(location.hash||'#lar').slice(1);if(hv!=='klassrum'&&hv!=='duell')netStop();const h=(location.hash||'#lar').slice(1),v=V[h]?h:'lar';
  document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));V[v]()}
 window.addEventListener('hashchange',route);
 drawSets();meter();route();
