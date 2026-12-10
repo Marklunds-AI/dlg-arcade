@@ -45,8 +45,8 @@ const TOOLS = [
     bg: '#7E2A2D', soft: 'var(--lk-cream)', time: '5–10 min',
     courses: ['Spanska', 'Franska', 'Tyska', 'Engelska', 'Moderna språk'],
     desc: 'Lyssna, läs, säg och skriv glosor på spanska, franska, tyska eller engelska. Mikrofonen kollar ditt uttal, spelet blir svårare ju bättre du blir – och var femte runda väntar en boss.' },
-     { id: 'artkannedom', title: 'Artkännedom', short: 'Artkännedom', type: 'Spel', program: 'Alla program', added: '2026-12-09',
-    href: 'spel/artkannedom.html', table: 'ArcadeScore', game: 'artkannedom',
+  { id: 'artkannedom', title: 'Artkännedom', short: 'Artkännedom', type: 'Spel', program: 'Alla program', added: '2026-12-09',
+    href: 'spel/artkannedom.html',
     unit: '', bg: '#173D2E', soft: '#E3EFE7', time: '5–15 min',
     courses: ['Naturturism', 'Biologi', 'Naturkunskap'],
     desc: 'Öva inför artförhöret: känn igen 39 svenska arter från bilder med artkort, flerval, stavning, memory och provläge.' }
@@ -197,6 +197,7 @@ function fitText(sel, min = 18) {
 
 /* ---------- topplistor (Supabase REST) ---------- */
 async function fetchTop(tool, limit = 5) {
+  if (!tool.table) return []; // spel utan topplista (t.ex. Artkännedom)
   // Spel i den gemensamma tabellen ArcadeScore filtreras på kolumnen game.
   const filter = tool.game ? `&game=eq.${encodeURIComponent(tool.game)}` : '';
   const url = `${SUPABASE_URL}/rest/v1/${tool.table}?select=name,score${filter}&order=score.desc&limit=${limit}`;
