@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Artkännedom – öva</title>
 <meta name="claude:search" content="Övningsspel i artkännedom för gymnasieelever inför ett artförhör i skogen. Eleven tränar på att känna igen 39 svenska arter från bilder – träd, växter, däggdjur, fåglar och insekter – med artkort, flervalsquiz, tidsjakt, stavningsövning, memory, provläge, parövningen Beskriv och gissa samt klassrumsquiz och duell i realtid. Mörkgrön skogsinspirerad design med foton.">
+<script>try{if(window.self!==window.top)document.documentElement.classList.add("embed")}catch(e){document.documentElement.classList.add("embed")}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
 <style>
@@ -21,6 +22,12 @@ button{cursor:pointer;min-height:44px;border-radius:10px;border:2px solid var(--
 button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-offset:2px}
 .btn{background:var(--forest);border-color:var(--forest);color:#fff}
 .wrap{max-width:1100px;margin:0 auto;padding:0 max(4vw,14px)}
+/* Inbäddad i DLGarcade: smalt sidhuvud så att övningen får plats */
+.embed .top{padding:8px 0}.embed .top h1{font-size:22px}.embed .top p{display:none}.embed .top .wrap{align-items:center}
+.embed .meter{flex-basis:240px}.embed .meter b{font-size:13px}.embed .meter .bar{height:8px;margin-top:4px}
+.embed .sets{padding:8px 0 2px}.embed .sets button{min-height:34px;padding:3px 12px;font-size:14px}
+.embed .tabs a{padding:8px 12px;font-size:15px}.embed .stage{padding-top:14px;padding-bottom:20px}
+.embed footer{font-size:12px;padding-bottom:12px}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
