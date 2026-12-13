@@ -429,6 +429,7 @@
   };
 
   function nyRunda(inriktning) {
+    T.doljOnline();
     Object.assign(S, {
       lage: 'spel', tid: 0, kamera: 0, fart: CONFIG.fart.bas * CONFIG.uppvarmning.fart, fartFaktor: CONFIG.uppvarmning.fart,
       poang: 0, liv: CONFIG.liv, combo: 1, comboRakning: 0, comboPop: 0, skak: 0, skadaBlink: 0, gronBlink: 0,
@@ -811,6 +812,7 @@
     if (S.demo) { nastaAttract(); return; }       // demon i attract mode sparas aldrig
     S.lage = 'slut'; S.slutTid = 0; Ljud.slut();
     S.plats = T.placering(S.poang); S.vantarNamn = !!S.plats; S.sparadId = null;
+    if (!MONTER) T.online(S.poang);   // sajtens topplista kräver inloggning – inte i montern
     inp.rensa();
   }
 

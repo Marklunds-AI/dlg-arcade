@@ -43,6 +43,13 @@ alter table public."ArcadeBana" drop constraint if exists "ArcadeBana_sprak_chec
 alter table public."ArcadeBana" add constraint "ArcadeBana_sprak_check"
   check (sprak is null or sprak in ('es-ES', 'fr-FR', 'de-DE', 'en-GB'));
 
+-- Lucktexter i ¡Habla! (valfritt, bara glosbanor): en lista med texter där ord inom [hakparenteser] är luckor.
+alter table public."ArcadeBana" add column if not exists texter jsonb;
+alter table public."ArcadeBana" drop constraint if exists "ArcadeBana_texter_check";
+alter table public."ArcadeBana" add constraint "ArcadeBana_texter_check"
+  check (texter is null or (jsonb_typeof(texter) = 'array'
+         and jsonb_array_length(texter) <= 10 and octet_length(texter::text) <= 30000));
+
 alter table public."ArcadeBana" enable row level security;
 
 drop policy if exists "Alla kan läsa publika banor" on public."ArcadeBana";
@@ -69,27 +76,30 @@ create policy "Läraren tar bort sina banor" on public."ArcadeBana"
 -- Kolumnrättigheter: ingen kan själv sätta id, agare eller skapad_av (de får sina standardvärden),
 -- och ägarens användar-id lämnas aldrig ut.
 revoke all on public."ArcadeBana" from anon, authenticated;
-grant select (id, namn, kurs, sprak, begrepp, publik, skapad_av, created_at, updated_at)
+grant select (id, namn, kurs, sprak, begrepp, texter, publik, skapad_av, created_at, updated_at)
   on public."ArcadeBana" to anon, authenticated;
-grant insert (namn, kurs, sprak, begrepp, publik) on public."ArcadeBana" to authenticated;
-grant update (namn, kurs, sprak, begrepp, publik) on public."ArcadeBana" to authenticated;
+grant insert (namn, kurs, sprak, begrepp, texter, publik) on public."ArcadeBana" to authenticated;
+grant update (namn, kurs, sprak, begrepp, texter, publik) on public."ArcadeBana" to authenticated;
 grant delete on public."ArcadeBana" to authenticated;
 
 -- Banor som bara delas med länk hämtas en i taget med sin kod. Listan över dem går inte att läsa.
+-- (drop först: kolumnen texter ändrade vad funktionerna returnerar)
+drop function if exists public.hamta_bana(text);
 create or replace function public.hamta_bana(bana_id text)
-returns table (id text, namn text, kurs text, sprak text, begrepp jsonb, publik boolean, skapad_av text)
+returns table (id text, namn text, kurs text, sprak text, begrepp jsonb, texter jsonb, publik boolean, skapad_av text)
 language sql stable security definer set search_path = public as $$
-  select b.id, b.namn, b.kurs, b.sprak, b.begrepp, b.publik, b.skapad_av
+  select b.id, b.namn, b.kurs, b.sprak, b.begrepp, b.texter, b.publik, b.skapad_av
   from public."ArcadeBana" b where b.id = bana_id
 $$;
 revoke all on function public.hamta_bana(text) from public;
 grant execute on function public.hamta_bana(text) to anon, authenticated;
 
 -- Lärarens egna banor (lärarsidans lista "Dina banor"). Ägarkolumnen går inte att läsa direkt.
+drop function if exists public.mina_banor();
 create or replace function public.mina_banor()
-returns table (id text, namn text, kurs text, sprak text, begrepp jsonb, publik boolean, updated_at timestamptz)
+returns table (id text, namn text, kurs text, sprak text, begrepp jsonb, texter jsonb, publik boolean, updated_at timestamptz)
 language sql stable security definer set search_path = public as $$
-  select b.id, b.namn, b.kurs, b.sprak, b.begrepp, b.publik, b.updated_at
+  select b.id, b.namn, b.kurs, b.sprak, b.begrepp, b.texter, b.publik, b.updated_at
   from public."ArcadeBana" b where b.agare = auth.uid()
   order by b.updated_at desc
 $$;

@@ -2,16 +2,13 @@
    Allt sparas lokalt i webbläsaren (localStorage), så att det fungerar helt utan nät:
      bfrush_dag_ÅÅÅÅ-MM-DD   dagens resultat (en lista per datum – historiken sparas)
      bfrush_basta            bästa någonsin (topp 10)
-     bfrush_ko               resultat som väntar på att skickas till Supabase
-   Finns nätet skickas resultatet också till Supabase (tabellen ArcadeScore, game: 'bfrush').
-   Saknas nätet ligger det kvar i kön och skickas senare. Spelet väntar aldrig på nätet. */
+   Montern (?monter=1) skickar ingenting till sajtens topplista.
+   På webben kan eleven efter rundan logga in med skolkontot och spara poängen under sitt alias
+   (tabellen ArcadeScore, game: 'bfrush', se assets/js/konto.js). */
 (function () {
   'use strict';
   const B = window.BFR = window.BFR || {};
 
-  const SUPABASE_URL = 'https://yafkxfuveudkccjkkcto.supabase.co';
-  // Publik "anon"-nyckel – den får synas i webbläsaren. Skyddet ligger i tabellens RLS-regler.
-  const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlhZmt4ZnV2ZXVka2NjamtrY3RvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxMjgxNzMsImV4cCI6MjA5MTcwNDE3M30.yR26rgUwAouA9LV6MuXncOTsIiQvrhhe06o4vqK3pA0';
   const TABELL = 'ArcadeScore', SPEL = 'bfrush';
   const VISA = 10;          // dagens topp 10
   const SPARA_PER_DAG = 200;
@@ -47,9 +44,6 @@
     store.set(dagNyckel(d), sortera(l).slice(0, SPARA_PER_DAG));
     const datum = store.get('bfrush_datum', []); if (!datum.includes(d)) { datum.push(d); store.set('bfrush_datum', datum); }
     store.set('bfrush_basta', sortera(basta().concat(post)).slice(0, VISA));
-    // Till Supabase skickas bara smeknamn och poäng – skolan stannar i montern.
-    koa({ game: SPEL, name: namn, score: post.poang, list: monter ? 'monter' : 'webb' });
-    setTimeout(() => { try { parent !== window && parent.postMessage({ type: 'dlg-score-saved', game: SPEL }, '*'); } catch (e) {} }, 2500);   // spelsidan uppdaterar sin topplista
     return { post, plats: dagens(d).findIndex(r => r.id === post.id) + 1 };
   }
 
@@ -89,43 +83,44 @@
     return true;
   }
 
-  /* ---------- Supabase-kön ---------- */
-  let skickar = false;
-  function koa(rad) { const ko = store.get('bfrush_ko', []); ko.push(rad); store.set('bfrush_ko', ko); setTimeout(skickaKo, 200); }
-  async function skickaKo() {
-    if (skickar || (typeof navigator !== 'undefined' && navigator.onLine === false)) return;
-    let ko = store.get('bfrush_ko', []);
-    if (!ko.length) return;
-    skickar = true;
-    try {
-      while (ko.length) {
-        const rad = ko[0];
-        const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-        const timer = setTimeout(() => ctrl && ctrl.abort(), 6000);
-        let res;
-        try {
-          res = await fetch(`${SUPABASE_URL}/rest/v1/${TABELL}`, {
-            method: 'POST', signal: ctrl && ctrl.signal,
-            headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json', Prefer: 'return=minimal' },
-            body: JSON.stringify(rad)
-          });
-        } catch (e) { break; }               // inget nät – försök igen senare
-        finally { clearTimeout(timer); }
-        // Skickat, eller ett fel som aldrig går över (t.ex. 400) – ta bort raden så att kön inte fastnar.
-        if (res.ok || (res.status >= 400 && res.status < 500 && res.status !== 408 && res.status !== 429)) {
-          ko = store.get('bfrush_ko', []).slice(1); store.set('bfrush_ko', ko);
-          if (!res.ok) B.koFel = (B.koFel || 0) + 1;
-        } else break;
-      }
-    } finally { skickar = false; }
+  /* ---------- sajtens topplista (bara på webben, inte i montern) ---------- */
+  try { localStorage.removeItem('bfrush_ko'); } catch (e) {}   // kön från när resultat skickades utan inloggning
+  let rad = null, stilKlar = false;
+  function stilOnline() {
+    const st = document.createElement('style');
+    st.textContent = `.bfo{position:fixed;left:50%;top:calc(12px + env(safe-area-inset-top));transform:translateX(-50%);z-index:5;max-width:calc(100% - 24px);
+      display:flex;gap:10px;align-items:center;padding:10px 14px;background:rgba(15,18,34,.92);border:2px solid #ffd23f;border-radius:14px;
+      font:700 15px/1.3 "Nunito",sans-serif;color:#fff;box-shadow:0 8px 24px rgba(0,0,0,.4);user-select:auto;-webkit-user-select:auto}
+      .bfo .dlgk{justify-content:flex-start}
+      .bfo-btn{font:800 15px "Nunito",sans-serif;padding:8px 14px;border-radius:10px;border:0;background:#ffd23f;color:#0f1222;cursor:pointer}
+      .bfo-x{background:none;border:0;color:#c9cbe0;font-size:20px;cursor:pointer;padding:0 4px}`;
+    document.head.appendChild(st);
   }
-  setInterval(skickaKo, 30000);
-  addEventListener('online', skickaKo);
-  setTimeout(skickaKo, 3000);
+  // Visar "Logga in / Spara som <alias>" ovanför spelet efter en runda på webben.
+  function online(poang) {
+    doljOnline();
+    if (!window.DLGKonto || !(poang > 0)) return;
+    if (!stilKlar) { stilOnline(); stilKlar = true; }
+    rad = document.createElement('div'); rad.className = 'bfo';
+    rad.innerHTML = '<div></div><button class="bfo-x" aria-label="Stäng">✕</button>';
+    rad.querySelector('.bfo-x').onclick = doljOnline;
+    // Klick i rutan ska inte starta om spelet under.
+    ['pointerdown', 'mousedown', 'touchstart', 'keydown'].forEach(t => rad.addEventListener(t, e => e.stopPropagation()));
+    document.body.appendChild(rad);
+    DLGKonto.ruta(rad.firstChild, {
+      knapp: 'bfo-btn', text: 'för att spara ' + poang + ' poäng i topplistan', sparaText: 'Spara ' + poang + ' p',
+      spara: async () => {
+        await DLGKonto.sparaPoang(TABELL, { game: SPEL, score: Math.round(poang), list: 'webb' });
+        try { parent !== window && parent.postMessage({ type: 'dlg-score-saved', game: SPEL }, '*'); } catch (e) {}   // spelsidan uppdaterar sin topplista
+        setTimeout(doljOnline, 2500);
+      }
+    });
+  }
+  function doljOnline() { if (rad) { rad.remove(); rad = null; } }
 
   B.Topp = {
     VISA, idag, dagens, basta, datumLista, placering, laggTill, taBort, nollstallDag, nollstallAllt, csv, arOk, normalisera,
-    koLangd: () => store.get('bfrush_ko', []).length, skickaKo,
+    online, doljOnline,
     sattTestDatum(d) { testDatum = d; }
   };
 })();

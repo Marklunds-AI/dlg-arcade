@@ -15,7 +15,9 @@ Spelsajt för elever på De la Gardiegymnasiet, Lidköping. Här tränar elevern
 | `spel/` | Själva spelen, en fristående HTML-fil per spel |
 | `assets/js/arcade.js` | **Spelkatalogen (`TOOLS`)** och gemensam kod |
 | `assets/css/arcade.css` | Utseende, byggt på Lidköpings kommuns designsystem |
-| `supabase/` | SQL för topplistornas tabeller |
+| `logga-in.html` | Elevens konto: logga in med skolkontot, välj alias, logga ut, ta bort sina resultat |
+| `assets/js/konto.js` | **Elevkontona (`DLGKonto`)**: inloggning och spara-rutan i spelen |
+| `supabase/` | SQL för topplistornas tabeller. `elevkonton.sql` låser topplistorna till inloggade elever |
 
 ## Spelmotorn (nya spel)
 
@@ -32,7 +34,7 @@ Länka direkt till en bana och nivå: `spel/begreppsinvaders.html?bana=salutogen
 
 ## ¡Habla! – glosor och uttal i fyra språk
 
-`spel/habla.html` tränar glosor i **spanska, franska, tyska och engelska**. Eleven väljer språk på startskärmen. Fyra utmaningar blandas: lyssna och välj svensk betydelse, läs svenska och välj ordet, säg ordet (taligenkänningen jämför med svaret) och lyssna och skriv. Utmaningarna heter något på varje språk, till exempel Escucha/Lee/Habla/Escribe på spanska och Listen/Read/Speak/Write på engelska. Var femte runda kommer en boss: El Toro, Le Coq, Der Bär eller The Dragon. Allt ljud kommer från webbläsarens Web Speech API, så det behövs inga ljudfiler eller API-nycklar.
+`spel/habla.html` tränar glosor i **spanska, franska, tyska och engelska**. Eleven väljer språk på startskärmen. Fyra utmaningar blandas: lyssna och välj svensk betydelse, läs svenska och välj ordet, säg ordet (taligenkänningen jämför med svaret) och lyssna och skriv. Utmaningarna heter något på varje språk, till exempel Escucha/Lee/Habla/Escribe på spanska och Listen/Read/Speak/Write på engelska. Var femte runda kommer en boss: El Toro, Le Coq, Der Bär eller The Dragon. Runda 8 och 18 är en lucktext (se nedan). Allt ljud kommer från webbläsarens Web Speech API, så det behövs inga ljudfiler eller API-nycklar.
 
 - **Svårigheten följer eleven:** spelet sparar en färdighet (0–100, visas som nivå 1–10) per språk i webbläsaren. Rätt svar höjer den lite och fel sänker den mer, så att den stannar där eleven klarar ungefär tre av fyra. Färdigheten styr:
   - **Utmaningarna:** först mest lyssna och läsa, sedan allt mer tal och skrift.
@@ -45,6 +47,13 @@ Länka direkt till en bana och nivå: `spel/begreppsinvaders.html?bana=salutogen
 
   Nivåvalet förskjuter färdigheten. Lätt har ett tak och varken tidsgräns eller liv. Hardcore ligger alltid en bit över elevens nivå.
 - **Banor:** banorna i `banor.js` som har `sprak` satt till `es-ES`, `fr-FR`, `de-DE` eller `en-GB`. Det finns fem banor per språk, och bara banorna i det valda språket visas. Engelskan är på gymnasienivå: vardagsfraser, false friends, känslor, vård och hälsa samt arbete och skola. Egna banor klistras in som `ord ; svenska`, en glosa per rad, och sparas på det valda språket.
+- **Lucktext** (Completa, Complète, Ergänze, Fill in): eleven läser en text på språket där några ord är borttagna och drar ord från ordbanken till rätt lucka. Det går att dra med mus och finger, att trycka på ett ord och sedan på luckan (eller tvärtom), och att använda tangentbordet: Tab till ett ord eller en lucka, Enter väljer, piltangenterna flyttar inom ordbanken eller mellan luckorna, Delete tömmer en lucka. Ett ifyllt ord flyttas genom att dras till en annan lucka eller tillbaka till ordbanken, eller tas bort med ett tryck. *Rätta* blir aktiv när alla luckor är fyllda. Felaktiga luckor visar det valda ordet överstruket bredvid rätt ord, och knappen *Lyssna på texten* läser upp hela texten.
+  - **I en vanlig omgång** är runda 8 och 18 lucktexter. Knappen **📝 Bara lucktext** på startskärmen ger en omgång med 3–5 lucktexter.
+  - **Texterna** finns i banans `texter` (en lista med strängar). Ord inom `[hakparenteser]` blir luckor, en första rad som börjar med `#` blir rubrik och en rad med bara `---` delar upp flera texter. De inbyggda språkbanorna har en text var. Banor utan texter (t.ex. egna inklistrade glosor) får en luckövning av glosorna: svenskan står till vänster och ordet på språket ska dras dit.
+  - **Svårigheten:** på låg nivå är 4 luckor öppna och resten står redan ifyllda. Antalet växer med nivån upp till 10. Från nivå 4 får ordbanken ett extra ord från banan som inte ska användas, från nivå 7 två (Hardcore ett till). Ord som redan står i texten blir aldrig extra ord.
+  - **Poäng och liv:** poäng per rätt lucka (mer ju snabbare), bonus när allt är rätt. Allt rätt ökar kombon, under hälften rätt nollställer den och kostar ett liv (Hardcore: allt måste vara rätt). Glosor ur banan som stod i en felaktig lucka hamnar i *Ord att öva på*.
+  - **Ordbanken** ligger kvar längst ner när man rullar texten, utom när den tar mer än 40 % av höjden (t.ex. på mobil med många ord). Då ligger den under texten, och texten rullar när man drar ett ord mot kanten.
+- **AI-genererade banor:** åtta banor (två per språk) är skapade av AI utifrån Skolverkets ämnesplaner för Gy25: *Moderna språk – nybörjare, nivå 1* (vardagliga situationer samt intressen, åsikter och känslor) och *Engelska, nivå 1* (samhälls- och arbetsliv, aktuella frågor och källkritik). Varje bana har 14–15 glosor och två lucktexter. De har `ai: true` och `kalla` i `banor.js` och slutar på *(AI)* i namnet. Spelen visar 🤖 framför namnet och en gul ruta med källan när banan är vald. Lärarsidan visar märket *AI-genererad* och ber läraren granska innehållet. När en lärare har gått igenom en bana tar man bort `ai: true` och *(AI)* i namnet.
 - **Direktlänk:** `spel/habla.html?bana=fr-nourriture&niva=latt`. Banan avgör språket. `?sprak=de` väljer bara språket.
 - **Taligenkänning:** finns i Chrome och Edge. I Chrome skickas talet till Googles taltjänst medan eleven håller in knappen. Om taligenkänning saknas (t.ex. i Firefox) eller mikrofonen nekas, bedömer eleven sitt uttal själv. Testa det läget med `?mikrofon=av`.
 - **Röst:** spelet väljer en röst för språket, till exempel es-ES eller en-GB. Finns ingen sådan tar det valfri röst på samma språk. Saknas röst helt visas en varning på startskärmen.
@@ -136,11 +145,11 @@ Håll nere **övre vänstra hörnet i 3 sekunder** eller tryck **Ctrl+Shift+B** 
 - slå av och på ljud och musik, ändra svårighetsgraden (0,8–1,2) och visa FPS
 - se hur många resultat som väntar på att skickas till Supabase, och skicka dem direkt
 
-Borttagna resultat försvinner bara i montern. I Supabase tar du bort dem i Table Editor (tabellen `ArcadeScore`, `game = 'bfrush'`).
+Borttagna resultat försvinner bara i montern. Monterns resultat skickas inte till sajtens topplista.
 
 ### Topplistan
 
-Resultaten sparas i webbläsaren (localStorage), en lista per datum, så dagens lista byts automatiskt vid midnatt och historiken finns kvar. Finns nätet skickas namnet och poängen också till `ArcadeScore` (`game: 'bfrush'`, `list: 'monter'` eller `'webb'`). Skolan skickas inte, den stannar i montern. Saknas nätet ligger resultatet i en kö och skickas när nätet kommer tillbaka.
+Resultaten sparas i webbläsaren (localStorage), en lista per datum, så dagens lista byts automatiskt vid midnatt och historiken finns kvar. Montern skickar ingenting till sajtens topplista, eftersom besökarna inte kan logga in. På webben (utan `?monter=1`) visas efter rundan en ruta där eleven kan logga in med skolkontot och spara poängen i `ArcadeScore` (`game: 'bfrush'`, `list: 'webb'`) under sitt alias.
 
 Topplistan finns i den webbläsare där spelet körs. Använd därför samma dator och webbläsare under hela dagen, och samma adress (filen eller sajten), eftersom de räknas som olika ställen.
 
@@ -189,22 +198,30 @@ På `larare.html` loggar lärare in med sitt Google-konto på skolan och laddar 
   - Excel: första bladet med två ifyllda kolumner.
   - PDF: texten rad för rad, och tabeller känns igen på luckan mellan kolumnerna. PDF-läsaren (pdf.js 4.10.38 från jsDelivr) hämtas bara när någon väljer en PDF. Inskannade PDF:er (bilder) går inte att läsa.
   - Gamla .doc och .xls, Pages och Numbers går inte att läsa. Spara som .docx, .xlsx eller PDF. Google Dokument och Kalkylark: Arkiv → Ladda ned → Word eller Excel.
+- **Lucktexter till ¡Habla!:** glosbanor har en valfri ruta *Lucktexter*. Läraren skriver en kort text på språket med `[hakparenteser]` runt orden som ska bli luckor, och `---` på en egen rad mellan flera texter (högst 10, minst 2 luckor per text, högst 2 500 tecken). Texterna sparas i kolumnen `texter` och spelas i ¡Habla!s lucktextrundor. Sidan skickar bara med `texter` när det finns några, så att banor går att spara även innan kolumnen finns.
 - **Synlighet:** *Bara med länk* (banan syns bara via länken eller QR-koden, `?bana=l-xxxxxxxxxx`) eller *Alla i spelen* (visas under sin kurs för alla).
 - **Behörighet:** bara konton på `@utb.lidkoping.se` som loggat in med Google får skapa banor. Det kontrolleras i databasen (`ar_larare()` i `supabase/larar-banor.sql`), inte bara i sidan. Var och en kan bara ändra och ta bort sina egna banor.
 - **Spelen** hämtar lärarbanorna när startskärmen öppnas (`DLGSpel.laddaDelade()` i `dlg-spel.js`). Svarar inte Supabase inom 4 s spelar man med de inbyggda banorna.
 
 ### Engångsinställning
 
-1. **Databasen:** kör `supabase/larar-banor.sql` i Supabase (SQL Editor → New query → Run).
+1. **Databasen:** kör `supabase/larar-banor.sql` i Supabase (SQL Editor → New query → Run). Kör den igen efter uppdateringar, t.ex. när kolumnen `texter` (lucktexter) kom till. Tills den är körd hämtar spelen lärarbanorna utan lucktexter.
 2. **Google:** i [Google Cloud Console](https://console.cloud.google.com/) – helst i skolans Google Workspace – skapa ett projekt. Under *Google Auth Platform* väljer du målgruppen **Internal** (då kan bara skolans konton logga in). Skapa sedan en *OAuth-klient* av typen *Webbapplikation* med den auktoriserade omdirigeringsadressen `https://yafkxfuveudkccjkkcto.supabase.co/auth/v1/callback`.
 3. **Supabase:** Authentication → Sign In / Providers → **Google**: slå på och klistra in klient-id och klienthemlighet från steg 2.
-4. **Supabase:** Authentication → URL Configuration: sätt *Site URL* till `https://marklunds-ai.github.io/dlg-arcade/` och lägg till `https://marklunds-ai.github.io/dlg-arcade/larare.html` och `http://localhost:8765/larare.html` under *Redirect URLs*.
+4. **Supabase:** Authentication → URL Configuration: sätt *Site URL* till `https://marklunds-ai.github.io/dlg-arcade/` och lägg till `https://marklunds-ai.github.io/dlg-arcade/larare.html`, `https://marklunds-ai.github.io/dlg-arcade/logga-in.html`, `http://localhost:8765/larare.html` och `http://localhost:8765/logga-in.html` under *Redirect URLs*.
 
 Ta bort en olämplig bana: Table Editor → `ArcadeBana`.
 
 ## Topplistor
 
-Topplistorna ligger i Supabase och hämtas via REST med den publika anon-nyckeln. Eleverna sparar resultat under ett **smeknamn**, inte under sitt riktiga namn, och det finns ingen inloggning. RLS-reglerna tillåter bara att resultat läses och läggs till.
+Topplistorna ligger i Supabase. Alla kan läsa dem, men för att spara måste eleven **logga in med sitt Google-konto på skolan** (`@utb.lidkoping.se`) och ha valt ett **alias**. Det finns inget fritt namnfält, så ingen kan skriva något kränkande i topplistan.
+
+- **Aliaset** väljs på `logga-in.html` ur två färdiga listor (adjektiv och djur), och databasen lägger till ett ledigt nummer, t.ex. *Snabba Uttern 42*. Orden finns i `alias_adjektiv()` och `alias_djur()` i `supabase/elevkonton.sql`. Den som byter alias får det nya namnet på alla sina gamla resultat.
+- **Namnet sätts av databasen.** En trigger skriver aliaset och elevens användar-id på varje nytt resultat, oavsett vad webbläsaren skickar. Bara skolkonton med alias får spara (RLS), ingen kan ändra eller radera via webben, och användar-id lämnas aldrig ut.
+- **I spelen** ritar `assets/js/konto.js` rutan på resultatskärmen: *Logga in med skolkontot* → *Välj ditt alias* → *Sparas som Snabba Uttern 42 [Spara]*. Inloggningen öppnas i ett eget fönster, så poängen ligger kvar medan eleven loggar in. Motorspelen får rutan automatiskt.
+- **Eleven kan ta bort** sitt alias och alla sina resultat på `logga-in.html`. Vem som har ett visst alias syns för en administratör i Supabase (`ArcadeProfil.user_id` → Authentication → Users).
+- **Gamla resultat** som sparades utan inloggning döljs men finns kvar i tabellerna (`user_id` är tomt). De kan raderas i Table Editor.
+- **Engångsinställning:** kör `supabase/elevkonton.sql` i Supabase och lägg till `logga-in.html` under *Redirect URLs* (se Lärarnas egna banor ovan). Google-inloggningen är samma som lärarnas.
 
 | Spel | Tabell |
 |---|---|

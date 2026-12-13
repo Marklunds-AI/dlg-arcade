@@ -146,8 +146,7 @@ canvas{display:block;max-width:100%;height:auto;border-radius:16px;border:1px so
       <p class="slutpoang">Din poäng: <b id="finalScore">0</b> meter</p>
 
       <div id="submitSection">
-        <input type="text" id="playerName" maxlength="20" placeholder="Skriv in ditt namn...">
-        <button class="btn" onclick="saveHighscore()">Spara poäng &amp; spela igen</button>
+        <div id="kontoRuta"></div>
       </div>
       <div id="loadingMsg"></div>
 
@@ -192,6 +191,7 @@ canvas{display:block;max-width:100%;height:auto;border-radius:16px;border:1px so
 </div>
 
 <script src="../assets/js/banor.js"></script>
+<script src="../assets/js/konto.js"></script>
 <script>
 // ================= DATABAS (highscore, oförändrad struktur) =================
 const dbUrl = 'https://yafkxfuveudkccjkkcto.supabase.co/rest/v1/Highscore';
@@ -445,7 +445,6 @@ function startGame(){
   shake = 0;
   isPaused = false;
   isGameOver = false;
-  document.getElementById("playerName").value = "";
   updateLivesDisplay();
   gameLoop();
 }
@@ -727,6 +726,10 @@ function triggerGameOver(reason){
   document.getElementById("loadingMsg").innerText = "";
   playTone(90, 0.5, "sawtooth");
   loadHighscores();
+  // Inloggning med skolkontot och spara-knapp (assets/js/konto.js). Namnet i topplistan är elevens alias.
+  if (window.DLGKonto) DLGKonto.ruta(document.getElementById("kontoRuta"), {
+    knapp: "btn", sparaText: "Spara poäng & spela igen", spara: saveHighscore
+  });
 }
 
 async function loadHighscores(){
@@ -760,34 +763,11 @@ async function loadHighscores(){
 }
 
 async function saveHighscore(){
-  let name = document.getElementById("playerName").value.trim();
-  if (!name) { alert("Du måste skriva in ett namn för att spara!"); return; }
-
-  let finalScore = Math.floor(distance);
-  document.getElementById("loadingMsg").innerText = "Sparar poäng...";
-  document.getElementById("submitSection").style.display = "none";
-
-  try {
-    let response = await fetch(dbUrl, {
-      method: 'POST',
-      headers: dbHeaders,
-      body: JSON.stringify({ name: name, score: finalScore })
-    });
-    if (!response.ok) {
-      let detail = "";
-      try { const errJson = await response.json(); detail = errJson.message || JSON.stringify(errJson); } catch(e) {}
-      throw new Error(`HTTP ${response.status}${detail ? " – " + detail : ""}`);
-    }
-
-    document.getElementById("loadingMsg").innerText = "Sparat!";
-    await loadHighscores();
-    await refreshMenuHighscore();
-    setTimeout(startGame, 3000);
-  } catch (error) {
-    console.error("Fel vid sparning:", error);
-    document.getElementById("loadingMsg").innerText = "Kunde inte spara: " + ((error && error.message) || error);
-    document.getElementById("submitSection").style.display = "block";
-  }
+  document.getElementById("loadingMsg").innerText = "";
+  await DLGKonto.sparaPoang("Highscore", { score: Math.floor(distance) });
+  await loadHighscores();
+  await refreshMenuHighscore();
+  setTimeout(startGame, 3000);
 }
 
 // ================= TOUCH-KONTROLLER =================

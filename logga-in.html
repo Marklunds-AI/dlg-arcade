@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mitt konto – DLG Arcade</title>
+<meta name="description" content="Logga in med ditt skolkonto och välj ett alias till topplistorna.">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="assets/css/arcade.css">
+<style>
+  .konto-page{display:flex;flex-direction:column;gap:28px;padding-block:40px 64px;max-width:760px}
+  .popup .site-header,.popup #site-footer{display:none}
+  .popup .konto-page{padding-block:24px}
+  .popup .page-title h1{font-size:44px}
+  .alias-big{font-size:clamp(30px,5vw,44px);font-weight:900;letter-spacing:-.03em;color:var(--lk-yellow);line-height:1.1}
+  .alias-pick{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .alias-preview{font-size:24px;font-weight:800;color:#fff}
+  .alias-preview span{color:var(--lk-grey-300);font-weight:500}
+  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+  .tyst{font-size:15px;color:var(--lk-grey-300);line-height:1.5}
+  @media (max-width:520px){.alias-pick{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="page">
+  <header class="site-header" id="site-header"></header>
+  <main>
+    <div class="wrap konto-page">
+      <div class="page-title">
+        <h1>Mitt <span>konto</span></h1>
+        <p>Logga in med skolkontot för att komma med i topplistorna.</p>
+      </div>
+      <section class="teach-block" aria-live="polite" id="ruta">
+        <p class="status-text">Kontrollerar inloggningen…</p>
+      </section>
+      <p class="tyst" id="om">I topplistorna syns bara ditt alias – aldrig ditt namn eller din e-post. Aliaset väljer du ur färdiga ord, så att ingen kan skriva något kränkande. Vi sparar ditt alias och dina poäng, inget annat.</p>
+    </div>
+  </main>
+  <div id="site-footer"></div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js"></script>
+<script src="assets/js/arcade.js"></script>
+<script>
+renderChrome('konto');
+
+const DOMAN = 'utb.lidkoping.se';
+const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce' } }) : null;
+const ruta = $('#ruta');
+const kanal = (() => { try { return new BroadcastChannel('dlg-konto'); } catch (e) { return null; } })();
+const meddelaSpelen = () => { try { kanal && kanal.postMessage('andrad'); } catch (e) {} };
+
+// Hur sidan öppnades sparas över Google-inloggningen (den kommer tillbaka utan våra parametrar).
+const p = new URLSearchParams(location.search);
+if (p.has('popup')) sessionStorage.setItem('konto_popup', '1');
+if (p.get('tillbaka')) sessionStorage.setItem('konto_tillbaka', p.get('tillbaka'));
+// window.opener kan försvinna efter besöket hos Google, så det räcker att sidan öppnades som fönster.
+const POPUP = sessionStorage.getItem('konto_popup') === '1';
+const FRAN_GOOGLE = p.has('code');
+const tillbaka = (() => {
+  const t = sessionStorage.getItem('konto_tillbaka');
+  try { const u = new URL(t, location.href); return u.origin === location.origin ? u.href : null; } catch (e) { return null; }
+})();
+if (POPUP) document.body.classList.add('popup');
+
+const arSkolkonto = u => !!u && (u.email || '').toLowerCase().endsWith('@' + DOMAN);
+let user = null, alias = null, ord = null;
+
+function loggaIn() {
+  sb.auth.signInWithOAuth({ provider: 'google', options: {
+    redirectTo: location.origin + location.pathname,
+    queryParams: { hd: DOMAN, prompt: 'select_account' } } });
+}
+
+// Klart: stäng fönstret, gå tillbaka till spelet eller visa kontot.
+function klart() {
+  meddelaSpelen();
+  if (POPUP) {
+    sessionStorage.removeItem('konto_popup');
+    ruta.innerHTML = `<p class="alias-big">${esc(alias)}</p><p>Klart! Fönstret stängs – fortsätt i spelet.</p>
+      <button class="btn btn-yellow btn-md" id="stang">Stäng fönstret</button>`;
+    $('#stang').onclick = () => window.close();
+    setTimeout(() => window.close(), 1500);
+    // Gick fönstret inte att stänga (vissa webbläsare) står texten kvar.
+    return;
+  }
+  if (tillbaka) { sessionStorage.removeItem('konto_tillbaka'); location.href = tillbaka; return; }
+  rita();
+}
+
+async function hamtaAlias() {
+  const { data } = await sb.from('ArcadeProfil').select('alias').maybeSingle();
+  alias = data ? data.alias : null;
+}
+
+function rita() {
+  const urlFel = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
+  if (!sb) { ruta.innerHTML = '<p class="warn">Inloggningen kunde inte laddas. Kontrollera nätet och ladda om sidan.</p>'; return; }
+  if (!user) {
+    ruta.innerHTML = `${urlFel ? `<p class="warn">Inloggningen misslyckades: ${esc(urlFel)}</p>` : ''}
+      <p>Logga in med ditt Google-konto på skolan (<b>@${DOMAN}</b>).</p>
+      <div class="row"><button class="btn btn-inverse btn-md" id="in">${GOOGLE_G}Logga in med Google</button></div>`;
+    $('#in').onclick = () => loggaIn();
+    return;
+  }
+  if (!arSkolkonto(user)) {
+    ruta.innerHTML = `<p class="warn">Du är inloggad som <b>${esc(user.email)}</b>. Bara skolans konton (@${DOMAN}) kommer med i topplistorna.</p>
+      <div class="row"><button class="btn btn-secondary btn-md" id="byt">Logga ut och byt konto</button></div>`;
+    $('#byt').onclick = async () => { await sb.auth.signOut(); meddelaSpelen(); loggaIn(); };
+    return;
+  }
+  if (!alias) { ritaVal(); return; }
+  ruta.innerHTML = `<div><p class="status-text">Ditt alias i topplistorna</p><p class="alias-big">${esc(alias)}</p></div>
+    <p class="tyst">Inloggad som ${esc(user.email)}</p>
+    <div class="row">
+      <button class="btn btn-yellow btn-md" id="byt-alias">Byt alias</button>
+      <button class="btn btn-secondary btn-md" id="ut">Logga ut</button>
+    </div>
+    <details><summary class="tyst">Ta bort mina resultat</summary>
+      <p class="tyst">Tar bort ditt alias och alla dina resultat i topplistorna. Det går inte att ångra.</p>
+      <button class="btn btn-ghost btn-md" id="radera">Ta bort allt</button>
+    </details>`;
+  $('#byt-alias').onclick = () => ritaVal();
+  $('#ut').onclick = async () => { await sb.auth.signOut(); meddelaSpelen(); };
+  $('#radera').onclick = async () => {
+    if (!confirm('Ta bort ditt alias och alla dina resultat? Det går inte att ångra.')) return;
+    const { error } = await sb.rpc('radera_mina_resultat');
+    if (error) { alert('Det gick inte: ' + error.message); return; }
+    alias = null; meddelaSpelen(); rita();
+  };
+}
+
+const slump = a => a[Math.floor(Math.random() * a.length)];
+async function ritaVal() {
+  if (!ord) {
+    const { data, error } = await sb.rpc('aliasord');
+    if (error) { ruta.innerHTML = `<p class="warn">Aliasorden kunde inte hämtas. ${/function|schema cache/i.test(error.message) ? 'Databasen är inte förberedd än (supabase/elevkonton.sql).' : esc(error.message)}</p>`; return; }
+    ord = data;
+  }
+  const [a0, d0] = alias ? alias.split(' ') : [slump(ord.adjektiv), slump(ord.djur)];
+  const opt = (lista, vald) => lista.map(w => `<option${w === vald ? ' selected' : ''}>${esc(w)}</option>`).join('');
+  ruta.innerHTML = `<div><h2 style="margin:0 0 6px">${alias ? 'Byt alias' : 'Välj ditt alias'}</h2>
+      <p class="tyst">Välj ett ord ur varje lista. Ett nummer läggs till så att ingen annan har samma alias.${alias ? ' Dina gamla resultat får det nya aliaset.' : ''}</p></div>
+    <div class="alias-pick">
+      <label class="field"><span>Hur är du?</span><select class="select" id="adj">${opt(ord.adjektiv, a0)}</select></label>
+      <label class="field"><span>Vilket djur?</span><select class="select" id="djur">${opt(ord.djur, d0)}</select></label>
+    </div>
+    <p class="alias-preview" id="forhand"></p>
+    <div class="row">
+      <button class="btn btn-yellow btn-md" id="valj">Välj aliaset</button>
+      <button class="btn btn-secondary btn-md" id="slumpa">🎲 Slumpa</button>
+      ${alias ? '<button class="btn btn-ghost btn-md" id="avbryt">Avbryt</button>' : ''}
+    </div>
+    <p class="form-msg" id="msg"></p>`;
+  const visa = () => { $('#forhand').innerHTML = `${esc($('#adj').value)} ${esc($('#djur').value)} <span>+ nummer</span>`; };
+  $('#adj').onchange = $('#djur').onchange = visa; visa();
+  $('#slumpa').onclick = () => { $('#adj').value = slump(ord.adjektiv); $('#djur').value = slump(ord.djur); visa(); };
+  if (alias) $('#avbryt').onclick = () => rita();
+  $('#valj').onclick = async () => {
+    $('#valj').disabled = true; $('#msg').textContent = 'Sparar…';
+    const { data, error } = await sb.rpc('valj_alias', { adjektiv: $('#adj').value, djur: $('#djur').value });
+    if (error) { $('#msg').textContent = 'Det gick inte: ' + error.message; $('#valj').disabled = false; return; }
+    alias = data;
+    klart();
+  };
+}
+
+const GOOGLE_G = '<svg width="20" height="20" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.6 13.3l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z"/><path fill="#4285F4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.1 5.5c4.2-3.9 7.2-9.6 7.2-16.9z"/><path fill="#FBBC05" d="M10.5 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.6 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2 1.4-4.6 2.2-8.8 2.2-6.3 0-11.6-4.1-13.5-9.9l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
+
+if (sb) {
+  let forsta = true;
+  sb.auth.onAuthStateChange((ev, session) => {
+    const ny = session ? session.user : null;
+    if (!forsta && (ny && ny.id) === (user && user.id)) return;
+    forsta = false; user = ny;
+    setTimeout(async () => {
+      if (user) await hamtaAlias(); else alias = null;
+      // Kom eleven tillbaka från Google med ett alias redan valt är vi klara direkt.
+      if (FRAN_GOOGLE) history.replaceState(null, '', location.pathname);   // ta bort inloggningskoden ur adressen
+      if (user && arSkolkonto(user) && alias && (POPUP || tillbaka) && FRAN_GOOGLE) { klart(); return; }
+      if (user && !alias) meddelaSpelen();
+      // I ett inloggningsfönster går vi direkt till Google, så slipper eleven ett extra klick.
+      if (!user && POPUP && !p.has('error_description') && !sessionStorage.getItem('konto_forsokt')) {
+        sessionStorage.setItem('konto_forsokt', '1'); loggaIn(); return;
+      }
+      sessionStorage.removeItem('konto_forsokt');
+      rita();
+    }, 0);
+  });
+} else rita();
+</script>
+</body>
+</html>

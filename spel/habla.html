@@ -84,6 +84,39 @@
   .hb-miss div{display:flex;gap:10px;align-items:center;border-left:4px solid #A43033;padding:4px 10px;background:#F1D9EA}
   .hb-miss button{flex:none;width:44px;height:40px;border-radius:6px;border:0;background:#fff;font-size:18px}
   .hb-miss span{display:flex;flex-direction:column}
+  /* lucktext */
+  .hb-lt-rubrik{margin:0;font-family:"Inria Serif",Georgia,serif;font-size:clamp(20px,4.5vw,26px);line-height:1.2;overflow-wrap:anywhere}
+  .hb-lt-text,.hb-lt-dock,.hb-lt-rubrik{user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+  .hb-lt-text{font-size:clamp(17px,2.6vw,20px);line-height:2.15;overflow-wrap:anywhere;hyphens:auto}
+  .hb-lt-text p{margin:0 0 .4em}
+  .hb-lt-text.lista p{margin:0;padding:2px 0;border-bottom:1px solid #E6E7E9}
+  .hb-lt-text .sv{color:#484F59;font-style:italic}
+  .hb-nw{white-space:nowrap}
+  .hb-lt-fast{font-weight:700;color:#363B68}
+  .hb-lk{display:inline-block;vertical-align:baseline;min-width:4.6em;max-width:calc(100% - 1.5em);min-height:1.75em;margin:0 2px;padding:0 8px;border:0;border-bottom:3px dashed #363B68;border-radius:6px 6px 2px 2px;background:#EEF2F8;color:#242422;font:inherit;font-weight:700;line-height:1.5;white-space:normal;text-align:center;overflow-wrap:anywhere;cursor:pointer;transition:background 120ms,box-shadow 120ms}
+  .hb-lk:hover{background:#C9E0EE}
+  .hb-lk.fylld{border-bottom-style:solid;background:#C9E0EE;touch-action:none}
+  .hb-lk.vald,.hb-lk.over{box-shadow:0 0 0 3px #F7D563;background:#FFF6CC}
+  .hb-lk.ratt{background:#E1EFE3;border-bottom-color:#3fa66b;color:#1f6b40;cursor:default}
+  .hb-lk.fel{background:#F1D9EA;border-bottom-color:#A43033;cursor:default}
+  .hb-lk.fel s{color:#A43033;font-weight:600;margin-right:4px}
+  .hb-lk.dras{opacity:.4}
+  .hb-lt-dock{position:sticky;bottom:0;margin:0 -18px -18px;padding:12px 18px 18px;background:#fff;border-top:2px solid #E6E7E9;border-radius:0 0 8px 8px;display:flex;flex-direction:column;gap:10px;z-index:2}
+  .hb-lt-bank{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;min-height:52px;padding:8px;border-radius:8px;background:#F3F4F6;transition:box-shadow 120ms}
+  .hb-lt-bank.over{box-shadow:0 0 0 3px #F7D563}
+  .hb-lt-bank .tom{color:#484F59;font-size:14px;align-self:center;padding:0 4px}
+  .hb-chip{max-width:100%;min-height:44px;padding:6px 14px;border-radius:8px;border:2px solid #363B68;background:#fff;color:#242422;font-size:18px;font-weight:700;line-height:1.25;overflow-wrap:anywhere;text-align:left;touch-action:none;cursor:grab;box-shadow:0 3px 0 #363B68;transition:transform 120ms,background 120ms}
+  .hb-chip:hover{background:#f3f6fb}
+  .hb-chip.vald{background:#F7D563;border-color:#d9a400;box-shadow:0 3px 0 #d9a400;transform:translateY(-2px)}
+  .hb-chip.dras{opacity:.35}
+  .hb-chip.anvand{display:none}
+  .hb-lt-fot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
+  .hb-lt-fot .hb-status{text-align:left;min-height:0}
+  .hb-ghost{position:fixed;left:0;top:0;z-index:1000;pointer-events:none;max-width:min(80vw,420px);padding:6px 14px;border-radius:8px;border:2px solid #d9a400;background:#F7D563;color:#242422;font:700 18px/1.25 Inter,Arial,sans-serif;box-shadow:0 10px 24px rgba(0,0,0,.3);overflow-wrap:anywhere}
+  .hb-lt-dock.fri{position:static}
+  .hb-lt-dock .hb-fb{animation:none}
+  @media (max-width:520px){ .hb-lt-dock{margin:0 -14px -14px;padding:10px 14px 14px;gap:8px} .hb-lt-bank{gap:6px;padding:6px} .hb-chip{font-size:15px;padding:4px 9px;min-height:40px;box-shadow:0 2px 0 #363B68} .hb-lt-fot .hb-knapp.stor{min-height:48px;font-size:17px;padding:0 16px} .hb-lt-text{line-height:2} }
+  @media (max-height:560px){ .hb-lt-dock{position:static} }
   @keyframes hbIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
   @keyframes hbPop{0%{transform:scale(.92)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
   @keyframes hbSkak{0%,100%{transform:translateX(0)}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
@@ -103,6 +136,9 @@
 /* ¡Habla! – glosor och uttal i spanska, franska, tyska och engelska.
    Fyra utmaningar: lyssna (välj svenska), läs (läs svenska, välj ordet), säg ordet (taligenkänning)
    och skriv (lyssna, skriv). Var femte runda kommer en boss (El Toro, Le Coq, Der Bär, The Dragon).
+   Runda 8 och 18 är en lucktext: dra ord från ordbanken till luckorna (eller tryck ord → lucka).
+   Texterna kommer från banans texter (ord inom [hakparenteser] är luckor), annars görs en
+   luckövning av glosorna. Knappen "Bara lucktext" ger en hel omgång med lucktexter.
    Svårigheten följer eleven: en färdighet per språk sparas i webbläsaren och styr blandningen
    av utmaningar, tidsgränsen, hur lika alternativen är och hur fort orden läses upp.
    Allt ljud kommer från Web Speech API. Saknas taligenkänning blir talet självbedömning.
@@ -110,11 +146,11 @@
 
 const RUNDOR = 20;          // en omgång; var femte runda är bossen
 const TORO_ORD = 5;
-// Språken. typer = vad de fyra utmaningarna heter på språket, rop = rubrikerna i feedbacken.
+// Språken. typer = vad de fem utmaningarna heter på språket (den femte är lucktexten), rop = rubrikerna i feedbacken.
 // artikel tas bort när uttal och stavning jämförs, siffror = 0–20 (taligenkänningen svarar ibland med siffror).
 const SPRAK = {
   es: { namn: 'Spanska', pa: 'spanska', flagga: '🇪🇸', lang: 'es-ES',
-    typer: ['Escucha', 'Lee', 'Habla', 'Escribe'],
+    typer: ['Escucha', 'Lee', 'Habla', 'Escribe', 'Completa'],
     rop: { perfekt: '¡Perfecto!', ratt: '¡Correcto!', nastan: 'Casi', fel: '¡Ay, no!', tid: '¡Se acabó el tiempo!', klar: '¡Olé!', slut: 'Fin del juego', inga: '¡fantástico!' },
     boss: { namn: 'El Toro', ikon: '🐂', start: '¡Vamos!', seger: '¡Olé!' },
     accenter: ['á', 'é', 'í', 'ó', 'ú', 'ñ', 'ü', '¿', '¡'],
@@ -123,7 +159,7 @@ const SPRAK = {
     roster: /m[oó]nica|jorge|paulina|marisol|helena|laura|pablo|[aá]lvaro|elvira/i,
     exempel: 'la manzana ; äpplet\nel pan ; brödet\nel queso ; osten\nla leche ; mjölken' },
   fr: { namn: 'Franska', pa: 'franska', flagga: '🇫🇷', lang: 'fr-FR',
-    typer: ['Écoute', 'Lis', 'Parle', 'Écris'],
+    typer: ['Écoute', 'Lis', 'Parle', 'Écris', 'Complète'],
     rop: { perfekt: 'Parfait !', ratt: 'Correct !', nastan: 'Presque', fel: 'Oh non !', tid: 'Temps écoulé !', klar: 'Bravo !', slut: 'Fin du jeu', inga: 'formidable !' },
     boss: { namn: 'Le Coq', ikon: '🐓', start: 'Allez !', seger: 'Cocorico !' },
     accenter: ['é', 'è', 'ê', 'à', 'â', 'ç', 'î', 'ô', 'û', 'ù', 'ë', 'œ'],
@@ -132,7 +168,7 @@ const SPRAK = {
     roster: /thomas|am[eé]lie|audrey|aur[eé]lie|marie|julie|paul|denise|henri/i,
     exempel: 'la pomme ; äpplet\nle pain ; brödet\nle fromage ; osten\nle lait ; mjölken' },
   de: { namn: 'Tyska', pa: 'tyska', flagga: '🇩🇪', lang: 'de-DE',
-    typer: ['Hör zu', 'Lies', 'Sprich', 'Schreib'],
+    typer: ['Hör zu', 'Lies', 'Sprich', 'Schreib', 'Ergänze'],
     rop: { perfekt: 'Perfekt!', ratt: 'Richtig!', nastan: 'Fast', fel: 'Oh nein!', tid: 'Die Zeit ist um!', klar: 'Super!', slut: 'Spielende', inga: 'wunderbar!' },
     boss: { namn: 'Der Bär', ikon: '🐻', start: 'Los geht’s!', seger: 'Wunderbar!' },
     accenter: ['ä', 'ö', 'ü', 'ß'],
@@ -141,7 +177,7 @@ const SPRAK = {
     roster: /anna|helena|markus|petra|yannick|katja|conrad|amala|killian|vicki/i,
     exempel: 'der Apfel ; äpplet\ndas Brot ; brödet\nder Käse ; osten\ndie Milch ; mjölken' },
   en: { namn: 'Engelska', pa: 'engelska', flagga: '🇬🇧', lang: 'en-GB',
-    typer: ['Listen', 'Read', 'Speak', 'Write'],
+    typer: ['Listen', 'Read', 'Speak', 'Write', 'Fill in'],
     rop: { perfekt: 'Perfect!', ratt: 'Correct!', nastan: 'Almost', fel: 'Oh no!', tid: 'Time’s up!', klar: 'Well done!', slut: 'Game over', inga: 'brilliant!' },
     boss: { namn: 'The Dragon', ikon: '🐉', start: 'Let’s go!', seger: 'Victory!' },
     accenter: [],
@@ -154,8 +190,10 @@ const TYPER = {
   escucha: { i: 0, ikon: '🎧', uppg: () => 'Lyssna och välj rätt betydelse' },
   lee:     { i: 1, ikon: '📖', uppg: () => 'Välj rätt ord på ' + S.pa },
   habla:   { i: 2, ikon: '🎤', uppg: () => 'Säg ordet på ' + S.pa },
-  escribe: { i: 3, ikon: '✍️', uppg: () => 'Lyssna och skriv ordet' }
+  escribe: { i: 3, ikon: '✍️', uppg: () => 'Lyssna och skriv ordet' },
+  lucka:   { i: 4, ikon: '📝', uppg: () => 'Dra orden till rätt lucka' }   // egna rundor, slumpas inte (se nastaRunda)
 };
+const LUCK_RUNDOR = [8, 18];   // rundorna som är lucktexter i en vanlig omgång
 const typNamn = t => S.typer[TYPER[t].i];
 const MIK_STOPP = ['not-allowed', 'service-not-allowed', 'audio-capture', 'network', 'language-not-supported', 'start'];
 const { esc, fmt, shuffle, store } = DLGSpel;
@@ -191,7 +229,10 @@ function installning(D, niva) {
     hjalp: D < 60,                    // skriv-utmaningen visar betydelsen
     slump: 1.5 + 8 * (1 - t),         // hög = slumpade alternativ, låg = alternativ som liknar svaret
     poang: (0.8 + 1.2 * t) * { latt: 0.8, normal: 1, hardcore: 1.2 }[niva],
-    liv: niva === 'latt' ? 0 : 3, strikt: niva === 'hardcore'
+    liv: niva === 'latt' ? 0 : 3, strikt: niva === 'hardcore',
+    // lucktext: hur många av textens luckor som är öppna (resten står ifyllda) och hur många extra ord banken har
+    luckor: Math.round(4 + 6 * t),
+    extraOrd: (D < 30 ? 0 : D < 65 ? 1 : 2) + (niva === 'hardcore' ? 1 : 0)
   };
 }
 
@@ -350,6 +391,7 @@ function tolkaGlosor(text) {
 }
 
 let G = null; // spelets tillstånd
+let baraLucka = false; // knappen "Bara lucktext": hela omgången är lucktexter
 
 DLGSpel.start({
   id: 'habla',
@@ -363,10 +405,12 @@ DLGSpel.start({
     '✍️ Skriv: skriv ordet du hör. Rätt utom accenterna ger halva poäng.',
     'Spelet följer din nivå (1–10) i varje språk. Går det bra kommer mer tal och skrift, kortare tid och alternativ som liknar varandra. Går det trögt blir det lugnare igen.',
     'Snabba svar och högre nivå ger mer poäng. Rätt i rad ger kombo ×2, ×3 och ×4. En miss nollställer kombon.',
-    'Var femte runda kommer en boss: fem ord i rad. En miss avslutar rundan, klarar du alla fem blir det stor bonus.'
+    'Var femte runda kommer en boss: fem ord i rad. En miss avslutar rundan, klarar du alla fem blir det stor bonus.',
+    '📝 Lucktext (runda 8 och 18): dra orden från ordbanken till rätt lucka, eller tryck på ett ord och sedan på luckan. Tryck Rätta när alla luckor är fyllda. Knappen Bara lucktext ger en hel omgång med lucktexter.'
   ],
+  startKnappar: [{ text: '📝 Bara lucktext', klick() { baraLucka = true; DLGSpel.spela(); } }],
   nivaText: { latt: 'Lugnare tempo, ingen tidsgräns, inga liv', normal: 'Följer din nivå, tre liv', hardcore: 'Svårare än din nivå, varje miss kostar liv' },
-  tangentText: 'Tangentbord: 1–4 väljer, mellanslag = mikrofon, Enter = skicka/nästa. P = paus.',
+  tangentText: 'Tangentbord: 1–4 väljer, mellanslag = mikrofon, Enter = skicka/nästa. Lucktext: Tab till ett ord, Enter, sedan Enter på luckan. P = paus.',
   maxPoang: 200000,
   knappar: [],
   // bara banor i det valda språket (och banan i ?bana= tills startskärmen har bytt till dess språk)
@@ -380,10 +424,10 @@ DLGSpel.start({
     tolka: tolkaGlosor,
     get extra() { return { sprak: S.lang }; }
   },
-  onStart(o) { ritaSprakval(o); ritaNotis(o); },
+  onStart(o) { baraLucka = false; ritaSprakval(o); ritaNotis(o); },
   starta: startaSpel,
-  onPaus(p) { if (p && G) { Tal.tyst(); avbrytInspelning(); } },
-  onSlut() { if (G) { G.slut = true; clearTimeout(G.auto); Tal.tyst(); avbrytInspelning(); } },
+  onPaus(p) { if (p && G) { Tal.tyst(); avbrytInspelning(); slappDrag(); } },
+  onSlut() { if (G) { G.slut = true; clearTimeout(G.auto); Tal.tyst(); avbrytInspelning(); slappDrag(); } },
   resultat
 });
 Tal.init(S.lang);
@@ -468,6 +512,7 @@ function startaSpel(ctx) {
     ctx, N, pool, lang: ctx.bana.sprak || S.lang, ovning: !!ctx.bana.ovning,
     sp, f, fStart: f.v,
     rundor: ctx.bana.ovning ? Math.min(RUNDOR, Math.max(8, ctx.bana.begrepp.length * 2)) : RUNDOR,
+    bara: baraLucka && !ctx.bana.ovning, texter: shuffle(delaTexter(ctx.bana.texter)), textNr: 0, lk: null,
     kort: ctx.stage.querySelector('#hb-kort'), tidEl: ctx.stage.querySelector('.hb-tid'),
     poang: 0, liv: N.liv, runda: 0, svit: 0, basta: 0,
     lage: 'start', qid: 0, recId: 0, rec: null, spelarIn: false, vantar: false,
@@ -476,6 +521,7 @@ function startaSpel(ctx) {
     stat: Object.fromEntries(Object.keys(TYPER).map(t => [t, { forsok: 0, ratt: 0, nastan: 0 }])),
     missade: new Map()
   };
+  if (G.bara) G.rundor = Math.min(5, Math.max(3, G.texter.length));
   const g = G;
   let last = performance.now();
   (function loop(now) {
@@ -541,6 +587,7 @@ function nastaRunda() {
   G.runda++;
   if (G.runda > G.rundor) { G.klar = true; return G.ctx.slut(G.poang); }
   uppdateraHud();
+  if (G.bara || (!G.ovning && LUCK_RUNDOR.includes(G.runda))) return stallLucka();
   if (!G.ovning && G.runda % 5 === 0) return visaToro();
   stall(valjTyp(), nastaOrd());
 }
@@ -873,9 +920,338 @@ function nasta() {
   nastaRunda();
 }
 
+/* ---------- lucktext ----------
+   En text där ord inom [hakparenteser] är luckor. "# Rubrik" på första raden blir rubrik,
+   och en rad med bara --- delar upp flera texter. Eleven drar ord från ordbanken till luckorna
+   (mus och pekskärm), trycker på ett ord och sedan på en lucka, eller använder tangentbordet. */
+const LUCKA_RE = /\[([^\[\]\n]{1,80})\]/g;
+function tolkaLucktext(radata) {
+  const rader = String(radata || '').replace(/\r/g, '').trim().split('\n');
+  let rubrik = '';
+  if (/^#/.test(rader[0] || '')) rubrik = rader.shift().replace(/^#+\s*/, '').trim();
+  const text = rader.join('\n').trim();
+  const delar = [];
+  let i = 0, m;
+  LUCKA_RE.lastIndex = 0;
+  while ((m = LUCKA_RE.exec(text))) {
+    if (m.index > i) delar.push({ t: text.slice(i, m.index) });
+    const svar = m[1].trim();
+    delar.push(svar ? { svar } : { t: m[0] });
+    i = m.index + m[0].length;
+  }
+  if (i < text.length) delar.push({ t: text.slice(i) });
+  const antal = delar.filter(d => d.svar).length;
+  return antal >= 2 ? { rubrik, delar, antal } : null;
+}
+const delaTexter = lista => (Array.isArray(lista) ? lista : []).flatMap(x => String(x).split(/\n\s*-{3,}\s*(?:\n|$)/)).map(tolkaLucktext).filter(Boolean);
+
+// Utan egna texter: glosorna som en lista, svenska → lucka på språket.
+function glosLucktext() {
+  const ord = shuffle(G.pool).slice(0, Math.min(G.pool.length, Math.max(4, Math.min(8, G.N.luckor))));
+  const delar = [];
+  ord.forEach((b, i) => { delar.push({ t: (i ? '\n' : ''), sv: b.def }, { svar: b.ord }); });
+  return { rubrik: `Vad heter orden på ${S.pa}?`, delar, antal: ord.length, lista: true };
+}
+function nastaLucktext() {
+  if (G.textNr < G.texter.length) return G.texter[G.textNr++];
+  if (G.texter.length && G.bara) return G.texter[(G.textNr++) % G.texter.length];
+  return glosLucktext();
+}
+
+// Text med typografi: fransk mellanrumssats före ?!:; blir hårt mellanslag.
+const ltText = s => esc(s).replace(/ ([?!:;»])/g, ' $1').replace(/(«) /g, '$1 ');
+const lika = (a, b) => String(a).normalize('NFC').trim() === String(b).normalize('NFC').trim();
+
+function stallLucka() {
+  clearTimeout(G.auto);
+  avbrytInspelning();
+  Tal.tyst();
+  slappDrag();
+  const text = nastaLucktext(), N = G.N;
+  G.qid++;
+  Object.assign(G, { typ: 'lucka', b: null, alt: null, lage: 'fraga', klocka: true, aktiv: 0, tick: 0, sjalv: false, tidMax: 0 });
+  G.tidEl.classList.add('av');
+
+  // vilka luckor som är öppna: på låg nivå står några redan ifyllda
+  const alla = text.delar.map((d, i) => d.svar ? i : -1).filter(i => i >= 0);
+  const oppna = new Set(alla.length > N.luckor ? shuffle(alla).slice(0, N.luckor) : alla);
+  const luckor = [];
+  const delHtml = text.delar.map((d, i) => {
+    if (d.sv !== undefined) return `${d.t ? '</p><p>' : ''}<span class="sv">${esc(d.sv)}</span> → `;
+    if (!d.svar) return d.t.split('\n').map(ltText).join('</p><p>');
+    if (!oppna.has(i)) return `<b class="hb-lt-fast">${esc(d.svar)}</b>`;
+    const n = luckor.push({ svar: d.svar, chip: null }) - 1;
+    return `<button class="hb-lk" data-lk="${n}" aria-label="Lucka ${n + 1}, tom"></button>`;
+  }).join('');
+  // skiljetecken direkt före och efter en lucka (¿ ¡ « . , ? …) hålls ihop med luckan
+  const html = ('<p>' + delHtml + '</p>').replace(/([^\s<>]*)(<button class="hb-lk"[^>]*><\/button>)([^\s<]*)/g,
+    (m, fore, knapp, efter) => fore || efter ? `<span class="hb-nw">${fore}${knapp}${efter}</span>` : m);
+
+  // ordbanken: svaren plus några ord från banan som inte är svar
+  const ord = luckor.map(l => l.svar);
+  const helText = ' ' + norm(text.delar.map(d => d.svar || d.t || '').join(' ')) + ' ';
+  const extra = shuffle(G.pool.map(b => b.ord).filter(o => !ord.some(x => lika(x, o) || karna(x) === karna(o)) && !helText.includes(' ' + norm(o) + ' '))).slice(0, N.extraOrd);
+  const chips = shuffle([...ord, ...extra]).map((t, id) => ({ id, text: t }));
+  G.lk = { text, luckor, chips, valdChip: null, valdLucka: null, start: performance.now() };
+
+  const lang = S.lang.slice(0, 2);
+  G.kort.className = 'hb-kort';
+  void G.kort.offsetWidth;
+  G.kort.className = 'hb-kort in';
+  G.kort.innerHTML = `<div class="hb-topp"><span class="hb-badge">${TYPER.lucka.ikon} ${esc(typNamn('lucka'))}</span><span class="hb-uppg">${TYPER.lucka.uppg()}</span></div>
+    ${text.rubrik ? `<h2 class="hb-lt-rubrik" lang="${text.lista ? 'sv' : lang}">${esc(text.rubrik)}</h2>` : ''}
+    <div class="hb-lt-text${text.lista ? ' lista' : ''}" lang="${lang}">${html}</div>
+    <div class="hb-lt-dock">
+      <div class="hb-lt-bank" role="group" aria-label="Ordbank" lang="${lang}">${chips.map(c => `<button class="hb-chip" data-chip="${c.id}">${esc(c.text)}</button>`).join('')}</div>
+      <div class="hb-lt-fot"><span class="hb-status" id="hb-lt-status" aria-live="polite"></span><button class="hb-knapp stor fylld" id="hb-ratta">Rätta ✔</button></div>
+    </div>`;
+  G.kort.querySelector('#hb-ratta').onclick = rattaLucka;
+  ritaLucka();
+  fastDock();
+  if (document.activeElement && document.activeElement !== document.body) document.activeElement.blur();
+  G.kort.closest('.hb-wrap').scrollTop = 0;
+}
+
+// Ritar om luckornas innehåll, ordbanken och statusraden efter varje ändring.
+function ritaLucka() {
+  if (!G || !G.lk || G.lage !== 'fraga' || G.typ !== 'lucka') return;
+  const L = G.lk, k = G.kort;
+  L.luckor.forEach((l, i) => {
+    const el = k.querySelector(`[data-lk="${i}"]`);
+    const c = l.chip !== null ? L.chips[l.chip] : null;
+    el.textContent = c ? c.text : '';
+    el.classList.toggle('fylld', !!c);
+    el.classList.toggle('vald', L.valdLucka === i);
+    el.setAttribute('aria-label', `Lucka ${i + 1}, ${c ? c.text : 'tom'}`);
+  });
+  const anvanda = new Set(L.luckor.map(l => l.chip).filter(c => c !== null));
+  L.chips.forEach(c => {
+    const el = k.querySelector(`[data-chip="${c.id}"]`);
+    el.classList.toggle('anvand', anvanda.has(c.id));
+    el.disabled = anvanda.has(c.id);
+    el.classList.toggle('vald', L.valdChip === c.id);
+    el.setAttribute('aria-pressed', L.valdChip === c.id);
+  });
+  const bank = k.querySelector('.hb-lt-bank');
+  let tom = bank.querySelector('.tom');
+  if (anvanda.size === L.chips.length) { if (!tom) { tom = document.createElement('span'); tom.className = 'tom'; tom.textContent = 'Alla ord är placerade. Dra ett ord hit för att ta bort det.'; bank.append(tom); } }
+  else if (tom) tom.remove();
+  const fyllda = L.luckor.filter(l => l.chip !== null).length, n = L.luckor.length;
+  const st = k.querySelector('#hb-lt-status');
+  st.textContent = L.valdChip !== null ? `Tryck på luckan där ”${L.chips[L.valdChip].text}” ska stå`
+    : L.valdLucka !== null ? `Välj ett ord till lucka ${L.valdLucka + 1}`
+    : `${fyllda} av ${n} luckor ifyllda`;
+  const ratta = k.querySelector('#hb-ratta');
+  ratta.disabled = fyllda < n;
+  ratta.style.opacity = fyllda < n ? '.45' : '';
+}
+
+// Ordbanken ligger kvar längst ner när man rullar, men bara om den inte tar upp för mycket av skärmen.
+function fastDock() {
+  const dock = G && G.kort && G.kort.querySelector('.hb-lt-dock'), wrap = G && G.kort && G.kort.closest('.hb-wrap');
+  if (!dock || !wrap) return;
+  dock.classList.remove('fri');
+  dock.classList.toggle('fri', dock.offsetHeight > wrap.clientHeight * 0.4);
+}
+addEventListener('resize', () => { if (G && G.typ === 'lucka' && G.lage === 'fraga') fastDock(); });
+
+function placera(chipId, luckIdx) {
+  const L = G.lk;
+  L.luckor.forEach(l => { if (l.chip === chipId) l.chip = null; });  // flyttas från en annan lucka
+  L.luckor[luckIdx].chip = chipId;                                   // ett ord som stod där går tillbaka till banken
+  L.valdChip = null; L.valdLucka = null;
+  DLGSpel.ljud('poang');
+}
+function tomma(luckIdx) {
+  G.lk.luckor[luckIdx].chip = null;
+  G.lk.valdChip = null; G.lk.valdLucka = null;
+}
+
+// Tryck (eller Enter) på ett ord eller en lucka. kb = från tangentbordet: flytta fokus till nästa ställe.
+function lkTryck(el, kb) {
+  if (!G || G.lage !== 'fraga' || G.typ !== 'lucka' || !G.lk) return;
+  const L = G.lk;
+  const fokus = sel => { if (kb) { const f = G.kort.querySelector(sel); f && f.focus({ preventScroll: false }); } };
+  if (el.dataset.chip !== undefined) {
+    const id = +el.dataset.chip;
+    if (L.valdLucka !== null) { const i = L.valdLucka; placera(id, i); ritaLucka(); fokus(nastaTommaSel(i) || '#hb-ratta'); return; }
+    L.valdChip = L.valdChip === id ? null : id;
+    ritaLucka();
+    if (L.valdChip !== null) fokus(nastaTommaSel(-1) || '.hb-lk');
+  } else if (el.dataset.lk !== undefined) {
+    const i = +el.dataset.lk, l = L.luckor[i];
+    if (L.valdChip !== null) { placera(L.valdChip, i); ritaLucka(); fokus(nastaTommaSel(i) ? '.hb-chip:not(.anvand)' : '#hb-ratta'); return; }
+    if (l.chip !== null) { tomma(i); ritaLucka(); return; }   // tryck på ett ifyllt ord: tillbaka till banken
+    L.valdLucka = L.valdLucka === i ? null : i;
+    ritaLucka();
+    if (L.valdLucka !== null) fokus('.hb-chip:not(.anvand)');
+  }
+}
+// Väljare för nästa tomma lucka efter i (eller första), null om alla är fyllda
+function nastaTommaSel(i) {
+  const L = G.lk, n = L.luckor.length;
+  for (let s = 1; s <= n; s++) { const j = (i + s + n) % n; if (L.luckor[j].chip === null) return `[data-lk="${j}"]`; }
+  return null;
+}
+
+/* --- drag och släpp med pekare (mus, penna, finger) --- */
+let drag = null;
+function slappDrag() {
+  if (!drag) return;
+  drag.ghost && drag.ghost.remove();
+  drag.el && drag.el.classList.remove('dras');
+  document.querySelectorAll('.hb-lk.over, .hb-lt-bank.over').forEach(e => e.classList.remove('over'));
+  cancelAnimationFrame(drag.raf);
+  drag = null;
+}
+function dragMal(x, y) {
+  const el = document.elementFromPoint(x, y);
+  if (!el || !G.kort.contains(el)) return null;
+  return el.closest('.hb-lk') || el.closest('.hb-lt-bank');
+}
+addEventListener('pointerdown', e => {
+  if (!G || G.lage !== 'fraga' || G.typ !== 'lucka' || DLGSpel.pausad || drag || (e.pointerType === 'mouse' && e.button !== 0)) return;
+  const el = e.target.closest && e.target.closest('#hb-kort .hb-chip:not(.anvand), #hb-kort .hb-lk.fylld');
+  if (!el) return;
+  const chip = el.dataset.chip !== undefined ? +el.dataset.chip : G.lk.luckor[+el.dataset.lk].chip;
+  drag = { el, chip, fran: el.dataset.lk !== undefined ? +el.dataset.lk : null, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, pid: e.pointerId, igang: false, mal: null };
+});
+addEventListener('pointermove', e => {
+  if (!drag || e.pointerId !== drag.pid) return;
+  drag.x = e.clientX; drag.y = e.clientY;
+  if (!drag.igang) {
+    if (Math.hypot(drag.x - drag.x0, drag.y - drag.y0) < 6) return;
+    drag.igang = true;
+    G.lk.valdChip = null; G.lk.valdLucka = null; ritaLucka();
+    drag.el.classList.add('dras');
+    drag.ghost = document.createElement('div');
+    drag.ghost.className = 'hb-ghost';
+    drag.ghost.textContent = G.lk.chips[drag.chip].text;
+    document.body.append(drag.ghost);
+    // rulla texten när man drar nära kanten
+    const wrap = G.kort.closest('.hb-wrap');
+    const rulla = () => {
+      if (!drag) return;
+      const r = wrap.getBoundingClientRect(), kant = 48;
+      if (drag.y < r.top + kant) wrap.scrollTop -= Math.ceil((r.top + kant - drag.y) / 4);
+      else if (drag.y > r.bottom - kant) wrap.scrollTop += Math.ceil((drag.y - r.bottom + kant) / 4);
+      drag.raf = requestAnimationFrame(rulla);
+    };
+    drag.raf = requestAnimationFrame(rulla);
+  }
+  e.preventDefault();
+  const g = drag.ghost;
+  g.style.transform = `translate(${drag.x - g.offsetWidth / 2}px, ${drag.y - g.offsetHeight - 14}px)`;
+  const mal = dragMal(drag.x, drag.y);
+  if (mal !== drag.mal) {
+    drag.mal && drag.mal.classList.remove('over');
+    mal && mal.classList.add('over');
+    drag.mal = mal;
+  }
+}, { passive: false });
+let svaljKlickTill = 0;
+function slappPekare(e, avbryt) {
+  if (!drag || e.pointerId !== drag.pid) return;
+  if (drag.igang) {
+    svaljKlickTill = performance.now() + 400;   // släppet ska inte också räknas som ett tryck
+    const mal = avbryt ? null : dragMal(drag.x, drag.y), d = drag;
+    slappDrag();
+    if (mal && mal.dataset.lk !== undefined && G.lage === 'fraga') placera(d.chip, +mal.dataset.lk);
+    else if (mal && mal.classList.contains('hb-lt-bank') && d.fran !== null) tomma(d.fran);
+    if (G && G.lk && G.lage === 'fraga') ritaLucka();
+  } else drag = null;
+}
+addEventListener('pointerup', e => slappPekare(e, false));
+addEventListener('pointercancel', e => slappPekare(e, true));
+addEventListener('click', e => {
+  if (!G || G.typ !== 'lucka' || G.lage !== 'fraga') return;
+  const el = e.target.closest && e.target.closest('#hb-kort .hb-chip, #hb-kort .hb-lk');
+  if (!el) return;
+  if (performance.now() < svaljKlickTill) return;
+  lkTryck(el, e.detail === 0);
+});
+
+/* --- rätta --- */
+function rattaLucka() {
+  if (!G || G.lage !== 'fraga' || G.typ !== 'lucka') return;
+  const L = G.lk, N = G.N;
+  if (L.luckor.some(l => l.chip === null)) return;
+  slappDrag();
+  G.lage = 'svar';
+  let ratt = 0;
+  L.luckor.forEach((l, i) => {
+    const valt = L.chips[l.chip].text, ok = lika(valt, l.svar);
+    if (ok) ratt++;
+    const el = G.kort.querySelector(`[data-lk="${i}"]`);
+    el.classList.remove('vald', 'fylld');
+    el.classList.add(ok ? 'ratt' : 'fel');
+    el.disabled = true;
+    el.innerHTML = ok ? esc(l.svar) : `<s>${esc(valt)}</s>${esc(l.svar)}`;
+    el.setAttribute('aria-label', ok ? `Rätt: ${l.svar}` : `Fel: ${valt}, rätt är ${l.svar}`);
+    // glosor i banan som stod i luckan: motorns viktning och "Ord att öva på"
+    const x = G.ctx.fragor.lista.find(y => karna(y.ord) === karna(l.svar));
+    if (x) {
+      G.ctx.fragor.svara(x, ok);
+      if (!ok) { const m = G.missade.get(x.ord) || { b: x, typer: new Set() }; m.typer.add('lucka'); G.missade.set(x.ord, m); }
+    }
+  });
+  const n = L.luckor.length, andel = ratt / n;
+  const st = G.stat.lucka; st.forsok += n; st.ratt += ratt;
+  const poangFaktor = N.poang, forre = kombo();
+  justera(andel, 1.5);
+  const sek = (performance.now() - L.start) / 1000;
+  const fart = Math.max(0, 1 - sek / (n * 12));
+  let p = Math.round((ratt * (80 + 60 * fart) + (andel === 1 ? 300 : 0)) * forre * poangFaktor);
+  G.poang += p; G.ctx.setPoang(G.poang);
+  if (andel === 1) { G.svit++; G.basta = Math.max(G.basta, G.svit); } else if (andel < 0.5) G.svit = 0;
+  if (kombo() > forre) G.ctx.toast('Kombo ×' + kombo() + '!');
+  const kostarLiv = !!N.liv && (N.strikt ? andel < 1 : andel < 0.5);
+  if (kostarLiv) G.liv--;
+  DLGSpel.ljud(andel === 1 ? 'ratt' : andel >= 0.5 ? 'poang' : 'fel');
+  if (andel < 0.5) { G.kort.classList.remove('in', 'skak'); void G.kort.offsetWidth; G.kort.classList.add('skak'); }
+  uppdateraHud();
+
+  const farg = andel === 1 ? 'gron' : andel >= 0.5 ? 'gul' : 'rod';
+  const rubrik = S.rop[andel === 1 ? 'perfekt' : andel >= 0.75 ? 'ratt' : andel >= 0.5 ? 'nastan' : 'fel'];
+  const sista = G.N.liv && G.liv <= 0;
+  const dock = G.kort.querySelector('.hb-lt-dock');
+  dock.innerHTML = `<div class="hb-fb ${farg}">
+      <div class="rub"><span>${rubrik}</span><small>${p ? '+' + fmt(p) : ''}${kostarLiv ? ' −1 ♥' : ''}</small></div>
+      <p><b>${ratt} av ${n}</b> rätt.${ratt < n ? ' De röda luckorna visar det överstrukna ordet du valde och det rätta ordet.' : ''}</p>
+      <div class="hb-rad">${Tal.finns ? '<button class="hb-knapp" id="hb-lt-lyssna">🔊 Lyssna på texten</button>' : ''}
+        <button class="hb-knapp fylld" id="hb-nasta" style="margin-left:auto">${sista ? 'Se resultat' : 'Nästa'} ▶</button></div></div>`;
+  const las = L.text.lista ? L.luckor.map(l => l.svar).join('. ') : L.text.delar.map(d => d.svar || d.t || '').join('').replace(/[—–]/g, ' ');
+  const lb = dock.querySelector('#hb-lt-lyssna');
+  if (lb) lb.onclick = () => Tal.saga(las, G.N.rate);
+  const nb = dock.querySelector('#hb-nasta');
+  nb.onclick = nasta;
+  nb.focus({ preventScroll: true });
+}
+
 /* ---------- tangentbord ---------- */
 addEventListener('keydown', e => {
   if (!G || G.slut || !DLGSpel.spelar || DLGSpel.pausad) return;
+  // Lucktext: Enter/mellanslag aktiverar knappen i fokus (motorn stoppar annars knapparnas egen Enter),
+  // piltangenterna flyttar mellan orden i banken eller mellan luckorna, Delete tömmer en lucka.
+  if (G.typ === 'lucka' && G.lage === 'fraga') {
+    const el = e.target.closest && e.target.closest('#hb-kort button');
+    if (!el) return;
+    if (e.key === 'Enter' || e.code === 'Space') {
+      e.preventDefault();
+      if (e.repeat) return;
+      if (el.matches('.hb-chip, .hb-lk')) lkTryck(el, true); else el.click();
+    } else if (/^Arrow/.test(e.key) && el.matches('.hb-chip, .hb-lk')) {
+      e.preventDefault();
+      const grupp = [...G.kort.querySelectorAll(el.matches('.hb-chip') ? '.hb-chip:not(.anvand)' : '.hb-lk')];
+      const steg = e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 1;
+      const nasta = grupp[(grupp.indexOf(el) + steg + grupp.length) % grupp.length];
+      nasta && nasta.focus();
+    } else if ((e.key === 'Delete' || e.key === 'Backspace') && el.matches('.hb-lk.fylld')) {
+      e.preventDefault();
+      tomma(+el.dataset.lk); ritaLucka();
+    }
+    return;
+  }
   const iRuta = /INPUT|TEXTAREA|SELECT/.test(e.target.tagName);
   if (iRuta) return; // rutan sköter Enter själv
   if (e.code === 'Space') {

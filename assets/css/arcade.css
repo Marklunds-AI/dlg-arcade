@@ -275,6 +275,7 @@ input.select{padding:0 12px;flex:none;width:100%}
 .mine-info > span{font-size:14px;color:var(--lk-grey-300)}
 .badge{display:inline-block;font-size:12px;font-weight:700;padding:1px 8px;border-radius:999px;background:var(--line-2);color:#fff}
 .badge.pub{background:var(--lk-forest)}
+.badge.ai{background:var(--lk-yellow);color:#242422;vertical-align:middle;margin-left:6px}
 .mine-actions{display:flex;gap:8px;flex-wrap:wrap}
 .btn-sm{height:36px;padding:0 14px;font-size:14px}
 .btn-ghost{background:transparent;border-color:var(--line-2);color:#fff}

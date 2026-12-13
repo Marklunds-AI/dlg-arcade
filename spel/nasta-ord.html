@@ -173,11 +173,8 @@ h1 span{color:var(--yellow)}
           <li><b>Siffror och bokstäver är svåra för AI.</b> Den ser ordbitar, inte enskilda tecken, och räknar inte på riktigt.</li>
         </ul>
         <div id="save-wrap" style="display:flex;flex-direction:column;gap:8px;margin-top:10px">
-          <label for="name" style="font-weight:700">Spara på topplistan</label>
-          <div class="save">
-            <input id="name" maxlength="20" placeholder="Smeknamn (inte ditt riktiga namn)" autocomplete="off">
-            <button class="btn" id="btn-save">Spara</button>
-          </div>
+          <b>Spara på topplistan</b>
+          <div id="konto-ruta"></div>
         </div>
         <div class="msg" id="msg" aria-live="polite"></div>
         <div class="row"><button class="btn ghost" id="btn-again" style="color:var(--black);border-color:var(--black)">Spela igen</button></div>
@@ -190,6 +187,7 @@ h1 span{color:var(--yellow)}
   </section>
 </div>
 
+<script src="../assets/js/konto.js"></script>
 <script>
 /* ===== Supabase (samma projekt som övriga DLG Arcade-spel) ===== */
 const SUPABASE_URL = 'https://yafkxfuveudkccjkkcto.supabase.co';
@@ -337,7 +335,8 @@ function end() {
   $('#end-summary').innerHTML = `Du valde samma ord som AI:n i <b>${topPicks} av ${N}</b> rundor.`;
   $('#save-wrap').hidden = false;
   $('#msg').textContent = ''; $('#msg').className = 'msg';
-  $('#name').value = (() => { try { return localStorage.getItem('dlg_alias') || ''; } catch (e) { return ''; } })();
+  // Inloggning med skolkontot och spara-knapp (assets/js/konto.js). Namnet i topplistan är elevens alias.
+  if (window.DLGKonto) DLGKonto.ruta($('#konto-ruta'), { knapp: 'btn', spara: save });
   loadTop();
 }
 
@@ -361,34 +360,18 @@ async function loadTop() {
 }
 
 async function save() {
-  const name = $('#name').value.trim().replace(/\s+/g, ' ').slice(0, 20);
-  const msg = $('#msg');
-  if (!name) { msg.textContent = 'Skriv ett smeknamn först.'; msg.className = 'msg err'; $('#name').focus(); return; }
-  try { localStorage.setItem('dlg_alias', name); } catch (e) {}
-  $('#btn-save').disabled = true; msg.className = 'msg'; msg.textContent = 'Sparar…';
-  try {
-    const res = await fetch(`${SUPABASE_URL}/rest/v1/${TABLE}`, {
-      method: 'POST', headers: { ...H, Prefer: 'return=representation' },
-      body: JSON.stringify({ name, score })
-    });
-    if (!res.ok) throw new Error(await readErr(res));
-    const [row] = await res.json().catch(() => [{}]);
-    savedId = row && row.id;
-    msg.textContent = 'Sparat! Snyggt jobbat.';
-    $('#save-wrap').hidden = true;
-    try { parent !== window && parent.postMessage({ type: 'dlg-score-saved', game: 'nastaord' }, '*'); } catch (e) {}
-    loadTop();
-  } catch (e) {
-    msg.textContent = 'Kunde inte spara. ' + (e instanceof TypeError ? 'Ingen kontakt med topplistan – försök igen.' : (e.message || '')); msg.className = 'msg err';
-  } finally { $('#btn-save').disabled = false; }
+  const row = await DLGKonto.sparaPoang(TABLE, { score }, { returnera: 'id' });   // fel visas i rutan
+  savedId = row && row.id;
+  $('#msg').textContent = 'Sparat! Snyggt jobbat.';
+  $('#save-wrap').hidden = true;
+  try { parent !== window && parent.postMessage({ type: 'dlg-score-saved', game: 'nastaord' }, '*'); } catch (e) {}
+  loadTop();
 }
 
 $('#btn-start').addEventListener('click', start);
 loadTop();
 $('#btn-again').addEventListener('click', start);
 $('#btn-next').addEventListener('click', next);
-$('#btn-save').addEventListener('click', save);
-$('#name').addEventListener('keydown', e => { if (e.key === 'Enter') save(); });
 $('#opts').addEventListener('click', e => { const b = e.target.closest('.opt'); if (b) pick(b.dataset.w); });
 document.addEventListener('keydown', e => {
   if ($('#scr-round').hidden || e.target.tagName === 'INPUT') return;

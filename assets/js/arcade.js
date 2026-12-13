@@ -108,7 +108,7 @@ const icon = (name, size = 20, color = 'currentColor') =>
 /* ---------- sidhuvud och sidfot ---------- */
 function renderChrome(active) {
   const file = location.pathname.split('/').pop() || 'index.html';
-  const page = file.startsWith('spela') ? 'spela' : file.startsWith('verktyg') ? 'verktyg' : file.startsWith('larare') ? 'larare' : 'start';
+  const page = file.startsWith('spela') ? 'spela' : file.startsWith('verktyg') ? 'verktyg' : file.startsWith('larare') ? 'larare' : file.startsWith('logga-in') ? 'konto' : 'start';
   trackView(page, page === 'spela' ? (new URLSearchParams(location.search).get('spel') || featuredTool().id) : null);
   const header = $('#site-header');
   if (header) header.innerHTML = `
@@ -121,6 +121,7 @@ function renderChrome(active) {
       <nav class="nav" aria-label="Huvudmeny">
         <a href="index.html" ${active === 'start' ? 'aria-current="page"' : ''}>Start</a>
         <a href="verktyg.html" ${active === 'verktyg' ? 'aria-current="page"' : ''}>Alla spel</a>
+        <a href="logga-in.html" ${active === 'konto' ? 'aria-current="page"' : ''}>Mitt konto</a>
         <a class="nav-teacher" href="larare.html" ${active === 'larare' ? 'aria-current="page"' : ''}>${icon('graduation-cap', 18)}För lärare</a>
       </nav>
     </div>`;

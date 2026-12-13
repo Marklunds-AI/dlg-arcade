@@ -97,6 +97,12 @@
               </div>
             </div>
             <div class="preview" id="b-preview" aria-live="polite"></div>
+            <div class="field" id="b-luck-falt" hidden>
+              <span id="b-luck-label">Lucktexter i ¡Habla! (valfritt)</span>
+              <p class="hint-text">Skriv en kort text på språket och sätt <b>[hakparenteser]</b> runt orden som ska bli luckor, t.ex. <b id="b-luck-ex"></b> Eleven drar orden till rätt lucka. Flera texter: skriv <b>---</b> på en egen rad mellan dem. En första rad som börjar med <b>#</b> blir rubrik. Utan egna texter gör spelet luckövningar av glosorna.</p>
+              <textarea class="textarea" id="b-luck" rows="6" aria-labelledby="b-luck-label" spellcheck="false" style="min-height:140px"></textarea>
+              <p class="hint-text" id="b-luck-info" aria-live="polite"></p>
+            </div>
             <fieldset class="field">
               <legend>Vem ska se banan?</legend>
               <label class="radio"><input type="radio" name="b-publik" value="nej" checked> <span><b>Bara de som får länken</b> – banan syns inte i spelens lista.</span></label>
@@ -265,8 +271,9 @@ function renderAllaBanor() {
     ${alla.filter(b => b.kurs === k).map(b => {
       const spel = TOOLS.filter(t => t.banor && banaFits(t, b));
       return `<details class="ban">
-        <summary><b>${esc(b.namn)}</b><span>${b.begrepp.length} begrepp</span></summary>
+        <summary><b>${esc(b.namn)}${b.ai ? ' <span class="badge ai">🤖 AI-genererad</span>' : ''}</b><span>${b.begrepp.length} ${b.sprak ? 'glosor' : 'begrepp'}${b.texter && b.texter.length ? ` · ${b.texter.length} ${b.texter.length === 1 ? 'lucktext' : 'lucktexter'}` : ''}</span></summary>
         ${b.delad && b.skapad_av ? `<p class="ban-by">Uppladdad av ${esc(b.skapad_av)}</p>` : ''}
+        ${b.ai ? `<p class="ban-by">Skapad av AI${b.kalla ? ' utifrån ' + esc(b.kalla) : ''}. Granska innehållet innan du använder banan.</p>` : ''}
         <dl>${b.begrepp.map(c => `<div><dt>${esc(c.ord)}</dt><dd>${esc(c.def)}</dd></div>`).join('')}</dl>
         <div class="ban-play">Spela i: ${spel.map(t => `<a href="${playHref(t, b.id)}">${esc(t.title)}</a>`).join(' · ')}</div>
       </details>`;
@@ -292,6 +299,12 @@ const SPRAKEN = {
   'fr-FR': { namn: 'Franska', flagga: '🇫🇷', ex: ['la pomme', 'äpplet', 'le pain', 'brödet'], artikel: /^(le|la|les|un|une|des)\s|^l['’]/i, tecken: /[éèêàâçîôûùœ]/i },
   'de-DE': { namn: 'Tyska', flagga: '🇩🇪', ex: ['der Apfel', 'äpplet', 'das Brot', 'brödet'], artikel: /^(der|die|das|ein|eine)\s/i, tecken: /[ßü]/i },
   'en-GB': { namn: 'Engelska', flagga: '🇬🇧', ex: ['apple', 'äpple', 'to run', 'att springa'], artikel: /^(the|to)\s/i, tecken: /(?!)/ }
+};
+const LUCK_EX = {
+  'es-ES': 'Me llamo Ana y [vivo] en Madrid. Tengo un [hermano] y una [hermana].',
+  'fr-FR': "Je m'appelle Léa et j'[habite] à Lyon. J'ai un [frère] et une [sœur].",
+  'de-DE': 'Ich heiße Max und ich [wohne] in Berlin. Ich habe einen [Bruder] und eine [Schwester].',
+  'en-GB': 'My name is Sam and I [live] in London. I have a [brother] and a [sister].'
 };
 const sprakAvNamn = namn => Object.keys(SPRAKEN).find(k => SPRAKEN[k].namn.toLowerCase() === String(namn).trim().toLowerCase());
 const HJALP = {
@@ -396,6 +409,28 @@ function ordnaGlosor(rubrik) {
   return delar.join(' ');
 }
 
+/* Lucktexter (bara glosbanor): ord inom [hakparenteser] blir luckor, --- på en egen rad delar texterna.
+   Sparas i kolumnen texter och spelas i ¡Habla! (spel/habla.html, tolkaLucktext). */
+function tolkaLuckor(text) {
+  const delar = String(text || '').replace(/\r/g, '').split(/\n\s*-{3,}\s*(?:\n|$)/).map(t => t.trim()).filter(Boolean);
+  const texter = [], fel = [], antal = [];
+  delar.forEach((t, i) => {
+    const n = (t.match(/\[[^\[\]\n]*\S[^\[\]\n]*\]/g) || []).length;
+    if (n < 2) fel.push(`Text ${i + 1} behöver minst 2 luckor inom [hakparenteser].`);
+    else if (t.length > 2500) fel.push(`Text ${i + 1} är för lång (max 2 500 tecken).`);
+    else { texter.push(t); antal.push(n); }
+  });
+  return { texter: texter.slice(0, 10), antal: antal.slice(0, 10), fel, varning: texter.length > 10 ? 'Högst 10 texter – de första 10 sparas.' : '' };
+}
+function renderLuck() {
+  const info = $('#b-luck-info'), r = tolkaLuckor($('#b-luck').value);
+  info.innerHTML = !$('#b-luck').value.trim() ? ''
+    : (r.texter.length ? `<span class="ok">${r.texter.length} ${r.texter.length === 1 ? 'lucktext' : 'lucktexter'} med ${r.antal.join(', ')} luckor.</span> ` : '')
+      + [...r.fel, r.varning].filter(Boolean).map(f => `<span class="warn">${esc(f)}</span>`).join(' ');
+  return r;
+}
+$('#b-luck').addEventListener('input', renderLuck);
+
 function setTyp(ny, nySprak = sprak) {
   // kursen följer med när man byter språk, om den inte är ändrad till något eget
   const kurs = $('#b-kurs').value.trim();
@@ -404,6 +439,9 @@ function setTyp(ny, nySprak = sprak) {
   $('#b-typ').querySelectorAll('[data-typ]').forEach(b => b.setAttribute('aria-pressed', b.dataset.typ === typ));
   $('#b-sprak').querySelectorAll('[data-sprak]').forEach(b => b.setAttribute('aria-pressed', b.dataset.sprak === sprak));
   $('#b-sprak-falt').hidden = typ !== 'sprak';
+  $('#b-luck-falt').hidden = typ !== 'sprak';
+  $('#b-luck-ex').textContent = LUCK_EX[sprak];
+  $('#b-luck').placeholder = LUCK_EX[sprak];
   $('#b-hjalp').innerHTML = HJALP[typ]();
   $('#b-text').placeholder = EXEMPEL[typ]();
   $('#b-text-label').textContent = typ === 'sprak' ? 'Glosorna' : 'Begreppen';
@@ -449,6 +487,7 @@ function resetForm() {
   $('#b-spara').textContent = 'Spara banan';
   $('#b-avbryt').hidden = true;
   setTyp('begrepp', 'es-ES');
+  renderLuck();
 }
 $('#b-avbryt').addEventListener('click', () => { resetForm(); $('#b-msg').textContent = ''; });
 
@@ -467,6 +506,13 @@ $('#ban-form').addEventListener('submit', async e => {
   if (parsed.begrepp.length < 4) { msg.innerHTML = '<span class="warn">Banan behöver minst 4 begrepp.</span>'; return; }
   const rad = { namn, kurs, sprak: typ === 'sprak' ? sprak : null, begrepp: parsed.begrepp,
     publik: document.querySelector('[name="b-publik"]:checked').value === 'ja' };
+  // lucktexter: skickas bara när det finns några (eller när en ändrad bana hade texter), så att
+  // det går att spara banor även innan kolumnen texter finns i databasen
+  const luck = typ === 'sprak' ? renderLuck() : { texter: [], fel: [] };
+  if (luck.fel.length) { msg.innerHTML = `<span class="warn">${esc(luck.fel[0])}</span>`; return; }
+  const forra = editId ? mine.find(m => m.id === editId) : null;
+  if (luck.texter.length) rad.texter = luck.texter;
+  else if (forra && forra.texter && forra.texter.length) rad.texter = null;
   $('#b-spara').disabled = true; msg.textContent = 'Sparar…';
   const { data, error } = editId
     ? await sb.from('ArcadeBana').update(rad).eq('id', editId).select('id').single()
@@ -487,7 +533,7 @@ async function loadMine() {
   mine = (data || []).map(b => ({ ...b, sprak: b.sprak || undefined }));
   list.innerHTML = mine.length ? mine.map(b => `<div class="mine-row">
       <div class="mine-info"><b>${esc(b.namn)}</b>
-        <span>${esc(b.kurs)} · ${b.begrepp.length} ${b.sprak ? 'glosor' : 'begrepp'} · <span class="badge ${b.publik ? 'pub' : ''}">${b.publik ? 'Alla i spelen' : 'Bara med länk'}</span></span></div>
+        <span>${esc(b.kurs)} · ${b.begrepp.length} ${b.sprak ? 'glosor' : 'begrepp'}${b.texter && b.texter.length ? ` · ${b.texter.length} ${b.texter.length === 1 ? 'lucktext' : 'lucktexter'}` : ''} · <span class="badge ${b.publik ? 'pub' : ''}">${b.publik ? 'Alla i spelen' : 'Bara med länk'}</span></span></div>
       <div class="mine-actions">
         <button class="btn btn-yellow btn-sm" data-dela="${esc(b.id)}">Dela</button>
         <button class="btn btn-secondary btn-sm" data-andra="${esc(b.id)}">Ändra</button>
@@ -516,6 +562,8 @@ $('#mine-list').addEventListener('click', async e => {
     $('#b-namn').value = x.namn; $('#b-kurs').value = x.kurs;
     setTyp(x.sprak ? 'sprak' : 'begrepp', x.sprak || 'es-ES');
     $('#b-text').value = x.begrepp.map(c => c.ord + ' ; ' + c.def).join('\n');
+    $('#b-luck').value = (x.texter || []).join('\n---\n');
+    renderLuck();
     document.querySelector(`[name="b-publik"][value="${x.publik ? 'ja' : 'nej'}"]`).checked = true;
     $('#form-h').textContent = 'Ändra ' + x.namn;
     $('#b-spara').textContent = 'Spara ändringen';

@@ -94,7 +94,7 @@
         </div>
         ${tabell(lista, datum)}
         <div class="rad"><button data-csv>Exportera CSV</button>${datum === idag ? '<button class="fara" data-nollstall>Nollställ dagens lista</button>' : ''}</div>
-        <small>Borttagna namn försvinner bara här i montern. I Supabase tar du bort dem i Table Editor (tabellen ArcadeScore).</small>
+        <small>Borttagna namn försvinner bara här i montern. Monterns resultat skickas inte till sajtens topplista.</small>
       </div>
 
       <div class="sekt"><h2>Bästa någonsin</h2>${tabell(basta, null)}
@@ -107,9 +107,8 @@
         <div class="rad"><label for="bfp-sv">Svårighet</label><input id="bfp-sv" type="range" min="0.8" max="1.2" step="0.05" value="${api.CONFIG.svarighet}"><b data-svv>${api.CONFIG.svarighet.toFixed(2)}</b><small>(påverkar farten, 1,00 = normal)</small></div>
       </div>
 
-      <div class="sekt"><h2>Supabase</h2>
-        <div class="rad"><p>Resultat som väntar på att skickas: <b data-ko>${T.koLangd()}</b></p><button data-skicka>Skicka nu</button></div>
-        <small>Saknas nätet ligger resultaten kvar här och skickas automatiskt när nätet kommer tillbaka.</small>
+      <div class="sekt"><h2>Topplistan på webben</h2>
+        <small>Monterns resultat stannar här i webbläsaren och skickas inte till sajtens topplista. Där kommer bara elever som loggat in med skolkontot.</small>
       </div>
     </div>`;
     const $ = s => rot.querySelector(s);
@@ -131,7 +130,6 @@
     $('[data-musik]').onclick = () => { api.vaxlaMusik(); visaMeny(datum); };
     $('[data-fps]').onclick = () => { api.sattFps(!api.CONFIG.visaFps); visaMeny(datum); };
     $('#bfp-sv').oninput = e => { const v = Number(e.target.value); api.sattSvarighet(v); $('[data-svv]').textContent = v.toFixed(2); };
-    $('[data-skicka]').onclick = async () => { await T.skickaKo(); $('[data-ko]').textContent = T.koLangd(); };
   }
 
   window.BFPersonal = {

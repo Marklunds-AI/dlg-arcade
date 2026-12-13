@@ -37,6 +37,17 @@
   const SUPABASE_URL = 'https://yafkxfuveudkccjkkcto.supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlhZmt4ZnV2ZXVka2NjamtrY3RvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxMjgxNzMsImV4cCI6MjA5MTcwNDE3M30.yR26rgUwAouA9LV6MuXncOTsIiQvrhhe06o4vqK3pA0';
   const SCORE_TABLE = 'ArcadeScore';
+
+  // Elevkontona (konto.js) laddas av motorn, så att spelen inte behöver lägga till något själva.
+  const kontoLaddad = new Promise((ok, nej) => {
+    if (window.DLGKonto) return ok(window.DLGKonto);
+    const src = new URL('konto.js', (document.currentScript && document.currentScript.src) || location.href).href;
+    let s = [...document.scripts].find(x => x.src === src);
+    if (!s) { s = document.createElement('script'); s.src = src; document.head.appendChild(s); }
+    s.addEventListener('load', () => ok(window.DLGKonto));
+    s.addEventListener('error', () => nej(new Error('Inloggningen kunde inte laddas.')));
+  });
+  kontoLaddad.catch(() => {});
   const DB_HEADERS = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, 'Content-Type': 'application/json' };
 
   const NIVAER = {
@@ -71,9 +82,13 @@
   let laddning = null;
   function laddaDelade() {
     if (laddning) return laddning;
-    const fran = b => ({ id: b.id, namn: b.namn, kurs: b.kurs, delad: true, begrepp: b.begrepp, ...(b.sprak ? { sprak: b.sprak } : {}) });
+    const fran = b => ({ id: b.id, namn: b.namn, kurs: b.kurs, delad: true, begrepp: b.begrepp, ...(b.sprak ? { sprak: b.sprak } : {}),
+      ...(Array.isArray(b.texter) && b.texter.length ? { texter: b.texter } : {}) });
     const hamta = async () => {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/ArcadeBana?select=id,namn,kurs,sprak,begrepp&publik=eq.true&order=kurs,namn`, { headers: DB_HEADERS });
+      // texter = lucktexter i ¡Habla!. Finns inte kolumnen än (larar-banor.sql inte körd) hämtas banorna utan dem.
+      const url = kol => `${SUPABASE_URL}/rest/v1/ArcadeBana?select=id,namn,kurs,sprak,begrepp${kol}&publik=eq.true&order=kurs,namn`;
+      let r = await fetch(url(',texter'), { headers: DB_HEADERS });
+      if (r.status === 400) r = await fetch(url(''), { headers: DB_HEADERS });
       const lista = r.ok ? (await r.json()).map(fran) : [];
       const lankad = new URLSearchParams(location.search).get('bana');
       if (lankad && /^l-[0-9a-f]{10}$/.test(lankad) && !lista.some(b => b.id === lankad)) {
@@ -205,6 +220,7 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
 .dlg-box h2{margin:0;font-size:18px;font-weight:800}
 .dlg-box ol{margin:0;padding-left:22px;display:grid;gap:4px}
 .dlg-small{font-size:14px;color:var(--slate)}
+.dlg-ai{margin:8px 0 0;padding:8px 10px;border-radius:8px;background:#F8EAA4;color:#242422;overflow-wrap:anywhere}
 .dlg-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:52px;padding:0 26px;font-size:18px;font-weight:700;border:2px solid var(--t-accent);border-radius:var(--t-radie);background:var(--t-accent);color:var(--t-accent-text);transition:background 120ms var(--ease)}
 .dlg-btn:hover{background:var(--t-accent-ljus);border-color:var(--t-accent-ljus)}
 .dlg-btn.ghost{background:transparent;color:#fff;border-color:#fff}
@@ -419,12 +435,20 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
         </label>
         <label class="dlg-etikett">Bana
           <select class="dlg-select" id="dlg-bana"></select>
-        </label>`;
+        </label>
+        <p class="dlg-small dlg-ai" id="dlg-ai" hidden></p>`;
       const banSel = el.querySelector('#dlg-bana');
       const fyll = kurs => {
-        banSel.innerHTML = (grupper[kurs] || []).map(b => `<option value="${esc(b.id)}"${b.id === this.valdBana ? ' selected' : ''}>${esc(b.namn)} (${b.begrepp.length} begrepp)</option>`).join('');
+        banSel.innerHTML = (grupper[kurs] || []).map(b => `<option value="${esc(b.id)}"${b.id === this.valdBana ? ' selected' : ''}>${b.ai ? '🤖 ' : ''}${esc(b.namn)} (${b.begrepp.length} begrepp)</option>`).join('');
       };
-      const valj = id => { this.valdBana = id; store.set(this.banKey, id); };
+      // AI-genererade banor (ai: true i banor.js) märks med 🤖 och en rad om var innehållet kommer ifrån
+      const aiRad = el.querySelector('#dlg-ai');
+      const valj = id => {
+        this.valdBana = id; store.set(this.banKey, id);
+        const b = alla.find(x => x.id === id);
+        aiRad.hidden = !(b && b.ai);
+        if (b && b.ai) aiRad.innerHTML = `<b>🤖 AI-genererad bana.</b> Glosorna och texterna är skapade av AI${b.kalla ? ' utifrån ' + esc(b.kalla) : ''}. Läraren bör granska innehållet.`;
+      };
       fyll(valtKurs);
       if (banSel.value) valj(banSel.value);
       el.querySelector('#dlg-amne').onchange = e => { fyll(e.target.value); if (banSel.value) valj(banSel.value); };
@@ -530,33 +554,27 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
           : (s.ratt ? `<div class="dlg-box"><h2>Inga missar – snyggt!</h2></div>` : '')}
         <div class="dlg-box">
           <h2>Topplista · ${esc(this.bana.namn)} · ${NIVAER[this.valdNiva].namn}</h2>
-          ${poang > 0 && !utanTopp ? `<div class="dlg-row"><input class="dlg-input" id="dlg-alias" maxlength="20" placeholder="Ditt smeknamn (inte riktiga namnet)" style="flex:1;min-width:160px" value="${esc(store.get('dlg_alias', ''))}"><button class="dlg-btn small" id="dlg-sparapoang">Spara</button></div>` : ''}
+          ${poang > 0 && !utanTopp ? '<div class="dlg-row" id="dlg-konto"></div>' : ''}
           ${this.bana.egen ? '<p class="dlg-small">Egna banor har ingen topplista.</p>' : this.bana.ovning ? '<p class="dlg-small">Övningsrundor har ingen topplista.</p>' : ''}
-          <p class="dlg-small" id="dlg-msg"></p>
           <div class="dlg-top" id="dlg-top"></div>
         </div>
         <div class="dlg-row"><button class="dlg-btn" id="dlg-igen">Spela igen ▶</button><button class="dlg-btn ghost" id="dlg-byt">Byt bana eller nivå</button></div>`);
       const forra = this.bana;
       o.querySelector('#dlg-igen').onclick = () => this.spela(forra.ovning ? forra : null);
       o.querySelector('#dlg-byt').onclick = () => this.visaStart();
-      const spara = o.querySelector('#dlg-sparapoang');
-      if (spara) spara.onclick = async () => {
-        const namn = o.querySelector('#dlg-alias').value.trim();
-        const msg = o.querySelector('#dlg-msg');
-        if (!namn) { msg.textContent = 'Skriv ett smeknamn först.'; return; }
-        store.set('dlg_alias', namn);
-        spara.disabled = true; msg.textContent = 'Sparar…';
-        try {
-          await this.sparaPoang(namn, poang);
-          msg.textContent = 'Sparat!';
-          o.querySelector('#dlg-alias').parentElement.remove();
+      // Inloggning, alias och spara-knapp (assets/js/konto.js). Namnet i topplistan är elevens alias.
+      const kontoEl = o.querySelector('#dlg-konto');
+      if (kontoEl) kontoLaddad.then(K => K.ruta(kontoEl, {
+        knapp: 'dlg-btn small',
+        spara: async () => {
+          await this.sparaPoang(poang);
           try { parent !== window && parent.postMessage({ type: 'dlg-score-saved', game: this.cfg.id }, '*'); } catch (e) {}
-          this.visaTopp({ namn, poang });
-        } catch (e) { msg.textContent = 'Kunde inte spara just nu. ' + e.message; spara.disabled = false; }
-      };
+          this.visaTopp({ namn: K.lage().alias, poang });
+        }
+      }));
       if (!utanTopp) this.visaTopp();
       extra.efter && extra.efter(o);
-      (o.querySelector('#dlg-alias') || o.querySelector('#dlg-igen')).focus({ preventScroll: true });
+      o.querySelector('#dlg-igen').focus({ preventScroll: true });
     },
 
     async hamtaTopp(limit = 10) {
@@ -565,12 +583,9 @@ button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-vis
       if (!r.ok) throw new Error('HTTP ' + r.status);
       return r.json();
     },
-    async sparaPoang(name, score) {
-      const r = await fetch(`${SUPABASE_URL}/rest/v1/${SCORE_TABLE}`, {
-        method: 'POST', headers: { ...DB_HEADERS, Prefer: 'return=minimal' },
-        body: JSON.stringify({ game: this.cfg.id, name, score, list: this.bana.id, difficulty: this.valdNiva })
-      });
-      if (!r.ok) throw new Error('(HTTP ' + r.status + ')');
+    async sparaPoang(score) {
+      const K = await kontoLaddad;
+      await K.sparaPoang(SCORE_TABLE, { game: this.cfg.id, score, list: this.bana.id, difficulty: this.valdNiva });
     },
     async visaTopp(jag) {
       const el = this.ov && this.ov.querySelector('#dlg-top'); if (!el) return;

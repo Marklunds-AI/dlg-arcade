@@ -289,10 +289,7 @@
 
             <div id="submitSection" class="box gul">
                 <h2>Spara på topplistan</h2>
-                <div class="row" style="flex-wrap:nowrap">
-                    <input id="playerName" class="falt" type="text" maxlength="20" placeholder="Ditt namn" aria-label="Ditt namn">
-                    <button id="saveScoreBtn" class="btn gul small">Spara</button>
-                </div>
+                <div id="kontoRuta"></div>
             </div>
             <p id="saveMsg" class="msg"></p>
 
@@ -346,6 +343,7 @@
     </div>
 
     <script src="../assets/js/banor.js"></script>
+    <script src="../assets/js/konto.js"></script>
     <script src="../assets/js/dlg-spel.js"></script>
     <script>
         // =========================================================
@@ -378,9 +376,9 @@
             return res.json();
         }
 
-        async function postScore(name, score, list, difficulty) {
-            const res = await fetch(dbUrl, { method: 'POST', headers: dbHeaders, body: JSON.stringify({ name, score, list, difficulty }) });
-            if (!res.ok) throw new Error(await readError(res));
+        // Sparar med elevens inloggning (assets/js/konto.js) – namnet blir elevens alias.
+        async function postScore(score, list, difficulty) {
+            await DLGKonto.sparaPoang(SCORE_TABLE, { score, list, difficulty });
         }
 
         // =========================================================
@@ -616,25 +614,14 @@
         }
 
         async function saveScore() {
-            const name = $('playerName').value.trim().slice(0, 20);
-            if (!name) { $('saveMsg').textContent = 'Skriv ditt namn för att spara.'; $('playerName').focus(); return; }
             if (state.scoreSaved) return;
-            $('saveScoreBtn').disabled = true;
-            $('saveMsg').className = 'msg';
-            $('saveMsg').textContent = 'Sparar…';
-            try {
-                await postScore(name, state.score, state.listName, difficulty);
-                state.scoreSaved = true;
-                STORAGE.set('begreppssnake_name', name);
-                $('submitSection').classList.add('hidden');
-                $('saveMsg').className = 'msg bra';
-                $('saveMsg').textContent = `Sparat! ${state.score} poäng för ${name}.`;
-                refreshBoard('endBoardBody', 'endBoardCaption', { name, score: state.score });
-            } catch (err) {
-                $('saveMsg').className = 'msg daligt';
-                $('saveMsg').textContent = 'Kunde inte spara: ' + (err.message || err);
-            }
-            $('saveScoreBtn').disabled = false;
+            await postScore(state.score, state.listName, difficulty);   // fel visas i rutan
+            state.scoreSaved = true;
+            const name = DLGKonto.lage().alias;
+            $('submitSection').classList.add('hidden');
+            $('saveMsg').className = 'msg bra';
+            $('saveMsg').textContent = `Sparat! ${state.score} poäng för ${name}.`;
+            refreshBoard('endBoardBody', 'endBoardCaption', { name, score: state.score });
         }
 
         // =========================================================
@@ -1175,7 +1162,7 @@
             $('submitSection').classList.toggle('hidden', !canSave);
             $('saveMsg').className = 'msg';
             $('saveMsg').textContent = won ? (state.score > 0 ? '' : 'Inga poäng att spara den här gången.') : 'Klara hela listan för att kunna spara på topplistan.';
-            $('playerName').value = STORAGE.get('begreppssnake_name', '');
+            if (canSave && window.DLGKonto) DLGKonto.ruta($('kontoRuta'), { knapp: 'btn gul small', spara: saveScore });
 
             const practice = Object.keys(state.mistakeTerms);
             $('practiceList').innerHTML = practice.map(termName => {
@@ -1186,7 +1173,6 @@
 
             $('endOverlay').classList.remove('hidden');
             refreshBoard('endBoardBody', 'endBoardCaption');
-            if (canSave) setTimeout(() => $('playerName').focus(), 50);
         }
 
         function quitToMenu() {
@@ -1416,7 +1402,6 @@
             if (isOpen('customOverlay')) { if (e.key === 'Escape') closeCustom(); return; }
             if (isOpen('allScoresOverlay')) { if (e.key === 'Escape') $('allScoresOverlay').classList.add('hidden'); return; }
             if (document.activeElement && document.activeElement.tagName === 'INPUT') {
-                if (e.key === 'Enter' && document.activeElement.id === 'playerName') saveScore();
                 return;
             }
             if (['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight', ' '].includes(e.key)) e.preventDefault();
@@ -1462,7 +1447,6 @@
         $('cancelCustomBtn').addEventListener('click', closeCustom);
         $('saveCustomBtn').addEventListener('click', saveCustom);
         $('deleteCustomBtn').addEventListener('click', deleteCustom);
-        $('saveScoreBtn').addEventListener('click', saveScore);
         $('closeAllBtn').addEventListener('click', () => $('allScoresOverlay').classList.add('hidden'));
         document.querySelectorAll('.showAllBtn').forEach(b => b.addEventListener('click', openAllScores));
         $('pauseBtn').addEventListener('click', () => { audio.init(); togglePause(); });
