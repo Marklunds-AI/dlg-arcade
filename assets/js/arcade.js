@@ -121,6 +121,7 @@ function renderChrome(active) {
       <nav class="nav" aria-label="Huvudmeny">
         <a href="index.html" ${active === 'start' ? 'aria-current="page"' : ''}>Start</a>
         <a href="verktyg.html" ${active === 'verktyg' ? 'aria-current="page"' : ''}>Alla spel</a>
+        <a href="plugga.html" ${active === 'plugga' ? 'aria-current="page"' : ''}>Plugga</a>
         <a href="logga-in.html" ${active === 'konto' ? 'aria-current="page"' : ''}>Mitt konto</a>
         <a class="nav-teacher" href="larare.html" ${active === 'larare' ? 'aria-current="page"' : ''}>${icon('graduation-cap', 18)}För lärare</a>
       </nav>
