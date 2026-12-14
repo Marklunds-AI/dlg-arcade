@@ -7,19 +7,21 @@
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="assets/css/arcade.css">
 <style>
-  .plugga{max-width:760px;margin:0 auto;padding:24px var(--gutter) 56px;width:100%}
+  .plugga{max-width:820px;margin:0 auto;padding:24px var(--gutter) 56px;width:100%}
   .plugga h1{font-family:var(--font-serif);font-size:clamp(28px,4vw,40px);line-height:1.15;margin:4px 0 8px}
   .plugga .ingress{color:#C8CACD;margin-bottom:20px}
   .panel{background:var(--panel);border:1px solid var(--line);padding:20px;margin-bottom:16px}
   .k{font-size:12px;font-weight:700;text-transform:uppercase;letter-spacing:.06em;color:#9fa3ab;margin-bottom:8px}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .plugga select{font:inherit;background:var(--lk-black);color:#fff;border:1px solid var(--line-2);padding:10px 12px;min-width:min(100%,360px)}
+  .in{font:inherit;width:100%;background:var(--lk-black);color:#fff;border:1px solid var(--line-2);padding:12px 14px}
   .btn-p{font:inherit;font-weight:700;background:var(--lk-yellow);color:var(--lk-black);border:0;padding:12px 18px;cursor:pointer}
   .btn-s{font:inherit;background:transparent;color:#fff;border:1px solid var(--line-2);padding:10px 16px;cursor:pointer}
   .btn-p:disabled,.btn-s:disabled{opacity:.5;cursor:default}
-  .plugga button:focus-visible,.plugga select:focus-visible{outline:3px solid var(--lk-yellow);outline-offset:2px}
+  .plugga button:focus-visible,.plugga select:focus-visible,.plugga input:focus-visible{outline:3px solid var(--lk-yellow);outline-offset:2px}
   .stat{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:15px;color:#C8CACD}
   .fraga{font-family:var(--font-serif);font-size:clamp(21px,3vw,28px);line-height:1.3;margin:4px 0 6px}
+  .big{font-family:var(--font-serif);font-size:clamp(26px,4vw,34px);margin-bottom:8px}
   .opt{display:block;width:100%;font:inherit;text-align:left;background:var(--lk-black);color:#fff;border:1px solid var(--line-2);padding:12px 14px;margin-top:8px;cursor:pointer}
   .opt:hover:not(:disabled){border-color:var(--lk-yellow)}
   .opt:disabled{cursor:default}
@@ -32,7 +34,30 @@
   .lista b{display:inline-block;min-width:170px}
   .lista small{color:#9fa3ab}
   .liten{font-size:14px;color:#9fa3ab}
-  .liten button{font:inherit;background:none;border:0;color:var(--lk-yellow);text-decoration:underline;cursor:pointer;padding:0}
+  .liten button,.liten-knapp{font:inherit;background:none;border:0;color:var(--lk-yellow);text-decoration:underline;cursor:pointer;padding:0}
+  .moder{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
+  .mod{font:inherit;text-align:left;background:var(--lk-black);color:#fff;border:1px solid var(--line-2);padding:14px;cursor:pointer;display:flex;flex-direction:column;gap:6px}
+  .mod:hover{border-color:var(--lk-yellow)}
+  .mod b{font-size:17px}
+  .mod span{font-size:14px;color:#9fa3ab}
+  .kort-rutnat{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px;margin-top:12px}
+  .kort{font:inherit;min-height:120px;text-align:left;background:var(--lk-black);color:#fff;border:1px solid var(--line-2);padding:12px;cursor:pointer}
+  .kort:hover{border-color:var(--lk-yellow)}
+  .kort .kb{display:none;font-size:15px;color:#dfe6e2}
+  .kort.vand .kb{display:block}
+  .kort.vand .kf{display:none}
+  .kort .kf{font-family:var(--font-serif);font-size:19px}
+  .mem{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:12px}
+  .tile{font:inherit;min-height:84px;background:var(--lk-black);color:#fff;border:1px solid var(--line-2);padding:6px;cursor:pointer;font-size:15px}
+  .tile.up{background:var(--surf,#1f1f1c);color:#fff}
+  .tile.done{border-color:#3fa66b;background:#16382b}
+  .tile span{display:block}
+  .tile .tdef{font-size:12px;color:#c9d4cf}
+  .two{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .two label{display:block;font-size:14px;color:#C8CACD}
+  .qh{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:#C8CACD;margin-bottom:8px}
+  .timer{font-variant-numeric:tabular-nums;color:var(--lk-yellow);font-weight:700}
+  @media (max-width:560px){.mem{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
@@ -43,7 +68,7 @@
     <div class="plugga">
       <div class="k">Plugga</div>
       <h1>Plugga begrepp</h1>
-      <p class="ingress">Välj en bana och öva på begreppen. Du får fyra alternativ åt gången. Det du missar sparas här i webbläsaren, så att du kan repetera det senare.</p>
+      <p class="ingress">Välj en bana och en övning. Det du missar sparas i webbläsaren, så att du kan repetera det senare.</p>
       <div id="app"></div>
     </div>
   </main>
@@ -56,195 +81,433 @@
 <script src="assets/js/arcade.js"></script>
 <script>
 (function () {
+'use strict';
 renderChrome('plugga');
 
-/* Pluggläget: övar begrepp från banbanken (och lärarnas delade banor) utan topplista.
+/* Pluggläget: övningar på begreppsbanorna (utan bilder). Lägena är anpassade från Artkännedom:
+   Flerval, Artkort, Skriv begreppet, Memory, Provläge och Beskriv och gissa.
    Missade begrepp sparas i localStorage under KEY. Ett rätt svar tar bort ett fel tills begreppet är klart. */
 const KEY = 'dlg_plugga_missade';   // { "banId|ord": { ord, def, banId, banNamn, fel } }
-const RUNDA = 10;                   // frågor per omgång
+const RUNDA = 10;                   // frågor per omgång i Flerval och Skriv
+
 const app = document.getElementById('app');
-let S = null;                       // aktuell omgång
+let BANA = null;                    // vald bana: { id, namn, begrepp: [{ ord, def, banId, banNamn }] }
+let R = null;                       // aktuell övning
+let lage = 'def';                   // Flerval: 'def' = välj begrepp, 'ord' = välj förklaring
+let BGN = ['Spelare 1', 'Spelare 2'];
 
 const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const shuf = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+/* ---------- jämförelse av svar ---------- */
+const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/\s+/g, ' ').trim().replace(/^(to|att) /, '');
+function lev(a, b) { const m = [...Array(b.length + 1).keys()]; for (let i = 1; i <= a.length; i++) { let p = m[0]; m[0] = i; for (let j = 1; j <= b.length; j++) { const t = m[j]; m[j] = Math.min(m[j] + 1, m[j - 1] + 1, p + (a[i - 1] === b[j - 1] ? 0 : 1)); p = t; } } return m[b.length]; }
+// 'ok' = rätt, 'mid' = nästan rätt (en eller två bokstäver fel), 'no' = fel
+function bedom(facit, svar) { const a = norm(svar), f = norm(facit); if (!a) return 'no'; if (a === f) return 'ok'; if (lev(a, f) <= (f.length >= 7 ? 2 : 1)) return 'mid'; return 'no'; }
+
+/* ---------- lagring av missade begrepp ---------- */
 const laddaMissade = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
 const sparaMissade = m => { try { localStorage.setItem(KEY, JSON.stringify(m)); } catch (e) {} };
-const missadeLista = () => Object.entries(laddaMissade()).map(([key, v]) => ({ key, ...v })).sort((a, b) => b.fel - a.fel);
-
-/* ---------- startskärm ---------- */
-function visaStart(meddelande = '') {
-  S = null;
-  const banor = DLGSpel.allaBanor().filter(b => Array.isArray(b.begrepp) && b.begrepp.length >= 4);
-  const grupper = {};
-  banor.forEach(b => { (grupper[b.kurs || 'Övrigt'] ||= []).push(b); });
-  const antalMissade = missadeLista().length;
-
-  app.innerHTML = `
-    <div class="panel">
-      <div class="k">1. Välj bana</div>
-      <div class="row">
-        <select id="bana" aria-label="Bana">
-          ${Object.entries(grupper).map(([kurs, lista]) => `<optgroup label="${esc(kurs)}">${lista.map(b => `<option value="${esc(b.id)}">${esc(b.namn)} (${b.begrepp.length})</option>`).join('')}</optgroup>`).join('')}
-        </select>
-      </div>
-      <div class="k" style="margin-top:18px">2. Så här övar du</div>
-      <div class="row">
-        <select id="lage" aria-label="Övningsläge">
-          <option value="def">Se förklaringen, välj begreppet</option>
-          <option value="ord">Se begreppet, välj förklaringen</option>
-        </select>
-      </div>
-      <div class="row" style="margin-top:20px">
-        <button class="btn-p" id="starta">Börja övningen</button>
-      </div>
-    </div>
-
-    <div class="panel">
-      <div class="k">Repetera</div>
-      ${antalMissade
-        ? `<p>Du har ${antalMissade} begrepp du missat. Det går att öva på dem alla samlat.</p>
-           <div class="row" style="margin-top:12px"><button class="btn-s" id="repetera">Repetera missade begrepp</button></div>`
-        : `<p class="liten">Inga missade begrepp sparade än. Begrepp du svarar fel på dyker upp här.</p>`}
-      ${meddelande ? `<p class="feedback fel">${esc(meddelande)}</p>` : ''}
-      ${antalMissade ? `<p class="liten" style="margin-top:14px"><button id="rensa">Rensa sparade missade begrepp</button></p>` : ''}
-    </div>`;
-
-  document.getElementById('starta').onclick = () => {
-    const id = document.getElementById('bana').value;
-    const bana = DLGSpel.banaById(id);
-    starta(bana, document.getElementById('lage').value, false);
-  };
-  const rep = document.getElementById('repetera');
-  if (rep) rep.onclick = () => repetera();
-  const rensa = document.getElementById('rensa');
-  if (rensa) rensa.onclick = () => {
-    if (confirm('Rensa alla sparade missade begrepp i den här webbläsaren?')) { sparaMissade({}); visaStart(); }
-  };
+const missadeLista = () => Object.values(laddaMissade()).sort((a, b) => b.fel - a.fel);
+function rec(b, ok) {
+  const m = laddaMissade(), key = b.banId + '|' + b.ord;
+  if (ok) { if (m[key]) { m[key].fel -= 1; if (m[key].fel <= 0) delete m[key]; } }
+  else m[key] = { ord: b.ord, def: b.def, banId: b.banId, banNamn: b.banNamn, fel: (m[key]?.fel || 0) + 1 };
+  sparaMissade(m);
 }
 
-/* ---------- övning ---------- */
-function starta(bana, lage, repetition) {
-  if (!bana) return visaStart('Banan kunde inte hittas. Välj en annan.');
-  const begrepp = bana.begrepp.map(b => ({ ...b, banId: bana.id, banNamn: bana.namn }));
-  S = {
-    bana, lage, repetition,
-    fragor: DLGSpel.skapaFragor({ ...bana, begrepp }),
-    nr: 0, ratt: 0, fel: 0, svarat: false, valt: -1, q: null, miss: []
-  };
-  nastaFraga();
-}
-
-function repetera() {
-  const missade = missadeLista();
-  // Behöver minst fyra begrepp för fyra svarsalternativ. Fyller på med närliggande begrepp från samma banor.
-  const begrepp = missade.map(m => ({ ord: m.ord, def: m.def, banId: m.banId, banNamn: m.banNamn }));
-  const kanda = new Set(begrepp.map(b => b.banId + '|' + b.ord));
+/* ---------- banor ---------- */
+const banor = () => DLGSpel.allaBanor().filter(b => Array.isArray(b.begrepp) && b.begrepp.length >= 2);
+const forBana = b => ({ id: b.id, namn: b.namn, begrepp: b.begrepp.map(x => ({ ord: x.ord, def: x.def, banId: x.banId ?? b.id, banNamn: x.banNamn ?? b.namn })) });
+function repBana() {
+  const miss = missadeLista();
+  if (!miss.length) return null;
+  const begrepp = miss.map(m => ({ ord: m.ord, def: m.def, banId: m.banId, banNamn: m.banNamn }));
+  // Behöver fler begrepp för fyra svarsalternativ: fyller på med närliggande begrepp från samma banor.
   if (begrepp.length < 4) {
-    const banIds = [...new Set(begrepp.map(b => b.banId))];
-    const fyllning = DLGSpel.allaBanor()
-      .filter(b => banIds.includes(b.id) && Array.isArray(b.begrepp))
+    const kanda = new Set(begrepp.map(b => b.banId + '|' + b.ord));
+    const ids = [...new Set(begrepp.map(b => b.banId))];
+    const fyllning = banor().filter(b => ids.includes(b.id))
       .flatMap(b => b.begrepp.map(x => ({ ord: x.ord, def: x.def, banId: b.id, banNamn: b.namn })))
       .filter(x => !kanda.has(x.banId + '|' + x.ord));
     begrepp.push(...fyllning.slice(0, 4 - begrepp.length));
   }
-  if (begrepp.length < 4) return visaStart('Det finns för få begrepp att öva på ännu.');
-  starta({ id: 'repetition', namn: 'Repetera missade begrepp', begrepp }, 'def', true);
+  return { id: 'repetition', namn: 'Repetera missade begrepp', begrepp };
 }
 
-function nastaFraga() {
-  S.nr++;
-  S.q = S.fragor.nasta(4, S.lage);
-  S.svarat = false;
-  S.valt = -1;
-  visaFraga();
-}
+/* ---------- övningar ---------- */
+const MODER = [
+  { id: 'flerval', namn: 'Flerval', text: 'Välj rätt begrepp bland fyra', min: 4 },
+  { id: 'kort', namn: 'Artkort', text: 'Vänd kortet och se förklaringen', min: 1 },
+  { id: 'skriv', namn: 'Skriv begreppet', text: 'Se förklaringen och skriv begreppet', min: 1 },
+  { id: 'memory', namn: 'Memory', text: 'Hitta par av begrepp och förklaring', min: 2 },
+  { id: 'prov', namn: 'Provläge', text: 'Skriv begreppen utan svarshjälp, resultat i slutet', min: 1 },
+  { id: 'beskriv', namn: 'Beskriv och gissa', text: 'Två och två: beskriv begreppet utan att säga det', min: 2 }
+];
 
-function visaFraga() {
-  const q = S.q;
-  const rubrik = S.lage === 'def' ? 'Vilket begrepp betyder…' : 'Vad betyder…';
-  const rubrikBana = S.repetition ? 'Repetera missade begrepp' : esc(S.bana.namn);
-  const feedback = !S.svarat ? '' : (S.valt >= 0 && q.alternativ[S.valt].ratt)
-    ? `<p class="feedback ratt">Rätt!</p>`
-    : `<p class="feedback fel">Rätt svar: <b>${esc(q.svar)}</b></p>`;
+function stoppa() { if (R && R.iv) clearInterval(R.iv); R = null; }
+
+/* Startskärmen */
+function hem(varning = '') {
+  stoppa();
+  const lista = banor(), grupper = {};
+  lista.forEach(b => { (grupper[b.kurs || 'Övrigt'] ||= []).push(b); });
+  const miss = missadeLista(), antal = miss.length;
   app.innerHTML = `
     <div class="panel">
-      <div class="stat">
-        <span>${rubrikBana}</span>
-        <span>Fråga ${S.nr} av ${RUNDA}</span>
-        <span>Rätt ${S.ratt}</span>
-        <span>Fel ${S.fel}</span>
-      </div>
-      <div class="k" style="margin-top:16px">${rubrik}</div>
-      <div class="fraga">${esc(q.fraga)}</div>
-      <div id="alt">
-        ${q.alternativ.map((a, i) => {
-          const klass = !S.svarat ? '' : a.ratt ? 'ratt' : i === S.valt ? 'fel' : '';
-          return `<button class="opt ${klass}" data-i="${i}" ${S.svarat ? 'disabled' : ''}>${esc(a.text)}</button>`;
-        }).join('')}
-      </div>
-      ${feedback}
-      ${S.svarat ? `<div class="row" style="margin-top:18px"><button class="btn-p" id="nasta">${S.nr >= RUNDA ? 'Visa resultat' : 'Nästa'}</button></div>` : ''}
+      <div class="k">1. Välj bana</div>
+      <select id="bana" aria-label="Bana">
+        ${antal ? `<option value="__rep">Repetera missade begrepp (${antal})</option>` : ''}
+        ${Object.entries(grupper).map(([kurs, l]) => `<optgroup label="${esc(kurs)}">${l.map(b => `<option value="${esc(b.id)}" ${BANA && BANA.id === b.id ? 'selected' : ''}>${esc(b.namn)} (${b.begrepp.length})</option>`).join('')}</optgroup>`).join('')}
+      </select>
     </div>
-    <p class="liten"><button id="avbryt">Avbryt och gå tillbaka</button></p>`;
-
-  document.querySelectorAll('#alt .opt').forEach(b => b.onclick = () => svara(Number(b.dataset.i)));
-  const nasta = document.getElementById('nasta');
-  if (nasta) nasta.onclick = () => (S.nr >= RUNDA ? visaSlut() : nastaFraga());
-  document.getElementById('avbryt').onclick = () => visaStart();
-}
-
-function svara(i) {
-  if (!S || S.svarat) return;
-  const q = S.q, alt = q.alternativ[i], b = q.begrepp;
-  S.svarat = true;
-  S.valt = i;
-  S.fragor.svara(b, alt.ratt);
-
-  const m = laddaMissade();
-  const key = b.banId + '|' + b.ord;
-  if (alt.ratt) {
-    S.ratt++;
-    if (m[key]) { m[key].fel -= 1; if (m[key].fel <= 0) delete m[key]; }
-  } else {
-    S.fel++;
-    m[key] = { ord: b.ord, def: b.def, banId: b.banId, banNamn: b.banNamn, fel: (m[key]?.fel || 0) + 1 };
-    S.miss.push({ ord: b.ord, def: b.def, banNamn: b.banNamn });
-  }
-  sparaMissade(m);
-  visaFraga();
-}
-
-function visaSlut() {
-  const unika = [...new Map(S.miss.map(x => [x.ord + '|' + x.banNamn, x])).values()];
-  const kvar = missadeLista().length;
-  app.innerHTML = `
     <div class="panel">
-      <div class="k">Omgången är klar</div>
-      <div class="fraga">${S.ratt} av ${RUNDA} rätt</div>
-      ${unika.length ? `<div class="k" style="margin-top:16px">Att öva mer på</div>
-        <div class="lista">${unika.map(x => `<div><b>${esc(x.ord)}</b><small>${esc(x.def)}</small></div>`).join('')}</div>`
-        : `<p class="feedback ratt">Inga fel den här omgången.</p>`}
-      <div class="row" style="margin-top:22px">
-        <button class="btn-p" id="igen">Öva igen</button>
-        ${kvar ? `<button class="btn-s" id="rep">Repetera missade (${kvar})</button>` : ''}
-        <button class="btn-s" id="byt">Välj bana</button>
-      </div>
-    </div>`;
-  const forra = S;
-  document.getElementById('igen').onclick = () => starta(forra.bana, forra.lage, forra.repetition);
-  const rep = document.getElementById('rep');
-  if (rep) rep.onclick = () => repetera();
-  document.getElementById('byt').onclick = () => visaStart();
+      <div class="k">2. Välj övning</div>
+      <div class="moder">${MODER.map(m => `<button class="mod" data-m="${m.id}"><b>${m.namn}</b><span>${m.text}</span></button>`).join('')}</div>
+      <div class="row" style="margin-top:14px"><label class="liten">Flerval visar:&nbsp;<select id="lage" aria-label="Flervalets riktning">
+        <option value="def" ${lage === 'def' ? 'selected' : ''}>förklaringen, välj begreppet</option>
+        <option value="ord" ${lage === 'ord' ? 'selected' : ''}>begreppet, välj förklaringen</option>
+      </select></label></div>
+    </div>
+    ${antal ? `<div class="panel"><div class="k">Repetera</div><p>Du har ${antal} begrepp du missat. Välj "Repetera missade begrepp" i listan ovan.</p>
+      <p class="liten" style="margin-top:12px"><button id="rensa">Rensa sparade missade begrepp</button></p></div>` : ''}
+    ${varning ? `<p class="feedback fel">${esc(varning)}</p>` : ''}`;
+
+  app.querySelectorAll('.mod').forEach(b => b.onclick = () => startMod(b.dataset.m));
+  const rensa = document.getElementById('rensa');
+  if (rensa) rensa.onclick = () => { if (confirm('Rensa alla sparade missade begrepp i den här webbläsaren?')) { sparaMissade({}); hem(); } };
 }
 
-/* Tangenterna 1–4 väljer svar, Enter går vidare */
+function valdBana() {
+  const v = document.getElementById('bana').value;
+  const b = v === '__rep' ? repBana() : DLGSpel.banaById(v);
+  return b ? forBana(b) : null;
+}
+
+function startMod(id) {
+  const m = MODER.find(x => x.id === id);
+  lage = document.getElementById('lage').value;
+  const bana = valdBana();
+  if (!bana) return hem('Banan kunde inte hittas. Välj en annan.');
+  BANA = bana;
+  if (bana.begrepp.length < m.min) return hem(`Den här banan har för få begrepp för ${m.namn.toLowerCase()}. Välj en annan bana eller övning.`);
+  ({ flerval: startFlerval, kort: startKort, skriv: startSkriv, memory: startMemory, prov: visaProvStart, beskriv: startBeskriv })[id]();
+}
+
+/* Skal: rubrik med banans namn, innehåll och avbryt-länk */
+function skal(inner) {
+  app.innerHTML = `<div class="panel"><div class="k">${esc(BANA.namn)}</div>${inner}</div>
+    <p class="liten"><button id="avbryt">Avbryt och gå tillbaka</button></p>`;
+  document.getElementById('avbryt').onclick = () => hem();
+}
+
+/* Slutskärm som används av flera övningar */
+function slutSkarm(rubrik, resultat, miss, omstart) {
+  const unika = [...new Map(miss.map(b => [b.ord + '|' + b.banNamn, b])).values()];
+  const kvar = missadeLista().length;
+  app.innerHTML = `<div class="panel">
+    <div class="k">${esc(rubrik)}</div>
+    <div class="fraga">${resultat}</div>
+    ${unika.length ? `<div class="k" style="margin-top:16px">Att öva mer på</div>
+      <div class="lista">${unika.map(x => `<div><b>${esc(x.ord)}</b><small>${esc(x.def)}</small></div>`).join('')}</div>`
+      : `<p class="feedback ratt">Inga fel den här gången.</p>`}
+    <div class="row" style="margin-top:22px">
+      <button class="btn-p" id="igen">Öva igen</button>
+      ${kvar ? `<button class="btn-s" id="rep">Repetera missade (${kvar})</button>` : ''}
+      <button class="btn-s" id="byt">Till startsidan</button>
+    </div></div>`;
+  document.getElementById('igen').onclick = omstart;
+  const rep = document.getElementById('rep');
+  if (rep) rep.onclick = () => { hem(); document.getElementById('bana').value = '__rep'; };
+  document.getElementById('byt').onclick = () => hem();
+}
+
+/* ---------- Flerval ---------- */
+function startFlerval() {
+  R = { mode: 'flerval', fr: DLGSpel.skapaFragor(BANA), nr: 0, ratt: 0, fel: 0, miss: [], valt: -1 };
+  nastaFlerval();
+}
+function nastaFlerval() { R.nr++; R.q = R.fr.nasta(4, lage); R.valt = -1; visaFlerval(); }
+function visaFlerval() {
+  const q = R.q, svarat = R.valt >= 0;
+  const fb = !svarat ? '' : q.alternativ[R.valt].ratt
+    ? '<p class="feedback ratt">Rätt!</p>'
+    : `<p class="feedback fel">Rätt svar: <b>${esc(q.svar)}</b></p>`;
+  skal(`
+    <div class="stat"><span>Fråga ${R.nr} av ${RUNDA}</span><span>Rätt ${R.ratt}</span><span>Fel ${R.fel}</span></div>
+    <div class="k" style="margin-top:16px">${lage === 'def' ? 'Vilket begrepp betyder…' : 'Vad betyder…'}</div>
+    <div class="fraga">${esc(q.fraga)}</div>
+    ${q.alternativ.map((a, i) => {
+      const k = !svarat ? '' : a.ratt ? 'ratt' : i === R.valt ? 'fel' : '';
+      return `<button class="opt ${k}" data-i="${i}" ${svarat ? 'disabled' : ''}>${esc(a.text)}</button>`;
+    }).join('')}
+    ${fb}
+    ${svarat ? `<div class="row" style="margin-top:18px"><button class="btn-p" id="nasta">${R.nr >= RUNDA ? 'Visa resultat' : 'Nästa'}</button></div>` : ''}`);
+  app.querySelectorAll('.opt').forEach(b => b.onclick = () => svaraFlerval(+b.dataset.i));
+  const n = document.getElementById('nasta');
+  if (n) n.onclick = () => (R.nr >= RUNDA ? slutFlerval() : nastaFlerval());
+}
+function svaraFlerval(i) {
+  if (!R || R.valt >= 0) return;
+  const q = R.q, alt = q.alternativ[i];
+  R.valt = i;
+  R.fr.svara(q.begrepp, alt.ratt);
+  rec(q.begrepp, alt.ratt);
+  if (alt.ratt) R.ratt++; else { R.fel++; R.miss.push(q.begrepp); }
+  visaFlerval();
+}
+function slutFlerval() {
+  const r = R; stoppa();
+  slutSkarm('Omgången är klar', `${r.ratt} av ${r.nr} rätt`, r.miss, startFlerval);
+}
+
+/* ---------- Artkort ---------- */
+function startKort() { R = { mode: 'kort' }; visaKort(); }
+function visaKort() {
+  skal(`<p class="liten">${BANA.begrepp.length} begrepp. Tryck på ett kort för att se förklaringen. Tryck igen för att vända tillbaka.</p>
+    <div class="kort-rutnat">${BANA.begrepp.map((b, i) => `<button class="kort" data-i="${i}" aria-expanded="false"><span class="kf">${esc(b.ord)}</span><span class="kb">${esc(b.def)}</span></button>`).join('')}</div>`);
+  app.querySelectorAll('.kort').forEach(k => k.onclick = () => {
+    k.classList.toggle('vand');
+    k.setAttribute('aria-expanded', k.classList.contains('vand'));
+  });
+}
+
+/* ---------- Skriv begreppet ---------- */
+function startSkriv() {
+  R = { mode: 'skriv', q: shuf(BANA.begrepp).slice(0, Math.min(RUNDA, BANA.begrepp.length)), i: 0, ok: 0, miss: [], klar: false, ledtrad: false, res: null };
+  visaSkriv();
+}
+function visaSkriv() {
+  const c = R.q[R.i];
+  const fb = !R.res ? '' : R.res.k === 'ok'
+    ? '<p class="feedback ratt">Rätt!</p>'
+    : R.res.k === 'mid'
+      ? `<p class="feedback ratt">Nästan! Rätt stavning är <b>${esc(c.ord)}</b>.</p>`
+      : `<p class="feedback fel">Rätt svar: <b>${esc(c.ord)}</b></p>`;
+  skal(`
+    <div class="stat"><span>Begrepp ${R.i + 1} av ${R.q.length}</span><span>Rätt ${R.ok}</span></div>
+    <div class="k" style="margin-top:16px">Vilket begrepp betyder…</div>
+    <div class="fraga">${esc(c.def)}</div>
+    <form id="fm">
+      <input class="in" id="svar" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Begreppet" ${R.klar ? 'readonly' : ''}>
+      ${R.klar ? '' : `<div class="row" style="margin-top:12px"><button class="btn-p" type="submit">Svara</button><button class="btn-s" type="button" id="ht">Ledtråd</button></div>`}
+    </form>
+    <p class="liten" id="hx">${R.ledtrad ? `Börjar på ${esc(c.ord[0].toUpperCase())} och har ${c.ord.length} bokstäver.` : ''}</p>
+    ${fb}
+    ${R.klar ? `<div class="row" style="margin-top:18px"><button class="btn-p" id="nx">${R.i + 1 < R.q.length ? 'Nästa' : 'Visa resultat'}</button></div>` : ''}`);
+
+  if (!R.klar) {
+    document.getElementById('svar').focus();
+    document.getElementById('ht').onclick = () => { R.ledtrad = true; document.getElementById('hx').textContent = `Börjar på ${c.ord[0].toUpperCase()} och har ${c.ord.length} bokstäver.`; };
+    document.getElementById('fm').onsubmit = e => {
+      e.preventDefault();
+      const svar = document.getElementById('svar').value;
+      const k = bedom(c.ord, svar), ok = k !== 'no';
+      rec(c, ok);
+      if (ok) R.ok++; else R.miss.push(c);
+      R.klar = true; R.res = { k };
+      visaSkriv();
+    };
+  } else {
+    document.getElementById('nx').onclick = () => {
+      R.i++; R.klar = false; R.ledtrad = false; R.res = null;
+      if (R.i >= R.q.length) { const r = R; stoppa(); return slutSkarm('Omgången är klar', `${r.ok} av ${r.q.length} rätt`, r.miss, startSkriv); }
+      visaSkriv();
+    };
+  }
+}
+
+/* ---------- Memory ---------- */
+function startMemory() {
+  const par = shuf(BANA.begrepp).slice(0, Math.min(6, BANA.begrepp.length));
+  const kort = shuf(par.flatMap(b => [{ b, sida: 'ord' }, { b, sida: 'def' }])).map(k => ({ ...k, vand: false, klar: false }));
+  R = { mode: 'memory', kort, drag: 0, klarPar: 0, las: false, par };
+  visaMemory();
+}
+function visaMemory() {
+  const klart = R.klarPar === R.par.length;
+  skal(`
+    <div class="stat"><span>Hitta par: begrepp och förklaring</span><span>${R.drag} drag</span></div>
+    <div class="mem">${R.kort.map((k, i) => {
+      const synlig = k.vand || k.klar;
+      const text = !synlig ? '' : k.sida === 'ord'
+        ? `<span>${esc(k.b.ord)}</span>`
+        : `<span class="tdef">${esc(k.b.def)}</span>`;
+      return `<button class="tile ${synlig ? 'up' : ''} ${k.klar ? 'done' : ''}" data-i="${i}" aria-label="${synlig ? 'Vänt kort' : 'Dolt kort'}">${text}</button>`;
+    }).join('')}</div>
+    ${klart ? `<div class="feedback ratt">Klart på ${R.drag} drag!</div>` : ''}
+    <div class="row" style="margin-top:14px"><button class="btn-s" id="nm">Nytt spel</button></div>`);
+  document.getElementById('nm').onclick = startMemory;
+  app.querySelectorAll('.tile').forEach(t => t.onclick = () => vandMemory(+t.dataset.i));
+}
+function vandMemory(i) {
+  if (R.las) return;
+  const k = R.kort[i];
+  if (k.vand || k.klar) return;
+  k.vand = true;
+  const oppna = R.kort.filter(x => x.vand && !x.klar);
+  if (oppna.length < 2) return visaMemory();
+  R.drag++;
+  const [a, b] = oppna;
+  if (a.b === b.b && a.sida !== b.sida) {
+    a.klar = b.klar = true; a.vand = b.vand = false;
+    R.klarPar++;
+    rec(a.b, true);
+    return visaMemory();
+  }
+  R.las = true;
+  visaMemory();
+  const sammanhang = R;
+  setTimeout(() => {
+    if (R !== sammanhang) return;
+    a.vand = b.vand = false; R.las = false; visaMemory();
+  }, 1000);
+}
+
+/* ---------- Provläge ---------- */
+function visaProvStart() {
+  const n = BANA.begrepp.length;
+  const val = [10, n].filter((v, i, a) => v <= n && a.indexOf(v) === i);
+  skal(`<h2 class="big">Provläge</h2>
+    <p>Du ser ett begrepp i taget och skriver begreppet. Du får inget svar förrän i slutet. Felstavat men nästan rätt räknas som halvt.</p>
+    <div class="row" style="margin-top:14px">${val.map(v => `<button class="${v === Math.min(10, n) ? 'btn-p' : 'btn-s'}" data-n="${v}">${v === n ? 'Alla ' + v : v + ' begrepp'}</button>`).join('')}</div>`);
+  app.querySelectorAll('[data-n]').forEach(b => b.onclick = () => startProv(+b.dataset.n));
+}
+function startProv(n) {
+  R = { mode: 'prov', q: shuf(BANA.begrepp).slice(0, n), i: 0, svar: [] };
+  visaProv();
+}
+function visaProv() {
+  const c = R.q[R.i];
+  skal(`
+    <div class="stat"><span>Begrepp ${R.i + 1} av ${R.q.length}</span><span>Provläge</span></div>
+    <div class="k" style="margin-top:16px">Vilket begrepp betyder…</div>
+    <div class="fraga">${esc(c.def)}</div>
+    <form id="fm"><input class="in" id="svar" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Begreppet">
+      <div class="row" style="margin-top:12px"><button class="btn-p" type="submit">${R.i + 1 < R.q.length ? 'Nästa' : 'Lämna in'}</button></div>
+    </form>`);
+  document.getElementById('svar').focus();
+  document.getElementById('fm').onsubmit = e => {
+    e.preventDefault();
+    R.svar[R.i] = document.getElementById('svar').value;
+    R.i++;
+    if (R.i < R.q.length) visaProv(); else slutProv();
+  };
+}
+function slutProv() {
+  const q = R.q;
+  let p = 0;
+  const rader = q.map((c, i) => {
+    const k = bedom(c.ord, R.svar[i] || '');
+    p += k === 'ok' ? 1 : k === 'mid' ? 0.5 : 0;
+    rec(c, k !== 'no');
+    return { c, k, svar: R.svar[i] };
+  });
+  const miss = rader.filter(r => r.k !== 'ok').map(r => r.c);
+  const tot = q.length;
+  stoppa();
+  app.innerHTML = `<div class="panel">
+    <div class="k">Provet är klart</div>
+    <div class="fraga">${p} av ${tot} poäng</div>
+    <p>${p / tot >= 0.9 ? 'Mycket bra!' : p / tot >= 0.6 ? 'Bra jobbat – öva lite till på de du missade.' : 'Fortsätt öva – börja med Artkort och Flerval.'}</p>
+    <div class="lista" style="margin-top:14px">${rader.map(r => `<div><b>${esc(r.c.ord)}</b><small>Du skrev: ${esc(r.svar || '–')} · ${r.k === 'ok' ? 'Rätt' : r.k === 'mid' ? 'Halvt' : 'Fel'}</small></div>`).join('')}</div>
+    <div class="row" style="margin-top:22px">
+      <button class="btn-p" id="ag">Gör ett nytt prov</button>
+      ${miss.length ? '<button class="btn-s" id="pm">Öva på missarna</button>' : ''}
+      <button class="btn-s" id="byt">Till startsidan</button>
+    </div></div>`;
+  document.getElementById('ag').onclick = () => startProv(tot);
+  const pm = document.getElementById('pm');
+  if (pm) pm.onclick = () => { BANA = { id: 'missar', namn: 'Missarna', begrepp: miss }; startProv(miss.length); };
+  document.getElementById('byt').onclick = () => hem();
+}
+
+/* ---------- Beskriv och gissa (två och två vid en dator) ---------- */
+function startBeskriv() {
+  skal(`<h2 class="big">Beskriv och gissa</h2>
+    <p>Två och två vid en dator. Den som <b>beskriver</b> ser begreppet och förklarar det med egna ord, <b>utan att säga begreppet</b>. Den som <b>gissar</b> vänder sig bort från skärmen. När tiden är slut byter ni.</p>
+    <div class="two">
+      <label>Spelare 1<input class="in" id="n1" maxlength="16" value="${esc(BGN[0])}" placeholder="Namn"></label>
+      <label>Spelare 2<input class="in" id="n2" maxlength="16" value="${esc(BGN[1])}" placeholder="Namn"></label>
+    </div>
+    <p class="k" style="margin:16px 0 6px">Tid per person</p>
+    <div class="row">${[60, 120, 180].map(s => `<button class="${s === 120 ? 'btn-p' : 'btn-s'}" data-s="${s}">${s / 60} min</button>`).join('')}</div>`);
+  app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
+    BGN = [document.getElementById('n1').value.trim() || 'Spelare 1', document.getElementById('n2').value.trim() || 'Spelare 2'];
+    R = { mode: 'beskriv', nm: BGN, secs: +b.dataset.s, tur: 0, res: [[], []] };
+    visaBeskrivStart();
+  });
+}
+function visaBeskrivStart() {
+  const d = R.nm[R.tur], g = R.nm[1 - R.tur];
+  skal(`<div class="big">${esc(d)} beskriver</div>
+    <p style="font-size:20px">${esc(g)} – vänd dig bort från skärmen och gissa högt!</p>
+    <p>Tryck <b>Rätt gissat</b> när ${esc(g)} säger rätt begrepp, eller <b>Hoppa över</b> om det är för svårt. Säg inte begreppet eller delar av det.</p>
+    <div class="row" style="margin-top:14px"><button class="btn-p" id="go">Starta – ${R.secs / 60} min</button></div>`);
+  document.getElementById('go').onclick = bgKor;
+}
+function bgKor() {
+  const RR = R, res = R.res[R.tur];
+  const q = shuf(BANA.begrepp);
+  let i = 0;
+  const slutTid = Date.now() + R.secs * 1000;
+  const tick = () => {
+    if (R !== RR) return;
+    const s = Math.max(0, Math.ceil((slutTid - Date.now()) / 1000));
+    const t = document.getElementById('bt');
+    if (t) t.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    if (s <= 0) { clearInterval(R.iv); bgSlut(); }
+  };
+  const visa = () => {
+    if (R !== RR) return;
+    if (i >= q.length) q.push(...shuf(BANA.begrepp));
+    const c = q[i];
+    skal(`<div class="qh"><span>${esc(R.nm[R.tur])} beskriver · ${res.filter(r => r.ok).length} rätt</span><span class="timer" id="bt"></span></div>
+      <div class="fraga">${esc(c.ord)}</div>
+      <p class="liten" style="margin-top:4px">Säg inte begreppet! Berätta med egna ord, till exempel om:</p>
+      <p style="font-size:18px">${esc(c.def)}</p>
+      <div class="row" style="margin-top:16px"><button class="btn-p" id="ok">Rätt gissat ✓</button><button class="btn-s" id="skip">Hoppa över</button></div>`);
+    tick();
+    document.getElementById('ok').onclick = () => { res.push({ c, ok: true }); rec(c, true); i++; visa(); };
+    document.getElementById('skip').onclick = () => { res.push({ c, ok: false }); rec(c, false); i++; visa(); };
+  };
+  clearInterval(R.iv);
+  R.iv = setInterval(tick, 250);
+  visa();
+}
+function bgSlut() {
+  const r = R.res, ok = k => r[k].filter(x => x.ok).length;
+  if (R.tur === 0) {
+    R.tur = 1;
+    skal(`<div class="big">Tiden är slut!</div><p style="font-size:20px">${esc(R.nm[0])} beskrev ${ok(0)} begrepp som ${esc(R.nm[1])} gissade rätt.</p>
+      <div class="row" style="margin-top:14px"><button class="btn-p" id="nx">Byt – nu beskriver ${esc(R.nm[1])}</button></div>`);
+    document.getElementById('nx').onclick = visaBeskrivStart;
+    return;
+  }
+  const miss = [...new Map([...r[0], ...r[1]].filter(x => !x.ok).map(x => [x.c.ord + '|' + x.c.banId, x.c])).values()];
+  stoppa();
+  app.innerHTML = `<div class="panel">
+    <div class="k">Tillsammans</div>
+    <div class="big">${ok(0) + ok(1)} begrepp</div>
+    <p style="font-size:18px">${esc(R.nm[0])} beskrev ${ok(0)} · ${esc(R.nm[1])} beskrev ${ok(1)}</p>
+    ${miss.length ? `<div class="k" style="margin-top:16px">Begrepp ni hoppade över</div>
+      <div class="lista">${miss.map(c => `<div><b>${esc(c.ord)}</b><small>${esc(c.def)}</small></div>`).join('')}</div>` : ''}
+    <div class="row" style="margin-top:22px"><button class="btn-p" id="ag">Spela igen</button><button class="btn-s" id="byt">Till startsidan</button></div></div>`;
+  document.getElementById('ag').onclick = startBeskriv;
+  document.getElementById('byt').onclick = () => hem();
+}
+
+/* Tangenterna 1–4 väljer svar i Flerval och Enter går vidare */
 document.addEventListener('keydown', e => {
-  if (!S) return;
-  if (/^[1-4]$/.test(e.key) && !S.svarat) svara(Number(e.key) - 1);
-  else if (e.key === 'Enter' && S.svarat) { const n = document.getElementById('nasta'); if (n) n.click(); }
+  if (!R) return;
+  if (R.mode === 'flerval') {
+    if (/^[1-4]$/.test(e.key) && R.valt < 0) svaraFlerval(Number(e.key) - 1);
+    else if (e.key === 'Enter' && R.valt >= 0) { const n = document.getElementById('nasta'); if (n) n.click(); }
+  }
 });
 
 /* Börja när delade lärarbanor har laddats (väntar högst 4 s) */
-DLGSpel.laddaDelade().then(() => visaStart());
+DLGSpel.laddaDelade().then(() => hem());
 })();
 </script>
 </body>
