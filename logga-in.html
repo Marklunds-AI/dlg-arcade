@@ -59,6 +59,7 @@ const POPUP = sessionStorage.getItem('konto_popup') === '1';
 const FRAN_GOOGLE = p.has('code');
 const tillbaka = (() => {
   const t = sessionStorage.getItem('konto_tillbaka');
+  if (!t) return null;   // utan detta blir null till adressen "/null"
   try { const u = new URL(t, location.href); return u.origin === location.origin ? u.href : null; } catch (e) { return null; }
 })();
 if (POPUP) document.body.classList.add('popup');
