@@ -104,26 +104,27 @@ renderGrid();
 
 /* Topplistor: ett spel i taget. Bläddrar själv var 7:e sekund, men står still när man
    håller musen över listan, har fokus i den eller har tryckt på paus. */
+const LBT = TOOLS.filter(t => t.table); // bara spel med topplista
 const LB_MS = 7000;
 const cache = {};
 const loadTool = t => cache[t.id] || (cache[t.id] = fetchTop(t, 5).catch(() => { delete cache[t.id]; return null; }));
-let lbIndex = Math.max(0, TOOLS.indexOf(featured));
+let lbIndex = Math.max(0, LBT.indexOf(featured));
 let lbPaused = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lbHold = false, lbTimer = null;
 
 async function renderLB() {
-  const t = TOOLS[lbIndex];
-  $('#lb-game').innerHTML = `<b>${esc(t.title)}</b><small>${lbIndex + 1} av ${TOOLS.length}</small>`;
+  const t = LBT[lbIndex];
+  $('#lb-game').innerHTML = `<b>${esc(t.title)}</b><small>${lbIndex + 1} av ${LBT.length}</small>`;
   $('#lb-game').href = playHref(t);
-  $('#lb-dots').innerHTML = TOOLS.map((x, i) =>
+  $('#lb-dots').innerHTML = LBT.map((x, i) =>
     `<button data-i="${i}" aria-label="${esc(x.title)}" aria-pressed="${i === lbIndex}"></button>`).join('');
   const box = $('#lb-rows');
   if (!cache[t.id]) box.innerHTML = statusHTML('Hämtar resultat…');
   const rows = await loadTool(t);
-  if (TOOLS[lbIndex] !== t) return;
+  if (LBT[lbIndex] !== t) return;
   box.innerHTML = rows ? rowsHTML(rows, false) : statusHTML('Topplistan kunde inte hämtas just nu.');
 }
-function lbGo(i) { lbIndex = (i + TOOLS.length) % TOOLS.length; renderLB(); lbSchedule(); }
+function lbGo(i) { lbIndex = (i + LBT.length) % LBT.length; renderLB(); lbSchedule(); }
 function lbSchedule() {
   clearTimeout(lbTimer);
   $('#lb-pause').innerHTML = lbPaused ? icon('play', 16) + 'Bläddra själv' : icon('pause', 16) + 'Pausa';

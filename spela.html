@@ -86,7 +86,7 @@ async function loadScores() {
 $('#refresh').addEventListener('click', loadScores);
 // Spelen kan meddela att ett resultat sparats → uppdatera listan direkt
 window.addEventListener('message', e => { if (e.data && e.data.type === 'dlg-score-saved') loadScores(); });
-loadScores();
+if (t.table) loadScores(); else document.querySelector('.play-scores').style.display = 'none';
 </script>
 </body>
 </html>
