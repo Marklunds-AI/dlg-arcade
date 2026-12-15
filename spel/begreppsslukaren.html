@@ -64,7 +64,7 @@ function byggScen(stage) {
   stage.innerHTML = '<canvas></canvas>';
   stage.classList.add('sl-stage');
   const cv = stage.querySelector('canvas'), c2 = cv.getContext('2d');
-  const s = { cv, c2, W: 0, H: 0, vy: new SL.FragaVy(stage), kam: {} };
+  const s = { cv, c2, W: 0, H: 0, vy: new SL.FragaVy(stage), kam: {}, fx: new SL.Effekter() };
   s.storlek = () => {
     const r = stage.getBoundingClientRect(), dpr = Math.min(2, window.devicePixelRatio || 1);
     s.W = r.width; s.H = r.height; cv.width = s.W * dpr; cv.height = s.H * dpr;
@@ -100,6 +100,7 @@ function frittSpel(ctx) {
   let slut = false, last = performance.now(), raf = 0;
 
   function handelse(typ, d) {
+    sc.fx.varld(typ, d, jag.id);
     if (typ === 'ratt' && d.b === jag) { DLGSpel.ljud('ratt'); ctx.toast('+' + Math.round(d.tillvaxt) + ' ⚡'); }
     else if (typ === 'fel' && d.b === jag) { DLGSpel.ljud('fel'); ctx.toast('Fel! −10 %', '#ff6b6b'); }
     else if (typ === 'stold' && d.offer === jag) { DLGSpel.ljud('traff'); ctx.toast('Du blev tagen!', '#ff6b6b'); }
@@ -122,7 +123,8 @@ function frittSpel(ctx) {
       varld.steg(dt);
     }
     SL.kamera(sc.kam, jag, sc.W, sc.H, dt);
-    SL.rita(sc.c2, sc.W, sc.H, { L: varld.L, blobbar: varld.blobbar, smulor: varld.smulor.values(), bitar: varld.bitar.values() }, sc.kam, { jag: jag.id, joy: styr.joy });
+    sc.fx.steg(dt);
+    SL.rita(sc.c2, sc.W, sc.H, { L: varld.L, blobbar: varld.blobbar, smulor: varld.smulor.values(), bitar: varld.bitar.values() }, sc.kam, { jag: jag.id, joy: styr.joy, fx: sc.fx });
     sc.vy.visa({ fas: varld.fas, nr: varld.nr, tot: varld.antalFragor, text: varld.fraga && varld.fraga.text, facit: varld.forraSvar,
       fasTid: varld.fasTid, jaktTid: varld.jaktTid, tidKvar: varld.tidKvar, pausad: false });
     ctx.setPoang(Math.round(jag.m) * 10);
@@ -239,6 +241,8 @@ async function klassrum(kod, pid, alias, farg) {
   }
 
   function personlig(p) {
+    const jag = sc && (p.k === 'ratt' || p.k === 'fel') && sp.vy(0).blobbar.find(b => b.id === jagId);
+    if (jag) sc.fx.varld(p.k, { b: jag, tillvaxt: p.v }, jagId);
     if (p.k === 'ratt') { DLGSpel.ljud('ratt'); DLGSpel.toast('+' + p.v + ' ⚡'); }
     else if (p.k === 'fel') { DLGSpel.ljud('fel'); DLGSpel.toast('Fel! −10 %', '#ff6b6b'); }
     else if (p.k === 'tagen') { DLGSpel.ljud('traff'); DLGSpel.toast('Du blev tagen!', '#ff6b6b'); }
@@ -256,7 +260,8 @@ async function klassrum(kod, pid, alias, farg) {
     const r = styr.riktning();
     elev.styr(f.f === 'jakt' && !f.p ? r.x : 0, f.f === 'jakt' && !f.p ? r.y : 0, dt);
     SL.kamera(sc.kam, jag, sc.W, sc.H, dt);
-    SL.rita(sc.c2, sc.W, sc.H, vy, sc.kam, { jag: jagId, joy: styr.joy });
+    sc.fx.steg(dt);
+    SL.rita(sc.c2, sc.W, sc.H, vy, sc.kam, { jag: jagId, joy: styr.joy, fx: sc.fx });
     sc.vy.visa({ fas: f.f, nr: f.nr, tot: f.tot, text: f.text, facit: f.facit, fasTid: sp.fasTid(), jaktTid: f.jt || 15,
       tidKvar: sp.tidKvar(), pausad: !!f.p, pausText: 'Pausat av läraren' });
     if (jag) {

@@ -44,8 +44,9 @@
   const SMUL_FARGER = ['#C9E0EE', '#F1D9EA', '#E1EFE3', '#F8EAA4', '#848AC4'];
 
   const radie = m => 6 * Math.sqrt(m);
-  // Ungefär 1/√massa, men lite mjukare (m^-0.45) så att stora blobbar inte blir orörliga.
-  const fart = m => 260 * Math.pow(REGLER.startMassa / m, 0.45);
+  // Startfarten (330) behålls ungefär i början och sjunker sedan mjukt mot 260, så att man inte
+  // märker några hopp när man växer och inte blir för trög i mitten.
+  const fart = m => 260 + 70 * Math.exp(-(m - REGLER.startMassa) / 150);
   const kartStorlek = n => Math.round(1300 + 230 * Math.sqrt(Math.max(1, n)));
   const median = arr => { const s = arr.slice().sort((a, b) => a - b), h = s.length >> 1; return s.length % 2 ? s[h] : (s[h - 1] + s[h]) / 2; };
   const ljus = hex => { const n = parseInt(hex.slice(1), 16); return ((n >> 16) * 299 + ((n >> 8) & 255) * 587 + (n & 255) * 114) / 1000 > 150; };
@@ -207,7 +208,9 @@
       // rörelse
       for (const b of B) {
         b.kraft = Math.max(0, b.kraft - dt); b.skydd = Math.max(0, b.skydd - dt); b.seg = Math.max(0, b.seg - dt);
-        const v = b.offline ? 0 : fart(b.m) * (b.seg > 0 ? REGLER.segFaktor : 1);
+        // farten följer massan mjukt, så att den inte hoppar direkt när man äter en bit
+        b.fm = b.fm == null ? b.m : b.fm + (b.m - b.fm) * Math.min(1, dt * 1.5);
+        const v = b.offline ? 0 : fart(b.fm) * (b.seg > 0 ? REGLER.segFaktor : 1);
         const k = Math.min(1, dt * 8);
         b.vx += (b.styr.x * v - b.vx) * k;
         b.vy += (b.styr.y * v - b.vy) * k;
@@ -248,6 +251,7 @@
             b.m += s.m;
             this.matt[s.klump ? 'klump' : 'smul'] += s.m;
             this.bortSmula(s);
+            this.on('smula', { b, s });
             break;
           }
         }
@@ -368,10 +372,101 @@
      vy:  { L, blobbar:[{id,x,y,m,farg,namn,bot,kraft,skydd,seg,offline}], smulor:iterable, bitar:iterable, t }
      kam: { x, y, z }   opt: { jag, joy, liten }
      ====================================================================== */
+  /* ---------- liv: effekter, humör och visuellt tillstånd ----------
+     Bara utseende. Reglerna ovan ändras inte. Varje scen har en egen Effekter (sc.fx). */
+  const vis = new Map();       // blobbens visuella massa och fart, per id (ritning, inte regler)
+  const bitTid = new Map();    // när en svarsbit först syntes, för inpoppningen
+  const bakat = x => 1 + 2.7 * Math.pow(x - 1, 3) + 1.7 * Math.pow(x - 1, 2);   // studsar lite in
+  // Massan glider mot det riktiga värdet, och farten mäts från förflyttningen mellan bildrutorna.
+  function visuell(b, t) {
+    let v = vis.get(b.id);
+    if (!v) {
+      if (vis.size > 300) vis.clear();
+      v = { m: b.m, x: b.x, y: b.y, t, vx: 0, vy: 0 }; vis.set(b.id, v); return v;
+    }
+    const dt = t - v.t;
+    if (dt > 0 && dt < 0.5) {
+      const k = Math.min(1, dt * 10);
+      v.vx += ((b.x - v.x) / dt - v.vx) * k; v.vy += ((b.y - v.y) / dt - v.vy) * k;
+      v.m += (b.m - v.m) * (1 - Math.exp(-12 * dt));
+    } else if (dt >= 0.5) v.m = b.m;
+    v.x = b.x; v.y = b.y; v.t = t;
+    return v;
+  }
+
+  class Effekter {
+    constructor() { this.p = []; this.txt = []; this.hum = new Map(); this.t = 0; this.skak = 0; }
+    gnista(x, y, farg, n = 14, fart = 260) {
+      for (let i = 0; i < n && this.p.length < 320; i++) {
+        const a = Math.random() * 6.2832, v = slump(fart * 0.4, fart);
+        this.p.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, farg, s: slump(3, 6), liv: 0, tot: slump(0.4, 0.8) });
+      }
+    }
+    text(x, y, t, farg = '#fff') { this.txt.push({ x, y, t, farg, liv: 0, tot: 1.1 }); }
+    skaka(styrka) { this.skak = Math.max(this.skak, styrka); }
+    humor(id, typ, sek) { this.hum.set(id, { typ, till: this.t + sek }); }
+    humorFor(id) { const h = this.hum.get(id); return h && h.till > this.t ? h.typ : null; }
+    steg(dt) {
+      this.t += dt;
+      const fr = Math.exp(-3 * dt);
+      for (const p of this.p) { p.liv += dt; p.x += p.vx * dt; p.y += p.vy * dt; p.vx *= fr; p.vy *= fr; }
+      this.p = this.p.filter(p => p.liv < p.tot);
+      for (const o of this.txt) { o.liv += dt; o.y -= 60 * dt; }
+      this.txt = this.txt.filter(o => o.liv < o.tot);
+      for (const [id, h] of this.hum) if (h.till <= this.t) this.hum.delete(id);
+      this.skak *= Math.exp(-9 * dt);
+      if (this.skak < 0.2) this.skak = 0;
+    }
+    // Händelser från Varld. jagId: vems ord som syns; null = visa alla (tavlan).
+    varld(typ, d, jagId) {
+      if (typ === 'ratt') {
+        const b = d.b;
+        this.gnista(b.x, b.y, TEMA.accent, b.id === jagId ? 22 : 12);
+        if (jagId == null || b.id === jagId) this.text(b.x, b.y - radie(b.m) - 10, '+' + Math.round(d.tillvaxt) + ' ⚡', TEMA.accent);
+        this.humor(b.id, 'glad', 0.9);
+      } else if (typ === 'fel') {
+        this.gnista(d.b.x, d.b.y, '#FF8A8A', 9, 170);
+        this.humor(d.b.id, 'ledsen', 0.9);
+      } else if (typ === 'stold') {
+        const o = d.offer, j = d.jag;
+        this.gnista(o.x, o.y, o.farg, 18, 300);
+        this.humor(o.id, 'ledsen', 1.1);
+        if (o.id === jagId) this.skaka(6);
+        if (j.id === jagId) this.text(j.x, j.y - radie(j.m) - 10, 'Nam!', TEMA.accent);
+      } else if (typ === 'smula' && jagId != null && d.b.id === jagId) {
+        this.gnista(d.s.x, d.s.y, d.s.c, 3, 90);
+      }
+    }
+  }
+
+  // Ansiktet: blinkar, tittar åt rörelseriktningen och blir glad, ledsen eller lagom.
+  function ansikte(c, px, py, r, b, t, v, humor, ink) {
+    const sp = Math.hypot(v.vx, v.vy), er = r * 0.16, ex = r * 0.3, ey = -r * 0.2, my = r * 0.1;
+    const g = sp > 8 ? Math.min(1, sp / 300) * er * 0.45 / sp : 0;
+    const gx = v.vx * g, gy = v.vy * g;
+    const blinkar = humor !== 'ledsen' && (t + b.id * 0.61) % 3.4 < 0.12;
+    c.save(); c.translate(px, py);
+    c.lineCap = 'round'; c.lineJoin = 'round'; c.strokeStyle = ink; c.fillStyle = ink; c.lineWidth = Math.max(1.5, r * 0.07);
+    for (const s of [-1, 1]) {
+      const x = s * ex;
+      if (humor === 'glad') { c.beginPath(); c.arc(x, ey + er * 0.3, er * 0.9, Math.PI * 1.15, Math.PI * 1.85); c.stroke(); continue; }
+      c.fillStyle = '#fff'; c.beginPath();
+      c.ellipse(x, ey, er, blinkar ? er * 0.12 : humor === 'ledsen' ? er * 0.8 : er, 0, 0, 6.2832); c.fill();
+      if (!blinkar) { c.fillStyle = '#242422'; c.beginPath(); c.arc(x + gx, ey + gy, er * 0.5, 0, 6.2832); c.fill(); }
+      if (humor === 'ledsen') { c.strokeStyle = ink; c.beginPath(); c.moveTo(x + s * er * 1.1, ey - er * 1.0); c.lineTo(x - s * er * 1.0, ey - er * 1.7); c.stroke(); }
+    }
+    c.beginPath();
+    if (humor === 'glad') { c.fillStyle = ink; c.arc(0, my, r * 0.2, 0, Math.PI); c.fill(); }
+    else if (humor === 'ledsen') { c.arc(0, my + r * 0.26, r * 0.18, Math.PI * 1.2, Math.PI * 1.8); c.stroke(); }
+    else { c.arc(0, my, r * 0.2, Math.PI * 0.15, Math.PI * 0.85); c.stroke(); }
+    c.restore();
+  }
+
   const textCache = new Map();
   function rita(c, W, H, vy, kam, opt = {}) {
-    const z = kam.z;
-    const sx = x => (x - kam.x) * z + W / 2, sy = y => (y - kam.y) * z + H / 2;
+    const z = kam.z, fx = opt.fx || null;
+    const sk = fx ? fx.skak : 0, ox = sk ? (Math.random() - 0.5) * 2 * sk : 0, oy = sk ? (Math.random() - 0.5) * 2 * sk : 0;
+    const sx = x => (x - kam.x) * z + W / 2 + ox, sy = y => (y - kam.y) * z + H / 2 + oy;
     const t = vy.t || performance.now() / 1000;
     c.fillStyle = TEMA.bg; c.fillRect(0, 0, W, H);
     // kartan
@@ -386,11 +481,22 @@
     }
     c.globalAlpha = .5; c.strokeStyle = TEMA.accent; c.lineWidth = 3; c.strokeRect(x0, y0, x1 - x0, y1 - y0); c.globalAlpha = 1;
 
+    // små bubblor som sakta stiger över kartan
+    c.fillStyle = TEMA.ingress;
+    for (let i = 0; i < 28; i++) {
+      const spd = 8 + ((i * 0.37) % 1) * 16;
+      const y = H + 20 - ((t * spd + i * 113.7) % (H + 40));
+      const x = ((i * 0.6180339) % 1) * W + Math.sin(t * 0.6 + i) * 14;
+      c.globalAlpha = 0.05 + 0.05 * (i % 3);
+      c.beginPath(); c.arc(x, y, 1.5 + (i % 3) * 1.2, 0, 6.2832); c.fill();
+    }
+    c.globalAlpha = 1;
+
     // smulor
     for (const s of vy.smulor) {
       const px = sx(s.x), py = sy(s.y);
       if (px < -20 || py < -20 || px > W + 20 || py > H + 20) continue;
-      const r = Math.max(2, (s.klump ? 5 + Math.sqrt(s.m) * 2.4 : 5) * z);
+      const r = Math.max(2, (s.klump ? 5 + Math.sqrt(s.m) * 2.4 : 5 + Math.sin(t * 3 + s.id) * 0.9) * z);
       c.fillStyle = s.c; c.beginPath(); c.arc(px, py, r, 0, 6.2832); c.fill();
       if (s.klump) { c.strokeStyle = '#fff'; c.lineWidth = 1.5; c.stroke(); }
     }
@@ -398,52 +504,91 @@
     // svarsbitar – rätta och felaktiga ser exakt likadana ut
     const fs = opt.bitFont || (W < 500 ? 13 : 15);
     c.font = `800 ${fs}px Inter, Arial, sans-serif`; c.textAlign = 'center'; c.textBaseline = 'middle';
+    const bitIds = new Set();
     for (const b of vy.bitar) {
+      bitIds.add(b.id); if (!bitTid.has(b.id)) bitTid.set(b.id, t);
       const px = sx(b.x), py = sy(b.y);
       if (px < -120 || py < -60 || px > W + 120 || py > H + 60) continue;
       const rader = radbryt(c, b.text, Math.max(90, fs * 10));
       const w = Math.max(...rader.map(r => c.measureText(r).width)) + fs * 1.1, h = rader.length * fs * 1.2 + fs * 0.7;
       const bob = Math.sin(t * 2.4 + b.id) * 2;
-      c.fillStyle = 'rgba(0,0,0,.25)'; rundRekt(c, px - w / 2 + 2, py - h / 2 + 4 + bob, w, h, 8); c.fill();
-      c.fillStyle = '#fff'; rundRekt(c, px - w / 2, py - h / 2 + bob, w, h, 8); c.fill();
+      const alder = t - bitTid.get(b.id);
+      const skala = alder < 0.35 ? Math.max(0, bakat(alder / 0.35)) : 1;
+      c.save(); c.translate(px, py + bob); c.rotate(Math.sin(t * 1.3 + b.id * 2.1) * 0.03); c.scale(skala, skala);
+      c.fillStyle = 'rgba(0,0,0,.25)'; rundRekt(c, -w / 2 + 2, -h / 2 + 4, w, h, 8); c.fill();
+      c.fillStyle = '#fff'; rundRekt(c, -w / 2, -h / 2, w, h, 8); c.fill();
       c.strokeStyle = TEMA.accent; c.lineWidth = 2.5; c.stroke();
       c.fillStyle = '#242422';
-      rader.forEach((r, i) => c.fillText(r, px, py + bob + (i - (rader.length - 1) / 2) * fs * 1.2));
+      rader.forEach((r, i) => c.fillText(r, 0, (i - (rader.length - 1) / 2) * fs * 1.2));
+      c.restore();
     }
+    for (const id of bitTid.keys()) if (!bitIds.has(id)) bitTid.delete(id);
 
     // blobbar, minst först så att stora hamnar överst
     const lista = vy.blobbar.slice().sort((a, b) => a.m - b.m);
     for (const b of lista) {
-      const px = sx(b.x), py = sy(b.y), r = radie(b.m) * z;
+      const v = visuell(b, t);
+      const px = sx(b.x), py = sy(b.y), r = radie(v.m) * z;
       if (px < -r - 40 || py < -r - 40 || px > W + r + 40 || py > H + r + 40) continue;
+      const humor = fx ? fx.humorFor(b.id) : null;
+      const sp = Math.hypot(v.vx, v.vy);
+      // form: nyper sig i rörelseriktningen, andas lite, och studsar när den är glad
+      const st = Math.min(0.14, sp / 2200), andning = Math.sin(t * 3.2 + b.id * 1.7) * 0.025;
+      const studs = humor === 'glad' ? Math.sin(t * 18) * 0.05 : 0;
+      const rx = r * (1 + st + andning + studs), ry = r * (1 - st * 0.6 - andning * 0.5) * (humor === 'ledsen' ? 0.94 : 1);
+      const vinkel = sp > 8 ? Math.atan2(v.vy, v.vx) : 0;
+      const visaAnsikte = r >= 20, ink = ljus(b.farg) ? '#242422' : '#fff';
       c.save();
       if (b.offline) c.globalAlpha = 0.35;
       else if (b.skydd > 0 && Math.floor(t * 8) % 2) c.globalAlpha = 0.4;
+      c.fillStyle = 'rgba(0,0,0,.18)'; c.beginPath(); c.ellipse(px + 3 * z, py + r * 0.22, rx * 0.95, ry * 0.7, 0, 0, 6.2832); c.fill();
       if (b.kraft > 0) {
-        const puls = 0.5 + 0.5 * Math.sin(t * 10);
+        const puls = 0.5 + 0.5 * Math.sin(t * 10), ring = Math.max(4, 6 * z) + puls * 3;
         c.shadowColor = TEMA.accent; c.shadowBlur = 18 + 14 * puls;
         c.strokeStyle = TEMA.accent; c.lineWidth = Math.max(4, 7 * z);
-        c.beginPath(); c.arc(px, py, r + Math.max(4, 6 * z) + puls * 3, 0, 6.2832); c.stroke();
+        c.beginPath(); c.ellipse(px, py, rx + ring, ry + ring, vinkel, 0, 6.2832); c.stroke();
         c.shadowBlur = 0;
       }
-      c.fillStyle = b.farg; c.beginPath(); c.arc(px, py, r, 0, 6.2832); c.fill();
+      c.fillStyle = b.farg; c.beginPath(); c.ellipse(px, py, rx, ry, vinkel, 0, 6.2832); c.fill();
       c.lineWidth = b.id === opt.jag ? 4 : 2.5;
       c.strokeStyle = b.id === opt.jag ? '#fff' : 'rgba(0,0,0,.35)'; c.stroke();
+      if (visaAnsikte) ansikte(c, px, py, r, b, t, v, humor, ink);
       if (b.seg > 0) { c.setLineDash([5, 5]); c.strokeStyle = '#C8CACD'; c.lineWidth = 3; c.beginPath(); c.arc(px, py, r + 5, 0, 6.2832); c.stroke(); c.setLineDash([]); }
       // alias i blobben
       const namn = (b.bot ? '🤖 ' : '') + b.namn;
       const fMin = opt.namnMin || 10;
-      let f = Math.max(fMin, Math.min(opt.namnMax || 26, r * 0.45));
+      let f = Math.max(fMin, Math.min(opt.namnMax || 26, r * (visaAnsikte ? 0.3 : 0.45)));
       c.font = `800 ${f}px Inter, Arial, sans-serif`;
       let w = c.measureText(namn).width;
       if (w > r * 1.8 && f > fMin) { f = Math.max(fMin, f * r * 1.8 / w); c.font = `800 ${f}px Inter, Arial, sans-serif`; w = c.measureText(namn).width; }
       const morkText = ljus(b.farg);
       c.textAlign = 'center'; c.textBaseline = 'middle';
-      if (w > r * 1.9) { c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(namn, px, py); c.fillStyle = '#fff'; }
+      const ny = visaAnsikte ? py + r * 0.56 : py;   // med ansikte: namnet under munnen
+      if (w > r * 1.9) { c.lineWidth = 3; c.strokeStyle = 'rgba(0,0,0,.6)'; c.strokeText(namn, px, ny); c.fillStyle = '#fff'; }
       else c.fillStyle = morkText ? '#242422' : '#fff';
-      c.fillText(namn, px, py);
+      c.fillText(namn, px, ny);
       if (b.kraft > 0 && r > 16) { c.font = `${Math.min(22, r * 0.5)}px sans-serif`; c.fillText('⚡', px, py - r * 0.55); }
       c.restore();
+    }
+
+    // gnistor och ord som flyger upp
+    if (fx) {
+      for (const p of fx.p) {
+        const k = 1 - p.liv / p.tot;
+        c.globalAlpha = Math.max(0, k);
+        c.fillStyle = p.farg; c.beginPath(); c.arc(sx(p.x), sy(p.y), Math.max(1, p.s * (0.5 + 0.5 * k) * Math.max(0.6, z)), 0, 6.2832); c.fill();
+      }
+      c.font = `900 ${Math.round(Math.max(16, 20 * Math.min(1.2, z)))}px Inter, Arial, sans-serif`;
+      c.textAlign = 'center'; c.textBaseline = 'middle'; c.lineJoin = 'round';
+      for (const o of fx.txt) {
+        const k = 1 - o.liv / o.tot, pop = o.liv < 0.12 ? 1.25 - o.liv * 2 : 1;
+        c.globalAlpha = Math.max(0, Math.min(1, k * 2));
+        c.save(); c.translate(sx(o.x), sy(o.y)); c.scale(pop, pop);
+        c.lineWidth = 4; c.strokeStyle = 'rgba(20,8,26,.75)'; c.strokeText(o.t, 0, 0);
+        c.fillStyle = o.farg; c.fillText(o.t, 0, 0);
+        c.restore();
+      }
+      c.globalAlpha = 1;
     }
 
     // joystick på mobil
@@ -547,8 +692,16 @@
 .sl-banner .bar{height:5px;background:#E3E4E6;margin-top:6px}
 .sl-banner .bar i{display:block;height:100%;background:var(--t-accent,#F7D563);transition:width .2s linear}
 .sl-paus{position:absolute;inset:0;z-index:4;display:flex;align-items:center;justify-content:center;background:var(--t-overlay,rgba(36,36,34,.55));font-weight:900;font-size:clamp(32px,5vw,80px);color:var(--t-accent,#F7D563);pointer-events:none}
+@keyframes sl-pop{from{opacity:0;transform:scale(.9) translateY(10px)}to{opacity:1;transform:none}}
+@keyframes sl-tick{0%{transform:scale(1.4)}100%{transform:scale(1)}}
+@keyframes sl-ban{from{transform:translate(-50%,-130%)}to{transform:translate(-50%,0)}}
+.sl-stor.ny .t,.sl-stor.ny .k{animation:sl-pop .45s cubic-bezier(.2,.9,.3,1.25) both}
+.sl-stor .n.tick{animation:sl-tick .8s ease-out}
+.sl-banner.ny{animation:sl-ban .35s cubic-bezier(.2,.9,.3,1.2)}
 @media (max-width:560px){.sl-banner{top:4px;padding:6px 10px 8px}.sl-banner .t{font-size:15px}}
 `;
+  // Startar om en CSS-animation (så att den spelas igen när innehållet byts).
+  function pop(el, klass) { el.classList.remove(klass); void el.offsetWidth; el.classList.add(klass); }
   class FragaVy {
     constructor(stage) {
       if (!document.getElementById('sl-stil')) { const s = document.createElement('style'); s.id = 'sl-stil'; s.textContent = VY_CSS; document.head.appendChild(s); }
@@ -574,11 +727,13 @@
           this.stor.querySelector('.k').textContent = s.fas === 'facit' ? 'Förra frågan' : nrText + tidText + ' · Vilket begrepp betyder…';
           const t = this.stor.querySelector('.t');
           if (s.fas === 'facit') t.innerHTML = `Rätt svar var: <b>${DLGSpel.esc(s.facit)}</b>`; else t.textContent = s.text;
+          pop(this.stor, 'ny');
         }
-        this.stor.querySelector('.n').textContent = s.fas === 'frys' ? Math.max(1, Math.ceil(s.fasTid)) : '';
+        const nEl = this.stor.querySelector('.n'), antal = s.fas === 'frys' ? String(Math.max(1, Math.ceil(s.fasTid))) : '';
+        if (nEl.textContent !== antal) { nEl.textContent = antal; if (antal) pop(nEl, 'tick'); }
       } else if (s.fas === 'jakt') {
         this.stor.hidden = true; this.banner.hidden = false;
-        if (nyckel !== this.senast) this.banner.querySelector('.t').textContent = s.text;
+        if (nyckel !== this.senast) { this.banner.querySelector('.t').textContent = s.text; pop(this.banner, 'ny'); }
         this.banner.querySelector('.nr').textContent = nrText + tidText;
         this.banner.querySelector('.tid').textContent = Math.max(0, Math.ceil(s.fasTid)) + ' s';
         this.banner.querySelector('.bar i').style.width = Math.max(0, 100 * s.fasTid / s.jaktTid) + '%';
@@ -588,5 +743,5 @@
     ta_bort() { this.el.remove(); }
   }
 
-  window.SL = { REGLER, FARGER, TEMA, radie, fart, kartStorlek, median, Varld, Bot, rita, kamera, Styrning, FragaVy };
+  window.SL = { REGLER, FARGER, TEMA, radie, fart, kartStorlek, median, Varld, Bot, rita, kamera, Styrning, FragaVy, Effekter };
 })();
