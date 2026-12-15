@@ -57,6 +57,11 @@
   .two label{display:block;font-size:14px;color:#C8CACD}
   .qh{display:flex;justify-content:space-between;gap:12px;font-size:15px;color:#C8CACD;margin-bottom:8px}
   .timer{font-variant-numeric:tabular-nums;color:var(--lk-yellow);font-weight:700}
+  .podium{display:flex;align-items:flex-end;justify-content:center;gap:12px;margin:18px 0}
+  .pall{flex:1;max-width:180px;text-align:center}
+  .pall .pn{font-size:17px;margin-bottom:6px;min-height:2.6em}
+  .pall .pp{font-family:var(--font-serif);font-size:40px;color:var(--lk-black);display:flex;align-items:center;justify-content:center}
+  .pall .pk{font-weight:700;margin-top:6px}
   .kod{font-family:var(--font-serif);font-size:clamp(56px,11vw,96px);letter-spacing:.12em;line-height:1;margin:6px 0 16px}
   .opt.sel{border-color:var(--lk-yellow)}
   .names{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
@@ -149,7 +154,8 @@ const MODER = [
   { id: 'prov', namn: 'Provläge', text: 'Skriv begreppen utan svarshjälp, resultat i slutet', min: 1 },
   { id: 'beskriv', namn: 'Beskriv och gissa', text: 'Två och två: beskriv begreppet utan att säga det', min: 2 },
   { id: 'klassrum', namn: 'Klassrumsquiz', text: 'Hela klassen samtidigt, var och en på sin dator', min: 4, net: true },
-  { id: 'duell', namn: 'Duell', text: 'Två elever på varsin dator, samma frågor samtidigt', min: 4, net: true }
+  { id: 'duell', namn: 'Duell', text: 'Två elever på varsin dator, samma frågor samtidigt', min: 4, net: true },
+  { id: 'rita', namn: 'Rita och gissa', text: 'En ritar, de andra gissar vid sina datorer', min: 4, net: true }
 ];
 
 function stoppa() { if (R && R.iv) clearInterval(R.iv); R = null; }
@@ -533,16 +539,19 @@ const sset = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } cat
 const myPid = () => { const tp = TESTNET && new URLSearchParams(location.search).get('pid'); if (tp) return tp; let p = sget('plugga-pid'); if (!p) { p = Math.random().toString(36).slice(2, 10); sset('plugga-pid', p); } return p; };
 const $ = id => document.getElementById(id);
 let NET = null, H = null, C = null, TICK = null;
+let RFL = null, RS = null;          // Rita och gissa: ritarens sändningsintervall och strecken i aktuell runda
 let NETBANA = null;                 // den bana som valdes på startsidan när övningen öppnades
 let KN = 10, KD = 20;               // klassrumsquiz: antal frågor och sekunder per fråga
 
-function netStop() { if (H) clearTimeout(H.tm); clearInterval(TICK); try { NET && NET.close(); } catch (e) {} NET = null; H = null; C = null; TICK = null; app.dataset.k = ''; }
+function netStop() { if (H) clearTimeout(H.tm); clearInterval(TICK); clearInterval(RFL); RFL = null; RS = null; try { NET && NET.close(); } catch (e) {} NET = null; H = null; C = null; TICK = null; app.dataset.k = ''; }
 function loadSB() { if (window.supabase) return Promise.resolve(); return new Promise((ok, fel) => { const s = document.createElement('script'); s.src = SB_JS; s.onload = ok; s.onerror = () => fel(new Error('Kunde inte ansluta. Kontrollera att datorn är uppkopplad mot internet.')); document.head.appendChild(s); }); }
-async function openNet(code, host, onMsg) {
+async function openNet(code, host, onMsg, opt = {}) {
   if (TESTNET) {
     const a = new BroadcastChannel('plugga-' + code), b = new BroadcastChannel('plugga-' + code + '-ut');
-    if (host) { a.onmessage = e => onMsg(e.data); return { send: m => b.postMessage(m), close: () => { a.close(); b.close(); } }; }
-    b.onmessage = e => onMsg(e.data); return { send: m => a.postMessage(m), close: () => { a.close(); b.close(); } };
+    if (host) { a.onmessage = e => onMsg(e.data); return { send: m => b.postMessage(m), priv: (pid, m) => { const c = new BroadcastChannel('plugga-' + code + '-w-' + pid); c.postMessage(m); c.close(); }, close: () => { a.close(); b.close(); } }; }
+    const pw = opt.pid ? new BroadcastChannel('plugga-' + code + '-w-' + opt.pid) : null;
+    if (pw) pw.onmessage = e => opt.onPriv && opt.onPriv(e.data);
+    b.onmessage = e => onMsg(e.data); return { send: m => a.postMessage(m), close: () => { a.close(); b.close(); if (pw) pw.close(); } };
   }
   await loadSB();
   const sb = window.supabase.createClient(SB_URL, SB_KEY, { auth: { persistSession: false, autoRefreshToken: false } });
@@ -552,11 +561,15 @@ async function openNet(code, host, onMsg) {
   if (host) {
     const inC = sb.channel('plugga:' + code, cfg).on('broadcast', { event: 'm' }, ({ payload }) => onMsg(payload)), ut = sb.channel('plugga:' + code + ':ut', cfg);
     await Promise.all([sub(inC), sub(ut)]);
-    return { send: m => ut.send({ type: 'broadcast', event: 'm', payload: m }), close: () => sb.removeAllChannels() };
+    const pch = new Map();
+    return { send: m => ut.send({ type: 'broadcast', event: 'm', payload: m }),
+      priv: async (pid, m) => { let c = pch.get(pid); if (!c) { c = sb.channel('plugga:' + code + ':w:' + pid, cfg); pch.set(pid, c); await sub(c); } c.send({ type: 'broadcast', event: 'w', payload: m }); },
+      close: () => sb.removeAllChannels() };
   }
   const ut = sb.channel('plugga:' + code + ':ut', cfg).on('broadcast', { event: 'm' }, ({ payload }) => onMsg(payload));
   await sub(ut);
   const inC = sb.channel('plugga:' + code);
+  if (opt.pid) sb.channel('plugga:' + code + ':w:' + opt.pid, cfg).on('broadcast', { event: 'w' }, ({ payload }) => opt.onPriv && opt.onPriv(payload)).subscribe();
   return { send: m => inC.httpSend('m', m).catch(e => console.warn('httpSend', e)), close: () => sb.removeAllChannels() };
 }
 
@@ -577,16 +590,21 @@ function snap() {
     q: q && h.ph !== 'lobby' ? { fraga: q.fraga, alt: q.alt, ...(rev ? { ratt: q.ratt, b: q.b } : {}) } : null,
     pl: [...h.pl.values()].sort((a, b) => (h.ph === 'q' ? b.pts - b.g - (a.pts - a.g) : b.pts - a.pts)).map(p => ({ id: p.id, nm: p.nm, pts: h.ph === 'q' ? p.pts - p.g : p.pts, g: rev ? p.g : 0, ok: rev ? p.ok : false, a: h.ph === 'q' && h.ans.has(p.id) })) };
 }
-function hostSend() { if (NET) NET.send(snap()); hostRender(); }
+function hostSend() { if (H && H.mode === 'rita') return ritaSend(); if (NET) NET.send(snap()); hostRender(); }
 function hostMsg(m) {
   const h = H; if (!h || !m) return;
   if (m.t === 'hej' && m.id) {
     let p = h.pl.get(m.id); const nm = String(m.nm || 'Elev').replace(/\s+/g, ' ').trim().slice(0, 16) || 'Elev';
+    const ny = !p;
     if (!p) { if (h.mode === 'duell' && h.pl.size >= 2) { NET.send({ t: 'nej', id: m.id, why: 'Duellen har redan två spelare.' }); return; } p = { id: m.id, nm, pts: 0, g: 0, ok: false }; h.pl.set(m.id, p); }
     else p.nm = nm;
+    if (ny && h.mode === 'rita' && (h.ph === 'rita' || h.ph === 'facit')) { h.order.push(m.id); h.total = h.order.length * 2; }   // sena deltagare kommer med i rotationen
+    if (ny && h.mode === 'rita' && h.ph === 'rita') NET.send({ t: 'full', to: m.id, n: h.round, segs: h.strokes });
     hostSend(); return;
   }
   if (m.t === 'svar') hostAns(m.id, m.n, m.v);
+  if (m.t === 'gis') ritaGuess(m.id, m.txt);
+  if (m.t === 'd') hostDraw(m);
 }
 function hostAns(id, n, v) {
   const h = H; if (!h || h.ph !== 'q' || n !== h.n || h.ans.has(id) || !h.pl.has(id)) return;
@@ -611,8 +629,9 @@ function hostRestart() { const h = H; h.q = makeQs(h.q.length, h.bana); h.n = -1
 async function hostCreate(mode, nq, dur, nm) {
   netStop();
   const code = nyKod(), bana = NETBANA;
-  H = { mode, code, bana, pl: new Map(), q: makeQs(nq, bana), n: -1, ph: 'lobby', dur, ans: new Map(), cnt: [], my: {} };
-  if (mode === 'duell') { H.me = myPid(); H.pl.set(H.me, { id: H.me, nm, pts: 0, g: 0, ok: false }); }
+  H = { mode, code, bana, pl: new Map(), q: makeQs(nq, bana), n: -1, ph: 'lobby', dur, ans: new Map(), cnt: [], my: {},
+    used: new Set(), gis: [], strokes: [], order: [], total: 0, round: -1, drawer: null, word: null, mask: '', correct: new Set() };
+  if (mode === 'duell' || mode === 'rita') { H.me = myPid(); H.pl.set(H.me, { id: H.me, nm, pts: 0, g: 0, ok: false }); }
   const h = H; const net = await openNet(code, true, hostMsg); if (H !== h) { net.close(); return; }
   NET = net; TICK = setInterval(tickMP, 250); hostSend();
 }
@@ -620,6 +639,7 @@ async function hostCreate(mode, nq, dur, nm) {
 /* Lärarens tavla (klassrum) och värdens egen skärm (duell, samma vy som eleverna) */
 function hostRender() {
   const h = H; if (!h) return;
+  if (h.mode === 'rita') return renderRita(ritaSnap(), h.me);
   if (h.mode === 'duell') return renderPlayer(snap(), h.me, v => { h.my[h.n] = v; hostAns(h.me, h.n, v); }, h.my, h.end);
   const key = h.ph + '-' + h.n;
   if (h.ph === 'q' && app.dataset.k === key) { const c = $('cnt'); if (c) c.textContent = `${h.ans.size} av ${h.pl.size} har svarat`; return; }
@@ -660,7 +680,7 @@ function hostRender() {
 /* Elev: gå med */
 async function clientJoin(code, nm) {
   netStop(); C = { code, id: myPid(), nm, my: {}, joined: false }; const c = C;
-  const net = await openNet(code, false, clientMsg); if (C !== c) { net.close(); return; } NET = net;
+  const net = await openNet(code, false, clientMsg, { pid: c.id, onPriv: privMsg }); if (C !== c) { net.close(); return; } NET = net;
   await new Promise((ok, fel) => { let n = 0; c.ok = ok; c.fel = fel;
     const hej = () => { if (C !== c || c.joined) return; if (n++ >= 4) return fel(new Error(`Hittar inget rum med koden ${code}. Kontrollera koden och att rummet är startat.`)); NET.send({ t: 'hej', id: c.id, nm }); setTimeout(hej, 2500); };
     hej(); });
@@ -669,8 +689,11 @@ async function clientJoin(code, nm) {
 function clientMsg(m) {
   const c = C; if (!c || !m) return;
   if (m.t === 'nej' && m.id === c.id) { c.fel && c.fel(new Error(m.why)); return; }
+  if (m.t === 'dr') return ritaDraw(m);
+  if (m.t === 'full') { if (m.to === c.id) { RS = { n: m.n, segs: m.segs.slice() }; const cv = $('rc'); if (cv) redraw(cv, RS.segs); } return; }
   if (m.t !== 's' || !m.pl.some(p => p.id === c.id)) return;
   if (!c.joined) { c.joined = true; c.ok && c.ok(); }
+  if (m.mode === 'rita' && m.ph === 'facit' && m.word && m.drawer !== c.id && !(c.last && c.last.mode === 'rita' && c.last.ph === 'facit' && c.last.round === m.round)) rec(m.word, !!(m.pl.find(p => p.id === c.id) || {}).ok);
   if (m.ph === 'rev' && c.last && !(c.last.ph === 'rev' && c.last.n === m.n) && m.q) rec(m.q.b, c.my[m.n] === m.q.ratt);
   c.last = m; c.end = Date.now() + m.left;
   renderPlayer(m, c.id, v => { c.my[m.n] = v; NET.send({ t: 'svar', id: c.id, n: m.n, v }); renderPlayer(c.last, c.id, null, c.my, c.end); }, c.my, c.end);
@@ -678,6 +701,7 @@ function clientMsg(m) {
 
 /* Elevens skärm (klassrum) och båda spelarnas skärm (duell) */
 function renderPlayer(m, me, answer, my, end) {
+  if (m.mode === 'rita') return renderRita(m, me);
   const mine = m.pl.find(p => p.id === me) || { nm: '', pts: 0, g: 0 }, rank = m.pl.findIndex(p => p.id === me) + 1, duell = m.mode === 'duell', opp = m.pl.find(p => p.id !== me);
   const sb = () => duell ? `<div class="lista" id="sb">${m.pl.map(p => `<div><b>${esc(p.nm)}${p.id === me ? ' (du)' : ''}</b><small>${p.pts} p${m.ph === 'q' && p.a ? ' · har svarat' : ''}</small></div>`).join('')}</div>` : '';
   const key = m.ph + '-' + m.n + '-' + (my[m.n] || 0);
@@ -741,36 +765,209 @@ function bindJoin(p, codeId, nmId, after) {
 }
 function visaNet(id) {
   netStop();
-  const duell = id === 'duell', ok = !!NETBANA && NETBANA.begrepp.length >= 4, namn = duell ? 'Duell' : 'Klassrumsquiz';
-  app.innerHTML = `<div class="panel"><div class="k">${namn}</div><div class="fraga">${namn}</div>
-    <p>${duell ? 'Två elever på varsin dator får samma frågor samtidigt. Den som svarar rätt snabbast får flest poäng.' : 'Hela klassen samtidigt: läraren visar frågan på tavlan och eleverna svarar på sina egna datorer eller mobiler. Snabba rätta svar ger mest poäng.'}</p></div>
+  const titel = { klassrum: 'Klassrumsquiz', duell: 'Duell', rita: 'Rita och gissa' }[id];
+  const medNamn = id !== 'klassrum', ok = !!NETBANA && NETBANA.begrepp.length >= 4;
+  const intro = { klassrum: 'Hela klassen samtidigt: läraren visar frågan på tavlan och eleverna svarar på sina egna datorer eller mobiler. Snabba rätta svar ger mest poäng.', duell: 'Två elever på varsin dator får samma frågor samtidigt. Den som svarar rätt snabbast får flest poäng.', rita: 'En elev får ett begrepp och ritar det. De andra gissar vid sina egna datorer. Rätt gissning ger poäng åt både gissaren och ritaren.' }[id];
+  const joinText = { klassrum: 'Skriv koden som står på tavlan.', duell: 'Skriv koden som din kompis fick.', rita: 'Skriv koden som läraren eller en kompis fick.' }[id];
+  const skapa = id === 'duell' ? 'Skapa duell' : 'Skapa rum';
+  app.innerHTML = `<div class="panel"><div class="k">${titel}</div><div class="fraga">${titel}</div><p>${intro}</p></div>
     <div class="two">
       <div class="panel"><div class="k">Elev – gå med</div>
-        <p class="liten" style="margin-bottom:10px">${duell ? 'Skriv koden som din kompis fick.' : 'Skriv koden som står på tavlan.'}</p>
+        <p class="liten" style="margin-bottom:10px">${joinText}</p>
         ${codeField('jqc')}${aliasField('jqn')}
         <p class="feedback fel" id="jq-e" role="alert"></p>
         <div class="row" style="margin-top:12px"><button class="btn-p" id="jq-b">Gå med</button></div></div>
-      <div class="panel"><div class="k">${duell ? 'Skapa duell' : 'Lärare – skapa rum'}</div>
-        <p class="liten" style="margin-bottom:10px">${ok ? `Frågorna tas från <b>${esc(NETBANA.namn)}</b> (${NETBANA.begrepp.length} begrepp).` : 'Gå tillbaka och välj en bana med minst fyra begrepp på startsidan först.'}</p>
-        ${duell ? aliasField('cdn') : `<div class="k" style="margin-top:6px">Antal frågor</div><div class="row" id="qn"></div><div class="k" style="margin-top:12px">Tid per fråga</div><div class="row" id="qd"></div>`}
+      <div class="panel"><div class="k">${id === 'klassrum' ? 'Lärare – skapa rum' : 'Skapa rum'}</div>
+        <p class="liten" style="margin-bottom:10px">${ok ? `Begreppen tas från <b>${esc(NETBANA.namn)}</b> (${NETBANA.begrepp.length} begrepp).` : 'Gå tillbaka och välj en bana med minst fyra begrepp på startsidan först.'}</p>
+        ${medNamn ? aliasField('cdn') : `<div class="k" style="margin-top:6px">Antal frågor</div><div class="row" id="qn"></div><div class="k" style="margin-top:12px">Tid per fråga</div><div class="row" id="qd"></div>`}
         <p class="feedback fel" id="cr-e" role="alert"></p>
-        <div class="row" style="margin-top:12px"><button class="btn-p" id="cr-b" ${ok ? '' : 'disabled'}>${duell ? 'Skapa duell' : 'Skapa rum'}</button></div></div>
+        <div class="row" style="margin-top:12px"><button class="btn-p" id="cr-b" ${ok ? '' : 'disabled'}>${skapa}</button></div></div>
     </div>
     <p class="liten"><button id="avbryt">Avbryt och gå tillbaka</button></p>`;
   $('avbryt').onclick = () => hem();
   bindJoin('jq', 'jqc', 'jqn', 'Gå med');
-  if (!duell) {
+  if (!medNamn) {
     segment('qn', [10, 15, 20], () => KN, v => { KN = v; }, '');
     segment('qd', [15, 20, 30], () => KD, v => { KD = v; }, ' s');
   }
   $('cr-b').onclick = async () => {
-    const b = $('cr-b'), e = $('cr-e'), nm = duell ? $('cdn').value.replace(/\s+/g, ' ').trim().slice(0, 16) : '';
-    if (duell && !nm) { e.textContent = 'Skriv ditt namn eller ett alias.'; return; }
-    if (duell) sset('plugga-nm', nm);
+    const b = $('cr-b'), e = $('cr-e'), nm = medNamn ? $('cdn').value.replace(/\s+/g, ' ').trim().slice(0, 16) : '';
+    if (medNamn && !nm) { e.textContent = 'Skriv ditt namn eller ett alias.'; return; }
+    if (medNamn) sset('plugga-nm', nm);
     b.disabled = true; b.textContent = 'Skapar…'; e.textContent = '';
-    try { await (duell ? hostCreate('duell', 10, 15, nm) : hostCreate('klassrum', KN, KD, '')); }
-    catch (x) { netStop(); e.textContent = x.message; b.disabled = false; b.textContent = duell ? 'Skapa duell' : 'Skapa rum'; }
+    try {
+      if (id === 'klassrum') await hostCreate('klassrum', KN, KD, '');
+      else if (id === 'duell') await hostCreate('duell', 10, 15, nm);
+      else await hostCreate('rita', 0, RDUR, nm);
+    } catch (x) { netStop(); e.textContent = x.message; b.disabled = false; b.textContent = skapa; }
   };
+}
+
+/* ---------- Rita och gissa: en ritar, de andra gissar vid sina datorer ----------
+   Värden (den som skapar rummet) har ordet och poängen. Ritaren får ordet på en egen kanal, så att de andra
+   inte ser det i meddelandena. Streck skickas i små paket och vidarebefordras av värden. */
+const RDUR = 60;                    // sekunder per runda
+
+const ritaWho = () => (H ? H.me : C.id);
+const maskOrd = ord => String(ord).split(' ').map(w => w.split('').map(() => '_').join(' ')).join('   ');
+function drawSeg(cx, cv, s) { cx.beginPath(); cx.moveTo(s[0] * cv.width, s[1] * cv.height); cx.lineTo(s[2] * cv.width, s[3] * cv.height); cx.stroke(); }
+function redraw(cv, segs) { const cx = cv.getContext('2d'); cx.clearRect(0, 0, cv.width, cv.height); cx.lineWidth = 6; cx.lineCap = 'round'; cx.strokeStyle = '#111'; segs.forEach(s => drawSeg(cx, cv, s)); }
+
+function ritaSnap() {
+  const h = H, w = h.ph === 'facit' || h.ph === 'end' ? h.word : null;
+  return { t: 's', mode: 'rita', code: h.code, ph: h.ph, round: h.round, total: h.total, drawer: h.drawer, dnm: (h.pl.get(h.drawer) || {}).nm || '',
+    dur: h.dur, left: h.ph === 'rita' ? Math.max(0, h.end - Date.now()) : 0, mask: h.mask || '', bn: h.bana.namn,
+    pl: [...h.pl.values()].map(p => ({ id: p.id, nm: p.nm, pts: p.pts, ok: !!p.ok })), gis: h.gis.slice(-40),
+    nnm: h.round + 1 < h.total ? ((h.pl.get(h.order[(h.round + 1) % h.order.length]) || {}).nm || '') : '', word: w, n: h.round };
+}
+function ritaSend() { if (NET) NET.send(ritaSnap()); hostRender(); }
+function ritaStart() {
+  const h = H; if (!h || h.ph !== 'lobby' || h.pl.size < 2) return;
+  h.order = shuf([...h.pl.keys()]); h.total = h.order.length * 2; h.round = -1; ritaNext();
+}
+function ritaNext() {
+  const h = H; clearTimeout(h.tm); h.round++;
+  if (h.round >= h.total) { h.ph = 'end'; h.drawer = null; h.word = null; return ritaSend(); }
+  h.drawer = h.order[h.round % h.order.length];
+  const kvar = h.bana.begrepp.filter(b => !h.used.has(b.ord));
+  const b = shuf(kvar.length ? kvar : h.bana.begrepp)[0];
+  if (!kvar.length) h.used.clear();
+  h.word = { ord: b.ord, def: b.def, banId: b.banId, banNamn: b.banNamn }; h.used.add(b.ord);
+  h.mask = maskOrd(b.ord); h.ph = 'rita'; h.strokes = []; h.gis = []; h.correct = new Set();
+  h.pl.forEach(p => { p.ok = false; });
+  h.end = Date.now() + h.dur * 1000;
+  if (h.drawer !== h.me) Promise.resolve(NET.priv(h.drawer, { t: 'w', n: h.round, ord: b.ord, def: b.def })).catch(e => console.warn('privat kanal', e));
+  h.tm = setTimeout(ritaFacit, h.dur * 1000);
+  ritaSend();
+}
+function ritaFacit() {
+  const h = H; if (!h || h.ph !== 'rita') return; clearTimeout(h.tm); h.ph = 'facit';
+  if (h.drawer !== h.me && h.pl.has(h.me)) rec(h.word, h.correct.has(h.me));
+  h.tm = setTimeout(ritaNext, 5000); ritaSend();
+}
+function ritaGuess(id, txt) {
+  const h = H; if (!h || h.ph !== 'rita' || id === h.drawer || h.correct.has(id) || !h.pl.has(id)) return;
+  const t = String(txt || '').replace(/\s+/g, ' ').trim().slice(0, 40); if (!t) return;
+  const p = h.pl.get(id), k = bedom(h.word.ord, t);
+  if (k === 'no') { h.gis.push({ nm: p.nm, txt: t, ok: false }); return ritaSend(); }
+  p.pts += 1; p.ok = true; h.correct.add(id);          // 1 poäng för rätt gissning
+  const d = h.pl.get(h.drawer); if (d) d.pts += 1;     // 1 poäng till ritaren för varje rätt gissning på bilden
+  h.gis.push({ nm: p.nm, txt: t, ok: true });
+  if (h.correct.size >= h.pl.size - 1) return ritaFacit();
+  ritaSend();
+}
+function ritaRestart() {
+  const h = H; clearTimeout(h.tm); h.ph = 'lobby'; h.round = -1; h.drawer = null; h.word = null; h.used = new Set(); h.gis = []; h.strokes = [];
+  h.pl.forEach(p => { p.pts = 0; p.ok = false; }); ritaSend();
+}
+/* Värden tar emot ritarens streck, sparar dem för sena deltagare och vidarebefordrar dem */
+function hostDraw(m) {
+  const h = H; if (!h || h.ph !== 'rita' || m.from !== h.drawer || m.n !== h.round) return;
+  if (m.k === 'c') h.strokes = []; else h.strokes.push(...m.segs);
+  const relay = { t: 'dr', from: m.from, n: m.n, k: m.k, segs: m.segs || [] };
+  if (NET) NET.send(relay);
+  ritaDraw(relay);
+}
+function ritaDraw(m) {
+  if (m.from === ritaWho()) return;
+  if (!RS || RS.n !== m.n) RS = { n: m.n, segs: [] };
+  const cv = $('rc');
+  if (m.k === 'c') { RS.segs = []; if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
+  RS.segs.push(...m.segs);
+  if (cv) { const cx = cv.getContext('2d'); m.segs.forEach(s => drawSeg(cx, cv, s)); }
+}
+function ritaSendDraw(n, msg) { const full = { t: 'd', from: ritaWho(), n, ...msg }; if (H) hostDraw(full); else NET.send(full); }
+function privMsg(m) { if (!C || !m || m.t !== 'w') return; C.word = m; if (C.last && C.last.mode === 'rita') renderPlayer(C.last, C.id, null, {}, C.end); }
+function ritaWordFor(m) { if (H) return H.word; if (C && C.word && C.word.n === m.round) return C.word; return null; }
+function ritaPl(m, me) {
+  return [...m.pl].sort((a, b) => b.pts - a.pts).map(p => `<div><b>${esc(p.nm)}${p.id === me ? ' (du)' : ''}</b><small>${p.pts} p${m.ph === 'rita' && p.ok ? ' · rätt' : ''}${m.ph === 'rita' && m.drawer === p.id ? ' · ritar' : ''}</small></div>`).join('');
+}
+/* Under rundan döljs rätta gissningar (de är svaret). Efter rundan visas alla gissningar. */
+function ritaGis(m) { return m.gis.map(g => `<div><b>${esc(g.nm)}</b><small>${g.ok && m.ph === 'rita' ? 'har gissat rätt' : esc(g.txt)}</small></div>`).join(''); }
+function ritaGuessState(m, me, isDrawer) {
+  const msg = $('rmsg'), inp = $('rin'), p = m.pl.find(x => x.id === me);
+  if (!msg) return;
+  if (isDrawer) { msg.className = 'feedback'; msg.textContent = 'Rita så att de andra kan gissa. Säg inte ordet.'; return; }
+  msg.className = 'feedback';
+  if (p && p.ok) { msg.className = 'feedback ratt'; msg.textContent = 'Rätt! Du fick poäng.'; if (inp) { inp.disabled = true; inp.value = ''; } }
+  else msg.textContent = '';
+}
+function renderRita(m, me) {
+  const isHost = !!H && H.me === me, isDrawer = m.ph === 'rita' && m.drawer === me;
+  const key = m.ph + '-' + m.round + '-' + (isDrawer ? 'd' : 'g');
+  if (m.ph === 'rita' && app.dataset.k === key) {   // samma runda: uppdatera bara listorna, så att teckningen finns kvar
+    if (isDrawer) { const w = ritaWordFor(m), o = $('rword'), d = $('rdef'); if (o) o.textContent = w ? w.ord : '…'; if (d) d.textContent = w ? w.def : ''; }
+    $('rpl').innerHTML = ritaPl(m, me); $('rgis').innerHTML = ritaGis(m); ritaGuessState(m, me, isDrawer); tickMP(); return;
+  }
+  clearInterval(RFL); RFL = null;
+  app.dataset.k = key;
+  const bn = esc(m.bn || '');
+  if (m.ph === 'lobby') {
+    app.innerHTML = `<div class="panel"><div class="k">Rita och gissa</div><div class="kod">${m.code}</div>
+      <p style="font-size:19px">Eleverna öppnar <b>Plugga</b>, väljer <b>Rita och gissa</b> och skriver koden under <b>Gå med</b>.</p>
+      <p class="liten">Begrepp från ${bn} · ${m.pl.length} med i rummet</p>
+      <div class="names">${m.pl.map(p => `<span>${esc(p.nm)}${p.id === me ? ' (du)' : ''}</span>`).join('')}</div>
+      <div class="row" style="margin-top:18px">${isHost ? `<button class="btn-p" id="rs" ${m.pl.length >= 2 ? '' : 'disabled'}>Starta spelet</button>` : '<span class="liten">Väntar på att spelet startas…</span>'}<button class="btn-s" id="lv">${isHost ? 'Avsluta' : 'Lämna'}</button></div></div>`;
+    if (isHost) $('rs').onclick = ritaStart;
+    $('lv').onclick = () => { netStop(); hem(); }; return;
+  }
+  if (m.ph === 'facit') {
+    app.innerHTML = `<div class="panel"><div class="k">Runda ${m.round + 1} av ${m.total}</div>
+      <div class="big">Det var: ${esc(m.word.ord)}</div><p>${esc(m.word.def)}</p>
+      <p class="liten">${esc(m.dnm)} ritade. ${m.nnm ? `Nästa ritare: <b>${esc(m.nnm)}</b>. ` : ''}Nästa runda startar strax…</p>
+      <h3 style="margin-top:14px">Vad gissade ni?</h3><div class="lista">${ritaGis(m) || '<div><small>Ingen gissade</small></div>'}</div>
+      <h3 style="margin-top:14px">Poäng</h3><div class="lista">${ritaPl(m, me)}</div>
+      <div class="row" style="margin-top:16px"><button class="btn-s" id="lv">${isHost ? 'Avsluta' : 'Lämna'}</button></div></div>`;
+    $('lv').onclick = () => { netStop(); hem(); }; return;
+  }
+  if (m.ph === 'end') {
+    // Prispall: delad plats vid lika poäng. Ordningen är 2–1–3 så att vinnaren står i mitten.
+    const nivaer = [...new Set(m.pl.map(p => p.pts))].sort((a, b) => b - a);
+    const plats = p => nivaer.indexOf(p.pts) + 1;
+    const vinnare = m.pl.filter(p => plats(p) === 1);
+    const titel = vinnare.length === 1 ? `${esc(vinnare[0].nm)} vinner med ${vinnare[0].pts} poäng!` : `Oavgjort mellan ${vinnare.map((p, i) => esc(p.nm) + (i === vinnare.length - 2 ? ' och ' : i < vinnare.length - 2 ? ', ' : '')).join('')}!`;
+    const farg = { 1: 'var(--lk-yellow)', 2: '#C8CACD', 3: '#c98a4b' }, hojd = { 1: 150, 2: 110, 3: 80 };
+    const pall = [2, 1, 3].map(k => { const g = m.pl.filter(p => plats(p) === k); if (!g.length) return '';
+      return `<div class="pall"><div class="pn">${g.map(p => esc(p.nm)).join('<br>')}</div><div class="pp" style="height:${hojd[k]}px;background:${farg[k]}">${k}</div><div class="pk">${g[0].pts} p</div></div>`; }).join('');
+    app.innerHTML = `<div class="panel"><div class="k">Slut</div><div class="big">${titel}</div>
+      <div class="podium">${pall}</div>
+      <div class="lista">${ritaPl(m, me)}</div>
+      <div class="row" style="margin-top:18px">${isHost ? '<button class="btn-p" id="dr">Ny omgång med samma spelare</button>' : ''}<button class="btn-s" id="lv">${isHost ? 'Avsluta' : 'Lämna'}</button></div></div>`;
+    if ($('dr')) $('dr').onclick = ritaRestart;
+    $('lv').onclick = () => { netStop(); hem(); }; return;
+  }
+  const w = ritaWordFor(m);
+  app.innerHTML = `<div class="panel"><div class="qh"><span>Runda ${m.round + 1} av ${m.total} · ${isDrawer ? 'Du ritar' : esc(m.dnm) + ' ritar'}</span><span class="timer" id="mt"></span></div>
+    ${isDrawer ? `<div class="k">Ditt begrepp – rita det utan att säga ordet</div><div class="fraga" id="rword">${esc(w ? w.ord : '…')}</div><p class="liten" id="rdef">${esc(w ? w.def : '')}</p>`
+      : `<div class="k">Gissa begreppet</div><div class="fraga" id="rhint">${esc(m.mask)}</div>`}
+    <canvas id="rc" width="800" height="500" style="display:block;width:100%;height:auto;aspect-ratio:8/5;background:#fff;margin-top:10px;touch-action:none;cursor:${isDrawer ? 'crosshair' : 'default'}"></canvas>
+    ${isDrawer ? '<div class="row" style="margin-top:10px"><button class="btn-s" id="rclr">Rensa teckningen</button></div>'
+      : '<form id="rf" class="row" style="margin-top:12px"><input class="in" id="rin" maxlength="40" autocomplete="off" placeholder="Skriv din gissning" style="flex:1"><button class="btn-p" type="submit">Gissa</button></form>'}
+    <p class="feedback" id="rmsg"></p>
+    <div class="two"><div><div class="k">Gissningar</div><div class="lista" id="rgis">${ritaGis(m)}</div></div><div><div class="k">Poäng</div><div class="lista" id="rpl">${ritaPl(m, me)}</div></div></div>
+    <div class="row" style="margin-top:14px"><button class="btn-s" id="lv">${isHost ? 'Avsluta' : 'Lämna'}</button></div></div>`;
+  const cv = $('rc'), cx = cv.getContext('2d');
+  cx.lineWidth = 6; cx.lineCap = 'round'; cx.strokeStyle = '#111';
+  if (!RS || RS.n !== m.round) RS = { n: m.round, segs: [] };
+  redraw(cv, RS.segs);
+  ritaGuessState(m, me, isDrawer);
+  if (isDrawer) {
+    let last = null, pend = [];
+    const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
+    cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); last = pos(e); };
+    cv.onpointermove = e => { if (!last) return; const p = pos(e), s = [last[0], last[1], p[0], p[1]]; drawSeg(cx, cv, s); RS.segs.push(s); pend.push(s); last = p; };
+    cv.onpointerup = cv.onpointercancel = () => { last = null; };
+    RFL = setInterval(() => { if (pend.length) { ritaSendDraw(m.round, { k: 's', segs: pend }); pend = []; } }, 120);
+    $('rclr').onclick = () => { cx.clearRect(0, 0, cv.width, cv.height); RS.segs = []; pend = []; ritaSendDraw(m.round, { k: 'c' }); };
+  }
+  const f = $('rf');
+  if (f) f.onsubmit = e => {
+    e.preventDefault();
+    const inp = $('rin'), txt = inp.value.trim(); if (!txt) return; inp.value = '';
+    if (isHost) ritaGuess(me, txt); else NET.send({ t: 'gis', id: me, n: m.round, txt });
+  };
+  $('lv').onclick = () => { netStop(); hem(); };
+  tickMP();
 }
 
 /* Tangenterna 1–4 väljer svar i Flerval och Enter går vidare */
