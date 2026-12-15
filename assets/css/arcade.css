@@ -251,6 +251,8 @@ input.select{padding:0 12px;flex:none;width:100%}
 .file-btn{position:relative;overflow:hidden;white-space:normal;text-align:center;height:auto;min-height:44px;padding-block:8px}
 .file-btn input{position:absolute;inset:0;opacity:0;cursor:pointer}
 .file-btn:focus-within{outline:3px solid var(--lk-yellow);outline-offset:2px}
+.ai-hjalp{display:flex;flex-direction:column;gap:10px;margin:4px 0 12px;padding:14px 16px;border:1px solid var(--lk-lavender);border-left-width:4px;border-radius:4px;background:rgba(132,138,196,.12);font-size:15px}
+.ai-hjalp a{color:var(--lk-yellow)}
 .preview{display:flex;flex-direction:column;gap:10px;font-size:15px}
 .preview:empty{display:none}
 .ok{color:var(--lk-mint)}

@@ -1,5 +1,5 @@
 -- Lärarnas egna banor (lärarsidan larare.html).
--- Lärare loggar in med sitt Google-konto. Bara konton som slutar på @utb.lidkoping.se och som
+-- Lärare loggar in med sitt Google-konto. Bara lärarkonton på @utb.lidkoping.se (fornamn.efternamn) som
 -- loggat in via Google får skapa banor, och var och en kan bara ändra och ta bort sina egna.
 -- En bana är antingen bara för den som har länken (publik = false) eller synlig i alla spel (publik = true).
 -- Kör en gång i Supabase: SQL Editor -> New query -> klistra in -> Run. Filen går att köra igen.
@@ -24,12 +24,14 @@ create table if not exists public."ArcadeBana" (
 create index if not exists arcadebana_publik on public."ArcadeBana" (publik, kurs, namn);
 create index if not exists arcadebana_agare on public."ArcadeBana" (agare);
 
--- Är den inloggade en lärare? Google-inloggning + skolans domän. Kontrolleras i databasen,
--- så det spelar ingen roll vad sidan i webbläsaren säger.
+-- Är den inloggade en lärare? Google-inloggning + skolans domän + lärarnas adressformat.
+-- Elever har också konton på @utb.lidkoping.se, men lärarna har fornamn.efternamn (en punkt före @)
+-- och eleverna ett annat format. Kontrolleras i databasen, så det spelar ingen roll vad sidan säger.
+-- Samma regel finns i larare.html (arLarare) för att kunna visa ett tydligt meddelande.
 create or replace function public.ar_larare() returns boolean
 language sql stable set search_path = '' as $$
   select coalesce(auth.jwt() -> 'app_metadata' ->> 'provider', '') = 'google'
-     and lower(coalesce(auth.jwt() ->> 'email', '')) like '%@utb.lidkoping.se'
+     and lower(coalesce(auth.jwt() ->> 'email', '')) ~ '^[^@.]+(\.[^@.]+)+@utb\.lidkoping\.se$'
 $$;
 
 create or replace function public.arcadebana_uppdaterad() returns trigger

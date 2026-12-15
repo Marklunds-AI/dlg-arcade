@@ -90,6 +90,14 @@
             <div class="field">
               <span id="b-text-label">Begreppen</span>
               <p class="hint-text" id="b-hjalp"></p>
+              <div class="ai-hjalp" id="ai-hjalp">
+                <p><b>Få hjälp av Banskaparen (AI).</b> Den skriver begrepp och förklaringar, gör förklaringar till dina egna ord eller granskar din lista. Banskaparen öppnas i ett eget fönster. Kopiera den grå rutan där och tryck sedan <i>Klistra in från Banskaparen</i> här.</p>
+                <div class="file-row">
+                  <button type="button" class="btn btn-secondary btn-md" id="ai-oppna">Öppna Banskaparen</button>
+                  <button type="button" class="btn btn-secondary btn-md" id="ai-klistra">Klistra in från Banskaparen</button>
+                </div>
+                <p class="hint-text" id="ai-msg" aria-live="polite">Svaren kommer från en AI. Granska alltid begreppen innan du sparar banan.</p>
+              </div>
               <textarea class="textarea" id="b-text" rows="9" aria-labelledby="b-text-label" spellcheck="false"></textarea>
               <div class="file-row">
                 <label class="btn btn-secondary btn-md file-btn">Välj fil<input type="file" id="b-fil" accept=".docx,.xlsx,.pdf,.odt,.ods,.csv,.txt,.tsv"></label>
@@ -285,12 +293,14 @@ loadSharedBanor().then(() => { renderAllaBanor(); fillBanor(); renderShare(); })
 
 /* ---------- Ladda upp egna banor ----------
    Inloggning med Google via Supabase Auth. Databasen (supabase/larar-banor.sql) släpper bara
-   in konton på LARAR_DOMAN som loggat in med Google – kontrollen här i sidan är bara för att
+   in lärarkonton (fornamn.efternamn@LARAR_DOMAN) som loggat in med Google – elever har också konton
+   på domänen, men i ett annat format. Kontrollen här i sidan är bara för att
    kunna visa ett tydligt meddelande. */
 const LARAR_DOMAN = 'utb.lidkoping.se';
 const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce' } }) : null;
 let user = null, editId = null, typ = 'begrepp', sprak = 'es-ES', parsed = { begrepp: [], fel: [] };
-const isTeacher = u => !!u && (u.email || '').toLowerCase().endsWith('@' + LARAR_DOMAN);
+// Samma regel som ar_larare() i supabase/larar-banor.sql: en punkt i namnet före @, som fornamn.efternamn.
+const isTeacher = u => !!u && /^[^@.]+(\.[^@.]+)+@utb\.lidkoping\.se$/.test((u.email || '').toLowerCase());
 
 // Språken i ¡Habla! (samma koder som sprak i banor.js och kontrollen i larar-banor.sql)
 // artikel och tecken används för att känna igen vilken kolumn i en uppladdad fil som är språket.
@@ -450,7 +460,96 @@ function setTyp(ny, nySprak = sprak) {
 }
 $('#b-typ').addEventListener('click', e => { const b = e.target.closest('[data-typ]'); if (b) setTyp(b.dataset.typ); });
 $('#b-sprak').addEventListener('click', e => { const b = e.target.closest('[data-sprak]'); if (b) setTyp('sprak', b.dataset.sprak); });
-$('#b-text').addEventListener('input', () => { parsed.csv = false; renderPreview(); });
+// Banskaparen lägger "# Namn: …" och "# Kurs: …" överst i sitt kodblock, så att de följer med när
+// läraren kopierar rutan. Raderna plockas ut ur listan och fyller tomma fält för namn och kurs.
+// Tål varianter som "Namn: …", "**Kurs:** …" och "Förslag på namn: …", men inte rader med ; eller tab
+// (de är begrepp).
+const NAMN_KURS = /^\s*#*\s*[*_]*\s*(?:förslag på\s+)?(namn|kurs)(?:\s+på\s+banan)?\s*[*_]*\s*:\s*[*_]*\s*(.*?)\s*[*_]*\s*$/i;
+const arNamnKurs = rad => !/[;\t]/.test(rad) && NAMN_KURS.test(rad);
+function skiljNamnKurs(text) {
+  const ut = { namn: '', kurs: '' };
+  const kvar = text.split(/\r?\n/).filter(rad => {
+    if (!arNamnKurs(rad)) return true;
+    const m = rad.match(NAMN_KURS);
+    ut[m[1].toLowerCase()] = m[2].trim();
+    return false;
+  });
+  ut.text = kvar.join('\n').replace(/^\n+/, '');
+  return ut;
+}
+function fyllNamnKurs(namn, kurs) {
+  const fyllda = [];
+  if (namn && !$('#b-namn').value.trim()) { $('#b-namn').value = namn.slice(0, 60); fyllda.push('namnet'); }
+  if (kurs && !$('#b-kurs').value.trim()) { $('#b-kurs').value = kurs.slice(0, 40); fyllda.push('kursen'); }
+  return fyllda;
+}
+$('#b-text').addEventListener('input', () => {
+  const ta = $('#b-text');
+  if (ta.value.split(/\r?\n/).some(arNamnKurs)) {
+    const m = skiljNamnKurs(ta.value);
+    ta.value = m.text;
+    fyllNamnKurs(m.namn, m.kurs);
+  }
+  parsed.csv = false; renderPreview();
+});
+
+/* ---------- Banskaparen (AI-assistent i kommunens Intric) ----------
+   Intric tillåter bara inbäddning på domäner som supporten godkänt, så tills vidare öppnas
+   widgeten i ett eget fönster bredvid sidan. Widgeten kan inte prata med sidan, så läraren
+   kopierar svaret och vi läser det från urklipp. Godkänns domänen kan fönstret bytas mot en
+   iframe med samma adress – inklistringen fungerar likadant. */
+const BANSKAPAREN = 'https://lidkoping.intric.ai/widget/3ccacd3e-3cad-4670-ba9a-84947d3826dc';
+
+$('#ai-oppna').addEventListener('click', () => {
+  const b = 460, h = Math.min(820, screen.availHeight - 80);
+  const left = Math.max(0, (screen.availLeft || 0) + screen.availWidth - b - 20);
+  const w = window.open(BANSKAPAREN, 'banskaparen', `popup,width=${b},height=${h},left=${left},top=60`);
+  if (w) { w.focus(); return; }
+  // Popup blockerad: lämna inte sidan (då försvinner det läraren skrivit), visa en länk i stället.
+  $('#ai-msg').innerHTML = `Webbläsaren stoppade fönstret. <a href="${BANSKAPAREN}" target="_blank" rel="noopener">Öppna Banskaparen i en ny flik</a>.`;
+});
+
+// Tolkar ett svar från Banskaparen: kodblock med "Begrepp ; Förklaring", ev. ett kodblock med
+// lucktext ([hakparenteser]) och raderna "Förslag på namn:" / "Förslag på kurs:".
+function tolkaBanskaparen(text) {
+  text = text.replace(/\r\n?/g, '\n');
+  const block = [...text.matchAll(/```[^\n]*\n([\s\S]*?)```/g)].map(m => m[1].trim());
+  const delar = block.length ? block : [text.replace(/^\s*Förslag på (namn|kurs):.*$/gim, '').trim()];
+  const arLista = t => { const r = t.split('\n').filter(s => s.trim()); return r.length && r.filter(s => /;|\t/.test(s)).length / r.length >= 0.5; };
+  const meta = skiljNamnKurs(delar.find(t => arLista(skiljNamnKurs(t).text)) || '');
+  const lista = meta.text.trim();
+  const luck = delar.find(t => !arLista(skiljNamnKurs(t).text) && /\[[^\]]+\]/.test(t)) || '';
+  // Äldre format: "Förslag på namn/kurs:" efter kodblocket (följer bara med om hela svaret kopieras).
+  const namn = meta.namn || (text.match(/^\s*\**Förslag på namn:?\**:?\s*(.+)$/im) || [])[1];
+  const kurs = meta.kurs || (text.match(/^\s*\**Förslag på kurs:?\**:?\s*(.+)$/im) || [])[1];
+  return { lista, luck, namn: namn && namn.trim(), kurs: kurs && kurs.trim() };
+}
+
+$('#ai-klistra').addEventListener('click', async () => {
+  const msg = $('#ai-msg');
+  let text = '';
+  try { text = await navigator.clipboard.readText(); }
+  catch { msg.textContent = 'Webbläsaren lät inte sidan läsa urklipp. Klicka i rutan nedanför och klistra in med Ctrl+V (Cmd+V på Mac).'; $('#b-text').focus(); return; }
+  const r = tolkaBanskaparen(text || '');
+  if (!r.lista && !r.luck) { msg.textContent = 'Hittade ingen lista i urklipp. Tryck på kopieringsknappen i Banskaparens grå ruta och försök igen.'; return; }
+  const gjort = [];
+  if (r.lista) {
+    const nu = $('#b-text').value.trim();
+    if (nu && nu !== r.lista && !confirm('Ersätta det som står i rutan med listan från Banskaparen?')) return;
+    $('#b-text').value = r.lista;
+    $('#b-text').dispatchEvent(new Event('input'));
+    gjort.push(typ === 'sprak' ? 'glosorna' : 'begreppen');
+  }
+  if (r.luck && typ === 'sprak') {
+    $('#b-luck').value = r.luck;
+    $('#b-luck').dispatchEvent(new Event('input'));
+    gjort.push('lucktexten');
+  }
+  gjort.push(...fyllNamnKurs(r.namn, r.kurs));
+  msg.textContent = gjort.length
+    ? `Klistrade in ${gjort.join(', ').replace(/, ([^,]*)$/, ' och $1')}. Granska begreppen innan du sparar.`
+    : 'Det fanns inget nytt att klistra in.';
+});
 
 // Filer: Word, Excel, PDF och text läses av assets/js/dokument.js. Texten hamnar i rutan,
 // så att läraren ser och kan rätta det som lästes in innan banan sparas.
@@ -494,7 +593,7 @@ $('#b-avbryt').addEventListener('click', () => { resetForm(); $('#b-msg').textCo
 const dbFel = e => /PGRST20[25]|42P01|42883|does not exist|schema cache/i.test((e.message || '') + (e.code || ''))
   ? 'Databasen är inte förberedd än. Kör supabase/larar-banor.sql i Supabase.'
   : /row-level security|42501|permission/i.test((e.message || '') + (e.code || ''))
-  ? `Bara lärarkonton på @${LARAR_DOMAN} kan spara banor.`
+  ? `Bara lärarkonton (fornamn.efternamn@${LARAR_DOMAN}) kan spara banor.`
   : 'Det gick inte att spara: ' + (e.message || e);
 
 $('#ban-form').addEventListener('submit', async e => {
@@ -593,7 +692,7 @@ function renderLogin() {
       redirectTo: location.origin + location.pathname + '#egna',
       queryParams: { hd: LARAR_DOMAN, prompt: 'select_account' } } }));
   } else if (!isTeacher(user)) {
-    box.innerHTML = `<p class="warn">Du är inloggad som <b>${esc(user.email)}</b>. Bara konton på @${LARAR_DOMAN} kan ladda upp banor.</p>
+    box.innerHTML = `<p class="warn">Du är inloggad som <b>${esc(user.email)}</b>. Bara lärarkonton (fornamn.efternamn@${LARAR_DOMAN}) kan ladda upp banor. Elever kan spela banorna men inte ladda upp egna.</p>
       <button class="btn btn-secondary" id="g-logout">Logga ut och byt konto</button>`;
     $('#g-logout').addEventListener('click', () => sb.auth.signOut());
   } else {
