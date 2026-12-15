@@ -68,7 +68,7 @@
     <div class="plugga">
       <div class="k">Plugga</div>
       <h1>Plugga begrepp</h1>
-      <p class="ingress">Välj en bana och en övning. Det du missar sparas i webbläsaren, så att du kan repetera det senare.</p>
+      <p class="ingress">Välj ämne, bana och övning. Det du missar sparas i webbläsaren, så att du kan repetera det senare.</p>
       <div id="app"></div>
     </div>
   </main>
@@ -91,6 +91,7 @@ const KEY = 'dlg_plugga_missade';   // { "banId|ord": { ord, def, banId, banNamn
 const RUNDA = 10;                   // frågor per omgång i Flerval och Skriv
 
 const app = document.getElementById('app');
+let AMNE = null;                    // vald ämnesgrupp (kurs) eller '__rep'
 let BANA = null;                    // vald bana: { id, namn, begrepp: [{ ord, def, banId, banNamn }] }
 let R = null;                       // aktuell övning
 let lage = 'def';                   // Flerval: 'def' = välj begrepp, 'ord' = välj förklaring
@@ -153,34 +154,46 @@ function hem(varning = '') {
   const lista = banor(), grupper = {};
   lista.forEach(b => { (grupper[b.kurs || 'Övrigt'] ||= []).push(b); });
   const miss = missadeLista(), antal = miss.length;
+  const amnen = Object.keys(grupper);
+  // Standardval: första ämnet. Repetera väljs bara när användaren väljer det.
+  if (!AMNE || (AMNE !== '__rep' && !grupper[AMNE])) AMNE = amnen[0] || '__rep';
+  if (AMNE === '__rep' && !antal) AMNE = amnen[0] || null;
+  const aktuella = AMNE && AMNE !== '__rep' ? grupper[AMNE] : [];
   app.innerHTML = `
     <div class="panel">
-      <div class="k">1. Välj bana</div>
-      <select id="bana" aria-label="Bana">
-        ${antal ? `<option value="__rep">Repetera missade begrepp (${antal})</option>` : ''}
-        ${Object.entries(grupper).map(([kurs, l]) => `<optgroup label="${esc(kurs)}">${l.map(b => `<option value="${esc(b.id)}" ${BANA && BANA.id === b.id ? 'selected' : ''}>${esc(b.namn)} (${b.begrepp.length})</option>`).join('')}</optgroup>`).join('')}
+      <div class="k">1. Välj ämne</div>
+      <select id="amne" aria-label="Ämne">
+        ${antal ? `<option value="__rep" ${AMNE === '__rep' ? 'selected' : ''}>Repetera missade begrepp (${antal})</option>` : ''}
+        ${amnen.map(k => `<option value="${esc(k)}" ${AMNE === k ? 'selected' : ''}>${esc(k)} (${grupper[k].length} ${grupper[k].length === 1 ? 'bana' : 'banor'})</option>`).join('')}
       </select>
     </div>
+    ${AMNE !== '__rep' ? `<div class="panel">
+      <div class="k">2. Välj bana</div>
+      <select id="bana" aria-label="Bana">
+        ${aktuella.map(b => `<option value="${esc(b.id)}" ${BANA && BANA.id === b.id ? 'selected' : ''}>${esc(b.namn)} (${b.begrepp.length} begrepp)</option>`).join('')}
+      </select>
+    </div>` : ''}
     <div class="panel">
-      <div class="k">2. Välj övning</div>
+      <div class="k">3. Välj övning</div>
       <div class="moder">${MODER.map(m => `<button class="mod" data-m="${m.id}"><b>${m.namn}</b><span>${m.text}</span></button>`).join('')}</div>
       <div class="row" style="margin-top:14px"><label class="liten">Flerval visar:&nbsp;<select id="lage" aria-label="Flervalets riktning">
         <option value="def" ${lage === 'def' ? 'selected' : ''}>förklaringen, välj begreppet</option>
         <option value="ord" ${lage === 'ord' ? 'selected' : ''}>begreppet, välj förklaringen</option>
       </select></label></div>
     </div>
-    ${antal ? `<div class="panel"><div class="k">Repetera</div><p>Du har ${antal} begrepp du missat. Välj "Repetera missade begrepp" i listan ovan.</p>
+    ${antal ? `<div class="panel"><div class="k">Repetera</div><p>Du har ${antal} begrepp du missat. Välj "Repetera missade begrepp" under 1. Välj ämne.</p>
       <p class="liten" style="margin-top:12px"><button id="rensa">Rensa sparade missade begrepp</button></p></div>` : ''}
     ${varning ? `<p class="feedback fel">${esc(varning)}</p>` : ''}`;
 
   app.querySelectorAll('.mod').forEach(b => b.onclick = () => startMod(b.dataset.m));
+  document.getElementById('amne').onchange = e => { AMNE = e.target.value; hem(); };
+  document.getElementById('lage').onchange = e => { lage = e.target.value; };
   const rensa = document.getElementById('rensa');
   if (rensa) rensa.onclick = () => { if (confirm('Rensa alla sparade missade begrepp i den här webbläsaren?')) { sparaMissade({}); hem(); } };
 }
 
 function valdBana() {
-  const v = document.getElementById('bana').value;
-  const b = v === '__rep' ? repBana() : DLGSpel.banaById(v);
+  const b = AMNE === '__rep' ? repBana() : DLGSpel.banaById(document.getElementById('bana').value);
   return b ? forBana(b) : null;
 }
 
@@ -218,7 +231,7 @@ function slutSkarm(rubrik, resultat, miss, omstart) {
     </div></div>`;
   document.getElementById('igen').onclick = omstart;
   const rep = document.getElementById('rep');
-  if (rep) rep.onclick = () => { hem(); document.getElementById('bana').value = '__rep'; };
+  if (rep) rep.onclick = () => { AMNE = '__rep'; hem(); };
   document.getElementById('byt').onclick = () => hem();
 }
 
