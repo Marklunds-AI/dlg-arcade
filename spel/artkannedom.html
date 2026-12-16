@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Artkännedom – öva</title>
-<meta name="claude:search" content="Övningsspel i artkännedom för gymnasieelever inför ett artförhör i skogen. Eleven tränar på att känna igen 39 svenska arter från bilder – träd, växter, däggdjur, fåglar och insekter – med artkort, flervalsquiz, tidsjakt, stavningsövning, memory, provläge, parövningen Beskriv och gissa samt klassrumsquiz och duell i realtid. Mörkgrön skogsinspirerad design med foton.">
+<meta name="claude:search" content="Övningsspel i artkännedom för gymnasieelever inför ett artförhör i skogen. Eleven tränar på att känna igen 39 svenska arter från bilder – träd, växter, däggdjur, fåglar och insekter – med artkort, flervalsquiz, tidsjakt, stavningsövning, memory, provläge, parövningen Beskriv och gissa samt klassrumsquiz, duell och Rita och gissa i realtid. Mörkgrön skogsinspirerad design med foton.">
 <script>try{if(window.self!==window.top)document.documentElement.classList.add("embed")}catch(e){document.documentElement.classList.add("embed")}</script>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Zilla+Slab:wght@600;700&display=swap" rel="stylesheet">
@@ -53,7 +53,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .sets{display:flex;gap:8px;overflow-x:auto;padding:14px 0 6px;scrollbar-width:thin}
 .sets button{flex:none;border-radius:99px;font-size:15px;min-height:40px;padding:6px 14px}
 .sets button[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#fff}
-.tabs{display:flex;gap:4px;border-bottom:2px solid var(--line);overflow-x:auto;margin-top:6px}
+.tabs{display:flex;flex-wrap:wrap;gap:0 4px;border-bottom:2px solid var(--line);margin-top:6px}
 .tabs a{flex:none;padding:12px 14px;font-weight:700;color:var(--mut);text-decoration:none;border-bottom:4px solid transparent;margin-bottom:-2px}
 .tabs a[aria-current=page]{color:var(--fg2);border-color:var(--red)}
 </style>
@@ -64,7 +64,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 <nav class="wrap" aria-label="Artgrupp och övning">
 <div class="sets" id="sets"></div>
 <div class="tabs" id="tabs">
-<a href="#lar">Artkort</a><a href="#flerval">Flerval</a><a href="#skriv">Skriv namnet</a><a href="#memory">Memory</a><a href="#prov">Provläge</a><a href="#beskriv">Beskriv och gissa</a><a href="#klassrum">Klassrumsquiz</a><a href="#duell">Duell</a>
+<a href="#lar">Artkort</a><a href="#flerval">Flerval</a><a href="#skriv">Skriv namnet</a><a href="#memory">Memory</a><a href="#prov">Provläge</a><a href="#beskriv">Beskriv och gissa</a><a href="#klassrum">Klassrumsquiz</a><a href="#duell">Duell</a><a href="#rita">Rita och gissa</a>
 </div>
 </nav>
 
@@ -130,6 +130,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .board .me{outline:3px solid var(--red)}
 .bgname{font-family:"Zilla Slab",serif;font-size:clamp(40px,6vw,60px);color:var(--fg2);line-height:1}
 .bgtips{margin:8px 0 0;padding-left:20px}
+.rita2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;align-items:start}
+@media(max-width:760px){.rita2{grid-template-columns:1fr}}
+.rita2 canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:68vh;background:#fff;border:2px solid var(--line);border-radius:14px;touch-action:none}
 .note{color:var(--mut);font-size:15px}
 </style>
 <main class="wrap stage" id="app" aria-live="polite"></main>
@@ -343,20 +346,26 @@ const sget=k=>{try{return JSON.parse(localStorage.getItem(k)||'null')}catch(e){r
 const sset=(k,v)=>{try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}};
 const myPid=()=>{const tp=TESTNET&&new URLSearchParams(location.search).get('pid');if(tp)return tp;let p=sget('artq-pid');if(!p){p=Math.random().toString(36).slice(2,10);sset('artq-pid',p)}return p};
 let NET=null,H=null,C=null,TICK=null;
-function netStop(){if(H)clearTimeout(H.tm);clearInterval(TICK);try{NET&&NET.close()}catch(e){}NET=null;H=null;C=null}
+let RFL=null,RS=null;
+function netStop(){if(H)clearTimeout(H.tm);clearInterval(TICK);clearInterval(RFL);RFL=null;RS=null;try{NET&&NET.close()}catch(e){}NET=null;H=null;C=null}
 function loadSB(){if(window.supabase)return Promise.resolve();return new Promise((ok,fel)=>{const s=document.createElement('script');s.src=SB_JS;s.onload=ok;s.onerror=()=>fel(new Error('Kunde inte ansluta. Kontrollera att datorn är uppkopplad mot internet.'));document.head.appendChild(s)})}
-async function openNet(code,host,onMsg){
+async function openNet(code,host,onMsg,opt={}){
  if(TESTNET){const a=new BroadcastChannel('artq-'+code),b=new BroadcastChannel('artq-'+code+'-ut');
-  if(host){a.onmessage=e=>onMsg(e.data);return{send:m=>b.postMessage(m),close:()=>{a.close();b.close()}}}
-  b.onmessage=e=>onMsg(e.data);return{send:m=>a.postMessage(m),close:()=>{a.close();b.close()}}}
+  if(host){a.onmessage=e=>onMsg(e.data);return{send:m=>b.postMessage(m),priv:(pid,m)=>{const c=new BroadcastChannel('artq-'+code+'-w-'+pid);c.postMessage(m);c.close()},close:()=>{a.close();b.close()}}}
+  const pw=opt.pid?new BroadcastChannel('artq-'+code+'-w-'+opt.pid):null;if(pw)pw.onmessage=e=>opt.onPriv&&opt.onPriv(e.data);
+  b.onmessage=e=>onMsg(e.data);return{send:m=>a.postMessage(m),close:()=>{a.close();b.close();if(pw)pw.close()}}}
  await loadSB();
  const sb=window.supabase.createClient(SB_URL,SB_KEY,{auth:{persistSession:false,autoRefreshToken:false}});
  const sub=ch=>new Promise((ok,fel)=>{const t=setTimeout(()=>fel(new Error('Fick ingen kontakt med servern. Försök igen – och använd DLGarcade om det inte fungerar här.')),10000);
   ch.subscribe(s=>{if(s==='SUBSCRIBED'){clearTimeout(t);ok()}else if(s==='CHANNEL_ERROR'||s==='TIMED_OUT'){clearTimeout(t);fel(new Error('Kunde inte ansluta ('+s+').'))}})});
  const cfg={config:{broadcast:{self:false}}};
  if(host){const inC=sb.channel('artq:'+code,cfg).on('broadcast',{event:'m'},({payload})=>onMsg(payload)),ut=sb.channel('artq:'+code+':ut',cfg);
-  await Promise.all([sub(inC),sub(ut)]);return{send:m=>ut.send({type:'broadcast',event:'m',payload:m}),close:()=>sb.removeAllChannels()}}
+  await Promise.all([sub(inC),sub(ut)]);const pch=new Map();
+  return{send:m=>ut.send({type:'broadcast',event:'m',payload:m}),
+   priv:async(pid,m)=>{let c=pch.get(pid);if(!c){c=sb.channel('artq:'+code+':w:'+pid,cfg);pch.set(pid,c);await sub(c)}c.send({type:'broadcast',event:'w',payload:m})},
+   close:()=>sb.removeAllChannels()}}
  const ut=sb.channel('artq:'+code+':ut',cfg).on('broadcast',{event:'m'},({payload})=>onMsg(payload));await sub(ut);
+ if(opt.pid)sb.channel('artq:'+code+':w:'+opt.pid,cfg).on('broadcast',{event:'w'},({payload})=>opt.onPriv&&opt.onPriv(payload)).subscribe();
  const inC=sb.channel('artq:'+code);return{send:m=>inC.httpSend('m',m).catch(e=>console.warn('httpSend',e)),close:()=>sb.removeAllChannels()}}
 
 /* Värd: lärarens tavla (quiz) eller den som skapade duellen */
@@ -365,11 +374,15 @@ function snap(){const h=H,q=h.n>=0&&h.n<h.q.length?h.q[h.n]:null,rev=h.ph==='rev
  return{t:'s',mode:h.mode,code:h.code,ph:h.ph,n:h.n,tot:h.q.length,dur:h.dur,left:h.ph==='q'?Math.max(0,h.end-Date.now()):0,
   q:q&&h.ph!=='lobby'?{im:q.im,o:q.o,sp:rev?q.sp:0}:null,
   pl:[...h.pl.values()].sort((a,b)=>(h.ph==='q'?b.pts-b.g-(a.pts-a.g):b.pts-a.pts)).map(p=>({id:p.id,nm:p.nm,pts:h.ph==='q'?p.pts-p.g:p.pts,g:rev?p.g:0,ok:rev?p.ok:false,a:h.ph==='q'&&h.ans.has(p.id)}))}}
-function hostSend(){if(NET)NET.send(snap());hostRender()}
+function hostSend(){if(H&&H.mode==='rita')return ritaSend();if(NET)NET.send(snap());hostRender()}
 function hostMsg(m){const h=H;if(!h||!m)return;
  if(m.t==='hej'&&m.id){let p=h.pl.get(m.id);const nm=String(m.nm||'Elev').replace(/\s+/g,' ').trim().slice(0,16)||'Elev';
-  if(!p){if(h.mode==='duel'&&h.pl.size>=2){NET.send({t:'nej',id:m.id,why:'Duellen har redan två spelare.'});return}p={id:m.id,nm,pts:0,g:0,ok:false};h.pl.set(m.id,p)}else p.nm=nm;hostSend();return}
- if(m.t==='svar')hostAns(m.id,m.n,m.v)}
+  if(!p){if(h.mode==='duel'&&h.pl.size>=2){NET.send({t:'nej',id:m.id,why:'Duellen har redan två spelare.'});return}p={id:m.id,nm,pts:0,g:0,ok:false};h.pl.set(m.id,p);
+   if(h.mode==='rita'&&(h.ph==='rita'||h.ph==='facit')){h.order.push(m.id);h.total+=h.varv}
+   if(h.mode==='rita'&&h.ph==='rita')NET.send({t:'full',to:m.id,n:h.round,segs:h.strokes})}else p.nm=nm;hostSend();return}
+ if(m.t==='svar')hostAns(m.id,m.n,m.v);
+ if(m.t==='gis')ritaGuess(m.id,m.txt);
+ if(m.t==='d')hostDraw(m)}
 function hostAns(id,n,v){const h=H;if(!h||h.ph!=='q'||n!==h.n||h.ans.has(id)||!h.pl.has(id))return;
  const q=h.q[h.n],frac=Math.max(0,Math.min(1,(h.end-Date.now())/(h.dur*1000))),p=h.pl.get(id),ok=v===q.sp;
  h.ans.set(id,v);p.ok=ok;p.g=ok?500+Math.round(500*frac):0;p.pts+=p.g;
@@ -384,12 +397,14 @@ function hostReveal(){const h=H;if(!h||h.ph!=='q')return;clearTimeout(h.tm);h.ph
 function hostRestart(){const h=H;h.q=makeQs(h.q.length);h.n=-1;h.pl.forEach(p=>{p.pts=0;p.g=0;p.ok=false});h.ph='lobby';hostSend()}
 async function hostCreate(mode,nq,dur,nm){netStop();const code=nyKod();
  H={mode,code,pl:new Map(),q:makeQs(nq),n:-1,ph:'lobby',dur,ans:new Map(),cnt:[],my:{}};
- if(mode==='duel'){H.me=myPid();H.pl.set(H.me,{id:H.me,nm,pts:0,g:0,ok:false})}
+ if(mode==='rita'){H.pool=ids();H.varv=dur>0?RVARV:1;H.dur=RDUR;H.used=new Set();H.gis=[];H.strokes=[];H.order=[];H.total=0;H.round=-1;H.correct=new Set()}
+ if(mode==='duel'||mode==='rita'){H.me=myPid();H.pl.set(H.me,{id:H.me,nm,pts:0,g:0,ok:false})}
  const h=H;const net=await openNet(code,true,hostMsg);if(H!==h){net.close();return}NET=net;
  TICK=setInterval(tickMP,250);hostSend()}
 
 /* Lärarens tavla */
 function hostRender(){const h=H;if(!h)return;
+ if(h.mode==='rita')return renderRita(ritaSnap(),h.me);
  if(h.mode==='duel')return renderPlayer(snap(),h.me,v=>{h.my[h.n]=v;hostAns(h.me,h.n,v)},h.my,h.end);
  const key=h.ph+'-'+h.n;
  if(h.ph==='q'&&app.dataset.k===key){$('#cnt').textContent=`${h.ans.size} av ${h.pl.size} har svarat`;return}
@@ -415,18 +430,21 @@ function hostRender(){const h=H;if(!h)return;
 
 /* Elev: gå med */
 async function clientJoin(code,nm){netStop();C={code,id:myPid(),nm,my:{},joined:false};const c=C;
- const net=await openNet(code,false,clientMsg);if(C!==c){net.close();return}NET=net;
+ const net=await openNet(code,false,clientMsg,{pid:c.id,onPriv:privMsg});if(C!==c){net.close();return}NET=net;
  await new Promise((ok,fel)=>{let n=0;c.ok=ok;c.fel=fel;const hej=()=>{if(C!==c||c.joined)return;if(n++>=4)return fel(new Error(`Hittar inget rum med koden ${code}. Kontrollera koden och att rummet är startat.`));NET.send({t:'hej',id:c.id,nm});setTimeout(hej,2500)};hej()});
  TICK=setInterval(tickMP,250)}
 function clientMsg(m){const c=C;if(!c||!m)return;
  if(m.t==='nej'&&m.id===c.id){c.fel&&c.fel(new Error(m.why));return}
+ if(m.t==='dr')return ritaDraw(m);
+ if(m.t==='full'){if(m.to===c.id){RS={n:m.n,segs:m.segs.slice()};const cv=$('#rc');if(cv)redraw(cv,RS.segs)}return}
  if(m.t!=='s'||!m.pl.some(p=>p.id===c.id))return;
  if(!c.joined){c.joined=true;c.ok&&c.ok()}
+ if(m.mode==='rita'){if(m.ph==='facit'&&m.sp&&m.drawer!==c.id&&!(c.last&&c.last.ph==='facit'&&c.last.round===m.round))rec(m.sp,!!(m.pl.find(p=>p.id===c.id)||{}).ok);c.last=m;c.end=Date.now()+m.left;return renderRita(m,c.id)}
  if(m.ph==='rev'&&c.last&&!(c.last.ph==='rev'&&c.last.n===m.n)&&m.q)rec(m.q.sp,c.my[m.n]===m.q.sp);
  c.last=m;c.end=Date.now()+m.left;renderPlayer(m,c.id,v=>{c.my[m.n]=v;NET.send({t:'svar',id:c.id,n:m.n,v});renderPlayer(c.last,c.id,null,c.my,c.end)},c.my,c.end)}
 
 /* Spelarens skärm (elev i quiz, båda i duell) */
-function renderPlayer(m,me,answer,my,end){const mine=m.pl.find(p=>p.id===me)||{nm:'',pts:0},rank=m.pl.findIndex(p=>p.id===me)+1,duel=m.mode==='duel',opp=m.pl.find(p=>p.id!==me);
+function renderPlayer(m,me,answer,my,end){if(m.mode==='rita')return renderRita(m,me);const mine=m.pl.find(p=>p.id===me)||{nm:'',pts:0},rank=m.pl.findIndex(p=>p.id===me)+1,duel=m.mode==='duel',opp=m.pl.find(p=>p.id!==me);
  const sb=()=>duel?`<div class="board" id="sb">${m.pl.map(p=>`<div class="${p.id===me?'me':''}"><span></span><span>${esc(p.nm)}${p.id===me?' (du)':''}${m.ph==='q'&&p.a?' · har svarat':''}</span><b>${p.pts}</b></div>`).join('')}</div>`:'';
  const key=m.ph+'-'+m.n+'-'+(my[m.n]||0);
  if(app.dataset.k===key&&m.ph==='q'){const s=$('#sb');if(s)s.outerHTML=sb();return}
@@ -482,10 +500,104 @@ function duell(){if(H&&H.mode==='duel')return hostRender();if(C&&C.joined&&C.las
  $('#cd-b').onclick=async()=>{const b=$('#cd-b'),nm=$('#cdn').value.replace(/\s+/g,' ').trim().slice(0,16);if(!nm){$('#cd-e').textContent='Skriv ditt namn eller ett alias.';return}
   sset('artq-nm',nm);b.disabled=true;b.textContent='Skapar…';try{await hostCreate('duel',10,15,nm)}catch(x){netStop();$('#cd-e').textContent=x.message;b.disabled=false;b.textContent='Skapa duell'}}}
 
+/* ---- Rita och gissa: en ritar arten, de andra gissar vid sina datorer (samma upplägg som på Plugga) ----
+   Värden (den som skapar rummet) har arten och poängen. Ritaren får arten på en egen kanal, så att de andra
+   inte ser den i meddelandena. Streck skickas i små paket och vidarebefordras av värden. */
+const RDUR=60;let RVARV=1;
+const ritaWho=()=>(H?H.me:C.id);
+const maskOrd=ord=>String(ord).split(' ').map(w=>w.split('').map(()=>'_').join(' ')).join('   ');
+function drawSeg(cx,cv,s){cx.beginPath();cx.moveTo(s[0]*cv.width,s[1]*cv.height);cx.lineTo(s[2]*cv.width,s[3]*cv.height);cx.stroke()}
+function redraw(cv,segs){const cx=cv.getContext('2d');cx.clearRect(0,0,cv.width,cv.height);cx.lineWidth=10;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#111';segs.forEach(s=>drawSeg(cx,cv,s))}
+function ritaSnap(){const h=H,fac=h.ph==='facit'||h.ph==='end',sp=h.sp?BY[h.sp]:null,cat=sp?catOf(sp.nr):null;
+ return{t:'s',mode:'rita',code:h.code,ph:h.ph,round:h.round,total:h.total,drawer:h.drawer,dnm:(h.pl.get(h.drawer)||{}).nm||'',
+  dur:h.dur,left:h.ph==='rita'?Math.max(0,h.end-Date.now()):0,mask:h.ph==='rita'&&sp?maskOrd(sp.n):'',hint:h.ph==='rita'&&cat?cat.t:'',
+  pl:[...h.pl.values()].map(p=>({id:p.id,nm:p.nm,pts:p.pts,ok:!!p.ok})),gis:h.gis.slice(-40),
+  nnm:h.round+1<h.total?((h.pl.get(h.order[(h.round+1)%h.order.length])||{}).nm||''):'',sp:fac?h.sp:0}}
+function ritaSend(){if(NET)NET.send(ritaSnap());hostRender()}
+function ritaStart(){const h=H;if(!h||h.ph!=='lobby'||h.pl.size<2)return;h.order=shuf([...h.pl.keys()]);h.total=h.order.length*h.varv;h.round=-1;ritaNext()}
+function ritaNext(){const h=H;if(!h)return;clearTimeout(h.tm);h.round++;
+ if(h.round>=h.total){h.ph='end';h.drawer=null;h.sp=0;return ritaSend()}
+ h.drawer=h.order[h.round%h.order.length];
+ let kvar=h.pool.filter(n=>!h.used.has(n));if(!kvar.length){h.used.clear();kvar=h.pool.slice()}
+ const nr=shuf(kvar)[0];h.used.add(nr);h.sp=nr;h.ph='rita';h.strokes=[];h.gis=[];h.correct=new Set();h.pl.forEach(p=>{p.ok=false});
+ h.end=Date.now()+h.dur*1000;
+ if(h.drawer!==h.me)Promise.resolve(NET.priv(h.drawer,{t:'w',n:h.round,sp:nr})).catch(e=>console.warn('privat kanal',e));
+ h.tm=setTimeout(ritaFacit,h.dur*1000);ritaSend()}
+function ritaFacit(){const h=H;if(!h||h.ph!=='rita')return;clearTimeout(h.tm);h.ph='facit';
+ if(h.drawer!==h.me&&h.pl.has(h.me))rec(h.sp,h.correct.has(h.me));
+ h.tm=setTimeout(ritaNext,6000);ritaSend()}
+function ritaGuess(id,txt){const h=H;if(!h||h.ph!=='rita'||id===h.drawer||h.correct.has(id)||!h.pl.has(id))return;
+ const t=String(txt||'').replace(/\s+/g,' ').trim().slice(0,40);if(!t)return;
+ const p=h.pl.get(id),r=check(BY[h.sp],t);
+ if(r.k==='no'){h.gis.push({nm:p.nm,txt:t,ok:false});return ritaSend()}
+ p.pts+=1;p.ok=true;h.correct.add(id);const d=h.pl.get(h.drawer);if(d)d.pts+=1;   // 1 poäng till gissaren och 1 till ritaren
+ h.gis.push({nm:p.nm,txt:t,ok:true});
+ if(h.correct.size>=h.pl.size-1)return ritaFacit();ritaSend()}
+function ritaRestart(){const h=H;clearTimeout(h.tm);h.ph='lobby';h.round=-1;h.drawer=null;h.sp=0;h.used=new Set();h.gis=[];h.strokes=[];h.pl.forEach(p=>{p.pts=0;p.ok=false});ritaSend()}
+function hostDraw(m){const h=H;if(!h||h.ph!=='rita'||m.from!==h.drawer||m.n!==h.round)return;
+ if(m.k==='c')h.strokes=[];else h.strokes.push(...m.segs);
+ const relay={t:'dr',from:m.from,n:m.n,k:m.k,segs:m.segs||[]};if(NET)NET.send(relay);ritaDraw(relay)}
+function ritaDraw(m){if(m.from===ritaWho())return;if(!RS||RS.n!==m.n)RS={n:m.n,segs:[]};const cv=$('#rc');
+ if(m.k==='c'){RS.segs=[];if(cv)cv.getContext('2d').clearRect(0,0,cv.width,cv.height);return}
+ RS.segs.push(...m.segs);if(cv){const cx=cv.getContext('2d');cx.lineWidth=10;cx.lineCap='round';cx.strokeStyle='#111';m.segs.forEach(s=>drawSeg(cx,cv,s))}}
+function ritaSendDraw(n,msg){const full={t:'d',from:ritaWho(),n,...msg};if(H)hostDraw(full);else NET.send(full)}
+function privMsg(m){if(!C||!m||m.t!=='w')return;C.word=m;if(C.last&&C.last.mode==='rita'){app.dataset.k='';renderRita(C.last,C.id)}}
+function ritaSpFor(m){if(H)return H.sp?BY[H.sp]:null;if(C&&C.word&&C.word.n===m.round)return BY[C.word.sp];return null}
+function ritaPl(m,me){return[...m.pl].sort((a,b)=>b.pts-a.pts).map(p=>`<div class="${p.id===me?'me':''}"><span></span><span>${esc(p.nm)}${p.id===me?' (du)':''}${m.ph==='rita'&&p.ok?' · rätt':''}${m.ph==='rita'&&m.drawer===p.id?' · ritar':''}</span><b>${p.pts}</b></div>`).join('')}
+function ritaGis(m){return m.gis.map(g=>`<div><span></span><span>${esc(g.nm)}</span><b style="font-weight:400">${g.ok&&m.ph==='rita'?'har gissat rätt ✓':esc(g.txt)}</b></div>`).join('')}
+function ritaGuessState(m,me,isDrawer){const msg=$('#rmsg'),inp=$('#rin'),p=m.pl.find(x=>x.id===me);if(!msg)return;
+ if(isDrawer){msg.textContent='Rita så att de andra kan gissa. Skriv inga bokstäver och säg inte namnet.';return}
+ if(p&&p.ok){msg.innerHTML='<b style="color:var(--ok)">Rätt! Du fick en poäng.</b>';if(inp){inp.disabled=true;inp.value=''}}else msg.textContent=''}
+function renderRita(m,me){const isHost=!!H&&H.me===me,isDrawer=m.ph==='rita'&&m.drawer===me,key='r-'+m.ph+'-'+m.round+'-'+(isDrawer?'d':'g')+(isDrawer&&ritaSpFor(m)?'w':'');
+ if(m.ph==='rita'&&app.dataset.k===key){$('#rpl').innerHTML=ritaPl(m,me);$('#rgis').innerHTML=ritaGis(m);ritaGuessState(m,me,isDrawer);tickMP();return}
+ clearInterval(RFL);RFL=null;app.dataset.k=key;
+ const leave=()=>{const b=$('#lv');if(b)b.onclick=()=>{netStop();route()}};
+ if(m.ph==='lobby'){app.innerHTML=`<div class="end"><p style="margin:0">Rummets kod</p><div class="kod">${m.code}</div>
+  <p style="font-size:19px">De andra öppnar <b>Artkännedom</b>, väljer fliken <b>Rita och gissa</b> och skriver koden under <b>Gå med</b>.</p>
+  <p class="note">${m.pl.length} med i rummet · minst två behövs</p><div class="names">${m.pl.map(p=>`<span>${esc(p.nm)}${p.id===me?' (du)':''}</span>`).join('')}</div>
+  <div class="row">${isHost?`<button class="btn" id="rs" ${m.pl.length>=2?'':'disabled'}>Starta spelet</button>`:'<span class="note">Väntar på att spelet startas…</span>'}<button id="lv">${isHost?'Avsluta':'Lämna'}</button></div></div>`;
+  if(isHost)$('#rs').onclick=ritaStart;return leave()}
+ if(m.ph==='facit'){const s=BY[m.sp];app.innerHTML=`<div class="q">${pic({im:s.img[0]})}<div><div class="qh"><span>Runda ${m.round+1} av ${m.total}</span><span></span></div>
+  <div class="bgname">${esc(s.n)}</div><p><b>Känn igen ${esc(s.n.toLowerCase())}:</b> ${esc(s.key)}</p>
+  <p class="note">${esc(m.dnm)} ritade. ${m.nnm?`Nästa ritare: <b>${esc(m.nnm)}</b>. `:''}Nästa runda startar strax…</p>
+  <h3>Gissningar</h3><div class="board">${ritaGis(m)||'<div><span></span><span>Ingen gissade</span><b></b></div>'}</div>
+  <h3 style="margin-top:12px">Poäng</h3><div class="board">${ritaPl(m,me)}</div><div class="row"><button id="lv">${isHost?'Avsluta':'Lämna'}</button></div></div></div>`;return leave()}
+ if(m.ph==='end'){const top=[...m.pl].sort((a,b)=>b.pts-a.pts),win=top.filter(p=>p.pts===top[0].pts);
+  app.innerHTML=`<div class="end"><div class="big">${win.length===1?esc(win[0].nm)+' vinner!':'Oavgjort!'}</div><p style="font-size:19px">${win.map(p=>esc(p.nm)).join(' och ')} – ${top[0]?top[0].pts:0} poäng</p>
+  <div class="board">${ritaPl(m,me)}</div><div class="row">${isHost?'<button class="btn" id="dr">Ny omgång med samma spelare</button>':''}<button id="lv">${isHost?'Avsluta':'Lämna'}</button></div></div>`;
+  if($('#dr'))$('#dr').onclick=ritaRestart;return leave()}
+ const sp=isDrawer?ritaSpFor(m):null;
+ app.innerHTML=`<div class="rita2"><div><div class="qh"><span>Runda ${m.round+1} av ${m.total} · ${isDrawer?'Du ritar':esc(m.dnm)+' ritar'}</span><span class="timer" id="mt"></span></div>
+  <canvas id="rc" width="800" height="600" style="cursor:${isDrawer?'crosshair':'default'}" aria-label="${isDrawer?'Rityta':'Teckningen'}"></canvas>
+  ${isDrawer?'<div class="row"><button id="rclr">Rensa teckningen</button></div>':'<form id="rf" class="row"><input class="in" id="rin" maxlength="40" autocomplete="off" placeholder="Skriv din gissning" style="flex:1"><button class="btn">Gissa</button></form>'}
+  <p id="rmsg" class="note" style="min-height:1.5em"></p></div>
+  <div>${isDrawer?(sp?`<p class="note" style="margin:0">Din art – rita den utan att skriva namnet</p><div class="bgname">${esc(sp.n)}</div><div class="photo" style="margin-top:8px;max-width:320px"><img src="${IM[sp.img[0]]}" alt=""></div><ul class="bgtips">${sp.info.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="note">Hämtar din art…</p>')
+   :`<p class="note" style="margin:0">Gissa arten${m.hint?` · ledtråd: ${esc(m.hint)}`:''}</p><div class="bgname" style="letter-spacing:.06em;word-break:break-word">${esc(m.mask)}</div><p class="note" style="margin:2px 0 0">${m.mask.replace(/[^_]/g,'').length} bokstäver</p>`}
+  <h3 style="margin-top:14px">Gissningar</h3><div class="board" id="rgis">${ritaGis(m)}</div>
+  <h3 style="margin-top:12px">Poäng</h3><div class="board" id="rpl">${ritaPl(m,me)}</div>
+  <div class="row"><button id="lv">${isHost?'Avsluta':'Lämna'}</button></div></div></div>`;
+ const cv=$('#rc'),cx=cv.getContext('2d');if(!RS||RS.n!==m.round)RS={n:m.round,segs:[]};redraw(cv,RS.segs);ritaGuessState(m,me,isDrawer);
+ if(isDrawer){let last=null,pend=[];const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);last=pos(e)};
+  cv.onpointermove=e=>{if(!last)return;const p=pos(e),s=[last[0],last[1],p[0],p[1]];drawSeg(cx,cv,s);RS.segs.push(s);pend.push(s);last=p};
+  cv.onpointerup=cv.onpointercancel=()=>{last=null};
+  RFL=setInterval(()=>{if(pend.length){ritaSendDraw(m.round,{k:'s',segs:pend});pend=[]}},120);
+  $('#rclr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);RS.segs=[];pend=[];ritaSendDraw(m.round,{k:'c'})}}
+ const f=$('#rf');if(f)f.onsubmit=e=>{e.preventDefault();const inp=$('#rin'),txt=inp.value.trim();if(!txt)return;inp.value='';if(isHost)ritaGuess(me,txt);else NET.send({t:'gis',id:me,n:m.round,txt})};
+ leave();tickMP()}
+function rita(){if(H&&H.mode==='rita')return hostRender();if(C&&C.joined&&C.last&&C.last.mode==='rita')return renderRita(C.last,C.id);netStop();app.dataset.k='';const l=ids();
+ app.innerHTML=`<div class="end" style="max-width:none"><h2 style="font-size:34px">Rita och gissa</h2><p>En elev får en art och ritar den. De andra gissar vid sina egna datorer eller mobiler. Rätt gissning ger en poäng till både gissaren och ritaren. Alla ritar i tur och ordning, en minut per runda.</p></div>
+ <div class="two">${mpForm({id:'cr',title:'Skapa rum',text:`Läraren eller en elev skapar rummet och är själv med och ritar. Arterna tas från artgruppen du valt ovan (${l.length} arter).`,body:aliasField('crn')+`<label>Hur många gånger ritar var och en?</label><div class="seg" id="rv">${[1,2].map(n=>`<button aria-pressed="${n===RVARV}" data-v="${n}">${n} ${n===1?'gång':'gånger'}</button>`).join('')}</div>`,btn:'Skapa rum'})}
+ ${mpForm({id:'jr',title:'Gå med',text:'Skriv koden som läraren eller en kompis fick.',body:codeField('jrc')+aliasField('jrn'),btn:'Gå med'})}</div>`;
+ $('#rv').onclick=e=>{const b=e.target.closest('button');if(!b)return;RVARV=+b.dataset.v;$('#rv').querySelectorAll('button').forEach(x=>x.setAttribute('aria-pressed',x===b))};
+ bindJoin('jr','jrc','jrn','Gå med');
+ $('#cr-b').onclick=async()=>{const b=$('#cr-b'),nm=$('#crn').value.replace(/\s+/g,' ').trim().slice(0,16);if(!nm){$('#cr-e').textContent='Skriv ditt namn eller ett alias.';return}if(!l.length){$('#cr-e').textContent='Välj en artgrupp med arter.';return}
+  sset('artq-nm',nm);b.disabled=true;b.textContent='Skapar…';try{await hostCreate('rita',0,1,nm)}catch(x){netStop();$('#cr-e').textContent=x.message;b.disabled=false;b.textContent='Skapa rum'}}}
+
 /* ---- Router ---- */
-const V={lar,flerval,skriv,memory,prov,beskriv,klassrum,duell};
+const V={lar,flerval,skriv,memory,prov,beskriv,klassrum,duell,rita};
 function route(){clearInterval(timer);clearInterval(bgT);R=null;close();app.dataset.k='';
- const hv=(location.hash||'#lar').slice(1);if(hv!=='klassrum'&&hv!=='duell')netStop();const h=(location.hash||'#lar').slice(1),v=V[h]?h:'lar';
+ const hv=(location.hash||'#lar').slice(1);if(hv!=='klassrum'&&hv!=='duell'&&hv!=='rita')netStop();const h=(location.hash||'#lar').slice(1),v=V[h]?h:'lar';
  document.querySelectorAll('#tabs a').forEach(a=>a.setAttribute('aria-current',a.getAttribute('href')==='#'+v?'page':'false'));V[v]()}
 window.addEventListener('hashchange',route);
 drawSets();meter();drawMedals();route();
