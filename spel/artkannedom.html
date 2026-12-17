@@ -132,6 +132,13 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--red);outline-of
 .bgtips{margin:8px 0 0;padding-left:20px}
 .rita2{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:22px;align-items:start}
 @media(max-width:760px){.rita2{grid-template-columns:1fr}}
+.tools{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;margin-top:10px}
+.tools .sw{display:flex;flex-wrap:wrap;gap:6px}
+.swatch{width:36px;height:36px;min-height:36px;padding:0;border-radius:50%;background:var(--c);border:3px solid var(--bg);box-shadow:0 0 0 2px var(--line)}
+.swatch[aria-pressed=true]{box-shadow:0 0 0 3px var(--red);transform:scale(1.08)}
+.tools .seg button{min-height:40px;padding:6px 12px;font-size:15px;display:inline-flex;align-items:center;gap:6px}
+.tools .seg button[aria-pressed=true]{background:var(--forest);border-color:var(--forest);color:#fff}
+.pens i{display:inline-block;border-radius:50%;background:currentColor}
 .rita2 canvas{display:block;width:100%;height:auto;aspect-ratio:4/3;max-height:68vh;background:#fff;border:2px solid var(--line);border-radius:14px;touch-action:none}
 .note{color:var(--mut);font-size:15px}
 </style>
@@ -503,11 +510,16 @@ function duell(){if(H&&H.mode==='duel')return hostRender();if(C&&C.joined&&C.las
 /* ---- Rita och gissa: en ritar arten, de andra gissar vid sina datorer (samma upplägg som på Plugga) ----
    Värden (den som skapar rummet) har arten och poängen. Ritaren får arten på en egen kanal, så att de andra
    inte ser den i meddelandena. Streck skickas i små paket och vidarebefordras av värden. */
-const RDUR=60;let RVARV=1;
+const RDUR=60;let RVARV=1;let RT={c:0,w:1,lastc:0,hist:[]};
 const ritaWho=()=>(H?H.me:C.id);
 const maskOrd=ord=>String(ord).split(' ').map(w=>w.split('').map(()=>'_').join(' ')).join('   ');
-function drawSeg(cx,cv,s){cx.beginPath();cx.moveTo(s[0]*cv.width,s[1]*cv.height);cx.lineTo(s[2]*cv.width,s[3]*cv.height);cx.stroke()}
-function redraw(cv,segs){const cx=cv.getContext('2d');cx.clearRect(0,0,cv.width,cv.height);cx.lineWidth=10;cx.lineCap='round';cx.lineJoin='round';cx.strokeStyle='#111';segs.forEach(s=>drawSeg(cx,cv,s))}
+/* Ett streck = [x1,y1,x2,y2,färg,bredd,streck-id]. Färg -1 = suddgummi. */
+const PAL=[['#1b1b1b','Svart'],['#7a4a1f','Brun'],['#8a8f98','Grå'],['#d62828','Röd'],['#f28c28','Orange'],['#f2c418','Gul'],['#4caf32','Grön'],['#1f5f3a','Mörkgrön'],['#2f6fd6','Blå'],['#e66bb0','Rosa']];
+const PEN=[[4,'Tunn'],[10,'Mellan'],[22,'Tjock']];
+function drawSeg(cx,cv,s){const ci=s[4]===undefined?0:s[4],w=s[5]||10;cx.save();cx.lineCap='round';cx.lineJoin='round';
+ if(ci<0){cx.globalCompositeOperation='destination-out';cx.lineWidth=w*2.2;cx.strokeStyle='#000'}else{cx.lineWidth=w;cx.strokeStyle=(PAL[ci]||PAL[0])[0]}
+ cx.beginPath();cx.moveTo(s[0]*cv.width,s[1]*cv.height);cx.lineTo(s[2]*cv.width,s[3]*cv.height);cx.stroke();cx.restore()}
+function redraw(cv,segs){const cx=cv.getContext('2d');cx.clearRect(0,0,cv.width,cv.height);segs.forEach(s=>drawSeg(cx,cv,s))}
 function ritaSnap(){const h=H,fac=h.ph==='facit'||h.ph==='end',sp=h.sp?BY[h.sp]:null,cat=sp?catOf(sp.nr):null;
  return{t:'s',mode:'rita',code:h.code,ph:h.ph,round:h.round,total:h.total,drawer:h.drawer,dnm:(h.pl.get(h.drawer)||{}).nm||'',
   dur:h.dur,left:h.ph==='rita'?Math.max(0,h.end-Date.now()):0,mask:h.ph==='rita'&&sp?maskOrd(sp.n):'',hint:h.ph==='rita'&&cat?cat.t:'',
@@ -535,11 +547,12 @@ function ritaGuess(id,txt){const h=H;if(!h||h.ph!=='rita'||id===h.drawer||h.corr
  if(h.correct.size>=h.pl.size-1)return ritaFacit();ritaSend()}
 function ritaRestart(){const h=H;clearTimeout(h.tm);h.ph='lobby';h.round=-1;h.drawer=null;h.sp=0;h.used=new Set();h.gis=[];h.strokes=[];h.pl.forEach(p=>{p.pts=0;p.ok=false});ritaSend()}
 function hostDraw(m){const h=H;if(!h||h.ph!=='rita'||m.from!==h.drawer||m.n!==h.round)return;
- if(m.k==='c')h.strokes=[];else h.strokes.push(...m.segs);
- const relay={t:'dr',from:m.from,n:m.n,k:m.k,segs:m.segs||[]};if(NET)NET.send(relay);ritaDraw(relay)}
+ if(m.k==='c')h.strokes=[];else if(m.k==='u')h.strokes=h.strokes.filter(s=>s[6]!==m.sid);else h.strokes.push(...m.segs);
+ const relay={t:'dr',from:m.from,n:m.n,k:m.k,sid:m.sid,segs:m.segs||[]};if(NET)NET.send(relay);ritaDraw(relay)}
 function ritaDraw(m){if(m.from===ritaWho())return;if(!RS||RS.n!==m.n)RS={n:m.n,segs:[]};const cv=$('#rc');
  if(m.k==='c'){RS.segs=[];if(cv)cv.getContext('2d').clearRect(0,0,cv.width,cv.height);return}
- RS.segs.push(...m.segs);if(cv){const cx=cv.getContext('2d');cx.lineWidth=10;cx.lineCap='round';cx.strokeStyle='#111';m.segs.forEach(s=>drawSeg(cx,cv,s))}}
+ if(m.k==='u'){RS.segs=RS.segs.filter(s=>s[6]!==m.sid);if(cv)redraw(cv,RS.segs);return}
+ RS.segs.push(...m.segs);if(cv){const cx=cv.getContext('2d');m.segs.forEach(s=>drawSeg(cx,cv,s))}}
 function ritaSendDraw(n,msg){const full={t:'d',from:ritaWho(),n,...msg};if(H)hostDraw(full);else NET.send(full)}
 function privMsg(m){if(!C||!m||m.t!=='w')return;C.word=m;if(C.last&&C.last.mode==='rita'){app.dataset.k='';renderRita(C.last,C.id)}}
 function ritaSpFor(m){if(H)return H.sp?BY[H.sp]:null;if(C&&C.word&&C.word.n===m.round)return BY[C.word.sp];return null}
@@ -569,20 +582,29 @@ function renderRita(m,me){const isHost=!!H&&H.me===me,isDrawer=m.ph==='rita'&&m.
  const sp=isDrawer?ritaSpFor(m):null;
  app.innerHTML=`<div class="rita2"><div><div class="qh"><span>Runda ${m.round+1} av ${m.total} · ${isDrawer?'Du ritar':esc(m.dnm)+' ritar'}</span><span class="timer" id="mt"></span></div>
   <canvas id="rc" width="800" height="600" style="cursor:${isDrawer?'crosshair':'default'}" aria-label="${isDrawer?'Rityta':'Teckningen'}"></canvas>
-  ${isDrawer?'<div class="row"><button id="rclr">Rensa teckningen</button></div>':'<form id="rf" class="row"><input class="in" id="rin" maxlength="40" autocomplete="off" placeholder="Skriv din gissning" style="flex:1"><button class="btn">Gissa</button></form>'}
+  ${isDrawer?`<div class="tools" id="rtools" role="toolbar" aria-label="Ritverktyg"><div class="sw">${PAL.map((p,i)=>`<button class="swatch" data-c="${i}" style="--c:${p[0]}" aria-label="${p[1]}" title="${p[1]}" aria-pressed="${i===RT.c}"></button>`).join('')}</div>
+   <div class="seg pens">${PEN.map((p,i)=>`<button data-w="${i}" aria-pressed="${i===RT.w}" title="${p[1]} penna"><i style="width:${p[0]+4}px;height:${p[0]+4}px"></i>${p[1]}</button>`).join('')}<button data-e="1" aria-pressed="${RT.c<0}">Sudd</button></div>
+   <div class="seg"><button id="rundo">Ångra</button><button id="rclr">Rensa allt</button></div></div>`:'<form id="rf" class="row"><input class="in" id="rin" maxlength="40" autocomplete="off" placeholder="Skriv din gissning" style="flex:1"><button class="btn">Gissa</button></form>'}
   <p id="rmsg" class="note" style="min-height:1.5em"></p></div>
   <div>${isDrawer?(sp?`<p class="note" style="margin:0">Din art – rita den utan att skriva namnet</p><div class="bgname">${esc(sp.n)}</div><div class="photo" style="margin-top:8px;max-width:320px"><img src="${IM[sp.img[0]]}" alt=""></div><ul class="bgtips">${sp.info.slice(0,2).map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`:'<p class="note">Hämtar din art…</p>')
    :`<p class="note" style="margin:0">Gissa arten${m.hint?` · ledtråd: ${esc(m.hint)}`:''}</p><div class="bgname" style="letter-spacing:.06em;word-break:break-word">${esc(m.mask)}</div><p class="note" style="margin:2px 0 0">${m.mask.replace(/[^_]/g,'').length} bokstäver</p>`}
   <h3 style="margin-top:14px">Gissningar</h3><div class="board" id="rgis">${ritaGis(m)}</div>
   <h3 style="margin-top:12px">Poäng</h3><div class="board" id="rpl">${ritaPl(m,me)}</div>
   <div class="row"><button id="lv">${isHost?'Avsluta':'Lämna'}</button></div></div></div>`;
- const cv=$('#rc'),cx=cv.getContext('2d');if(!RS||RS.n!==m.round)RS={n:m.round,segs:[]};redraw(cv,RS.segs);ritaGuessState(m,me,isDrawer);
+ const cv=$('#rc'),cx=cv.getContext('2d');if(!RS||RS.n!==m.round){RS={n:m.round,segs:[]};RT={c:0,w:1,lastc:0,hist:[]}}redraw(cv,RS.segs);ritaGuessState(m,me,isDrawer);
  if(isDrawer){let last=null,pend=[];const pos=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height]};
-  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);last=pos(e)};
-  cv.onpointermove=e=>{if(!last)return;const p=pos(e),s=[last[0],last[1],p[0],p[1]];drawSeg(cx,cv,s);RS.segs.push(s);pend.push(s);last=p};
+  let sid=0;const r4=v=>Math.round(v*10000)/10000,mk=(a,b)=>[r4(a[0]),r4(a[1]),r4(b[0]),r4(b[1]),RT.c,PEN[RT.w][0],sid];
+  const put=s=>{drawSeg(cx,cv,s);RS.segs.push(s);pend.push(s)};
+  cv.onpointerdown=e=>{e.preventDefault();cv.setPointerCapture(e.pointerId);sid=Date.now()%1e9+Math.floor(Math.random()*1000);last=pos(e);put(mk(last,last));RT.hist.push(sid)};
+  cv.onpointermove=e=>{if(!last)return;const p=pos(e);put(mk(last,p));last=p};
   cv.onpointerup=cv.onpointercancel=()=>{last=null};
+  const tb=$('#rtools');tb.onclick=e=>{const b=e.target.closest('button');if(!b)return;
+   if(b.dataset.c!==undefined)RT.c=+b.dataset.c;else if(b.dataset.w!==undefined){RT.w=+b.dataset.w;if(RT.c<0)RT.c=RT.lastc}else if(b.dataset.e){if(RT.c>=0)RT.lastc=RT.c;RT.c=-1}else return;
+   if(RT.c>=0)RT.lastc=RT.c;
+   tb.querySelectorAll('.swatch').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.c===RT.c));tb.querySelectorAll('[data-w]').forEach(x=>x.setAttribute('aria-pressed',+x.dataset.w===RT.w&&RT.c>=0));tb.querySelector('[data-e]').setAttribute('aria-pressed',RT.c<0);cv.style.cursor=RT.c<0?'cell':'crosshair'};
+  $('#rundo').onclick=()=>{const u=RT.hist.pop();if(u===undefined)return;if(pend.length){ritaSendDraw(m.round,{k:'s',segs:pend});pend=[]}RS.segs=RS.segs.filter(s=>s[6]!==u);redraw(cv,RS.segs);ritaSendDraw(m.round,{k:'u',sid:u})};
   RFL=setInterval(()=>{if(pend.length){ritaSendDraw(m.round,{k:'s',segs:pend});pend=[]}},120);
-  $('#rclr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);RS.segs=[];pend=[];ritaSendDraw(m.round,{k:'c'})}}
+  $('#rclr').onclick=()=>{cx.clearRect(0,0,cv.width,cv.height);RS.segs=[];pend=[];RT.hist=[];ritaSendDraw(m.round,{k:'c'})}}
  const f=$('#rf');if(f)f.onsubmit=e=>{e.preventDefault();const inp=$('#rin'),txt=inp.value.trim();if(!txt)return;inp.value='';if(isHost)ritaGuess(me,txt);else NET.send({t:'gis',id:me,n:m.round,txt})};
  leave();tickMP()}
 function rita(){if(H&&H.mode==='rita')return hostRender();if(C&&C.joined&&C.last&&C.last.mode==='rita')return renderRita(C.last,C.id);netStop();app.dataset.k='';const l=ids();
