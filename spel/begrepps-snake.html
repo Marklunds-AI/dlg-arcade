@@ -1160,11 +1160,11 @@
             $('finalFirstTry').textContent = `${state.firstTry}/${state.totalQ}`;
             $('finalMistakes').textContent = state.mistakes;
 
-            // Topplista: bara fullständiga omgångar kan sparas
-            const canSave = won && state.score > 0;
+            // Topplista: alla omgångar med poäng kan sparas, även avbrutna eller de som slutade på tre felval
+            const canSave = state.score > 0;
             $('submitSection').classList.toggle('hidden', !canSave);
             $('saveMsg').className = 'msg';
-            $('saveMsg').textContent = won ? (state.score > 0 ? '' : 'Inga poäng att spara den här gången.') : 'Klara hela listan för att kunna spara på topplistan.';
+            $('saveMsg').textContent = canSave ? '' : 'Inga poäng att spara den här gången.';
             if (canSave && window.DLGKonto) DLGKonto.ruta($('kontoRuta'), { knapp: 'btn gul small', spara: saveScore });
 
             const practice = Object.keys(state.mistakeTerms);
