@@ -567,6 +567,38 @@ body.kvall{
 .kvall .play-scores{background:var(--c-card);border:1px solid var(--c-line);color:var(--c-text)}
 .kvall .btn-dark{background:#26304F;border-color:#26304F;color:var(--c-btn)}
 .kvall .btn-dark:hover{background:#2E3A5E;border-color:#2E3A5E;color:var(--c-btn)}
+/* Lärarsidan: banor och teman, statistik */
+.kvall .ban-drops{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,260px),1fr));gap:20px 24px;position:relative;z-index:4}
+.kvall .ban-drop{display:flex;flex-direction:column;gap:8px;min-width:0}
+.kvall .ban-drop .flabel{font-size:14px;font-weight:600;color:var(--c-text)}
+.kvall .ban-drops .dd-knapp{min-height:56px;padding:6px 12px;gap:12px}
+.kvall .ban-drops .dd-ik{width:36px;height:36px;font-size:16px}
+.kvall .ban-drops .dd-text b{font-size:16px}
+.kvall .ban-detalj{background:var(--c-bg);border:1px solid var(--c-line);padding:24px;display:flex;flex-direction:column;gap:12px}
+.kvall .bd-head{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:6px 16px}
+.kvall .bd-head h3{font-size:22px;font-weight:700;color:#fff;margin:0}
+.kvall .bd-head span{font-size:14px;color:var(--c-faint)}
+.kvall .ban-detalj .ban-by,.kvall .ban-detalj .ban-play{padding:0;font-size:14px;color:var(--c-muted);margin:0}
+.kvall .bd-lista{margin:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:0 24px;max-height:420px;overflow-y:auto}
+.kvall .bd-lista div{padding:10px 0;border-top:1px solid var(--c-line)}
+.kvall .bd-lista dt{font-weight:700;color:#fff;overflow-wrap:anywhere}
+.kvall .bd-lista dd{margin:2px 0 0;font-size:14px;color:var(--c-muted);overflow-wrap:anywhere}
+.kvall .st-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,170px),1fr));gap:12px}
+.kvall .st-tiles div{background:var(--c-bg);border:1px solid var(--c-line);padding:18px;display:flex;flex-direction:column;gap:4px}
+.kvall .st-tiles b{font-size:34px;font-weight:800;letter-spacing:-.03em;color:var(--c-yellow);font-variant-numeric:tabular-nums}
+.kvall .st-tiles span{font-size:14px;color:var(--c-muted)}
+.kvall .st-h{font-size:16px;font-weight:700;color:#fff;margin:8px 0 0}
+.kvall .st-dagar{display:grid;grid-template-columns:repeat(30,minmax(0,1fr));gap:3px;height:140px;align-items:end;background:var(--c-bg);border:1px solid var(--c-line);padding:12px 12px 0}
+.kvall .st-dag{height:100%;display:flex;align-items:flex-end}
+.kvall .st-dag i{display:block;width:100%;min-height:2px;background:var(--c-btn);border-radius:2px 2px 0 0}
+.kvall .st-axel{display:flex;justify-content:space-between;font-size:12px;color:var(--c-faint)}
+.kvall .st-kol{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,260px),1fr));gap:24px}
+.kvall .st-lista{list-style:none;margin:10px 0 0;padding:0;display:flex;flex-direction:column;gap:10px}
+.kvall .st-lista li{display:grid;grid-template-columns:minmax(110px,46%) 1fr auto;align-items:center;gap:10px;font-size:14px}
+.kvall .st-lista span{overflow-wrap:anywhere}
+.kvall .st-lista i{display:block;height:8px;border-radius:999px;background:linear-gradient(to right,var(--c-yellow) var(--w),var(--c-line) var(--w))}
+.kvall .st-lista b{color:#fff;font-variant-numeric:tabular-nums}
+@media (max-width:560px){.kvall .st-dagar{height:110px}.kvall .ban-detalj{padding:16px}}
 @media (max-width:900px){
   .kvall .teach-layout{grid-template-columns:1fr;gap:24px}
   .kvall .teach-toc{position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding-bottom:4px}

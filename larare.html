@@ -30,9 +30,10 @@
         <a href="#egna">Skapa bana med AI</a>
         <a href="#egna-form">Ladda upp egna banor</a>
         <a href="#klassrum">Spela med hela klassen</a>
-        <a href="#banor">Alla banor</a>
+        <a href="#banor">Banor och teman</a>
         <a href="#monter">Monterläget</a>
         <a href="#spelen">Vad kan spelen?</a>
+        <a href="#statistik">Besöksstatistik</a>
       </nav>
       <div class="teach-sections">
 
@@ -180,10 +181,11 @@
       <section class="teach-block" id="banor" aria-labelledby="banor-h">
         <div class="teach-head">
           <span class="sek-ic" data-ic="layers" data-ink="#17192A" style="background:#848AC4"></span>
-          <h2 id="banor-h">Alla banor</h2>
-          <p>Banorna finns i alla spel som har banbanken. Klicka på en bana för att se begreppen.</p>
+          <h2 id="banor-h">Banor och teman</h2>
+          <p>Banorna (som heter teman i Plugga) finns i alla spel som har banbanken. Välj ett ämne och sedan ett tema för att se begreppen.</p>
         </div>
-        <div class="ban-groups" id="ban-groups"></div>
+        <div class="ban-drops" id="ban-groups"></div>
+        <div class="ban-detalj" id="ban-detalj" aria-live="polite" hidden></div>
         <p class="note-text">Vill du ha en egen bana? <a href="#egna">Ladda upp den här på sidan</a>. Banor som någon skapar under <i>Skapa egen bana</i> inne i ett spel finns bara i den webbläsaren.</p>
       </section>
 
@@ -213,6 +215,17 @@
           </table>
         </div>
       </section>
+      <section class="teach-block" id="statistik" aria-labelledby="stat-h">
+        <div class="teach-head">
+          <span class="sek-ic" data-ic="bar-chart" data-ink="#17192A" style="background:#C3B7AB"></span>
+          <h2 id="stat-h">Besöksstatistik</h2>
+          <p>Hur många sidvisningar sajten har. Räknaren sparar bara sida, spel och enhetstyp. Inga cookies, inget ID och inget om vem som besökte.</p>
+        </div>
+        <div id="stat-box" aria-live="polite"><p class="status-text">Hämtar statistik…</p></div>
+        <div class="file-row"><button class="btn btn-secondary btn-md" id="stat-ny" type="button">Uppdatera</button></div>
+        <p class="note-text">Räknar sidvisningar, inte personer: en elev som öppnar tre sidor ger tre visningar. Besök från den här datorn räknas med, men inte när sajten körs lokalt. Plugga räknas som egen sida först från att den här ändringen är publicerad. Tidigare Plugga-besök ligger under Startsidan.</p>
+      </section>
+
       </div>
       </div>
     </div>
@@ -330,22 +343,33 @@ fillBanor();
 renderShare();
 
 /* ---------- Alla banor (inbyggda + lärarnas publika) ---------- */
+const BAN_PAL = [['#363B68','#C9E0EE'],['#A43033','#F1D9EA'],['#205B4F','#E1EFE3'],['#484F59','#F8EAA4'],['#6F4326','#F8EAA4'],['#848AC4','#17192A'],['#F7D563','#363B68'],['#BCB56D','#17192A'],['#C3B7AB','#242422']];
+let banDrops = [], valdBan = '';
 function renderAllaBanor() {
   const alla = [...DLG_BANOR, ...SHARED_BANOR];
   const kurser = [...new Set(alla.map(b => b.kurs))];
-  $('#ban-groups').innerHTML = kurser.map(k => `<div class="ban-group">
-    <h3>${esc(k)}</h3>
-    ${alla.filter(b => b.kurs === k).map(b => {
-      const spel = TOOLS.filter(t => t.banor && banaFits(t, b));
-      return `<details class="ban">
-        <summary><b>${esc(b.namn)}${b.ai ? ' <span class="badge ai">AI-genererad</span>' : ''}</b><span>${b.begrepp.length} ${b.sprak ? 'glosor' : 'begrepp'}${b.texter && b.texter.length ? ` · ${b.texter.length} ${b.texter.length === 1 ? 'lucktext' : 'lucktexter'}` : ''}</span></summary>
-        ${b.delad && b.skapad_av ? `<p class="ban-by">Uppladdad av ${esc(b.skapad_av)}</p>` : ''}
-        ${b.ai ? `<p class="ban-by">Skapad av AI${b.kalla ? ' utifrån ' + esc(b.kalla) : ''}. Granska innehållet innan du använder banan.</p>` : ''}
-        <dl>${b.begrepp.map(c => `<div><dt>${esc(c.ord)}</dt><dd>${esc(c.def)}</dd></div>`).join('')}</dl>
-        <div class="ban-play">Spela i: ${spel.map(t => `<a href="${playHref(t, b.id)}">${esc(t.title)}</a>`).join(' · ')}</div>
-      </details>`;
-    }).join('')}
-  </div>`).join('');
+  const box = $('#ban-groups');
+  box.innerHTML = kurser.map((k, i) => `<div class="ban-drop"><span class="flabel" id="bd-l${i}">${esc(k)}</span><div id="bd-${i}" role="group" aria-labelledby="bd-l${i}"></div></div>`).join('');
+  banDrops = kurser.map((k, i) => {
+    const bs = alla.filter(b => b.kurs === k), [bg, ink] = BAN_PAL[i % BAN_PAL.length];
+    return skapaRullgardin($('#bd-' + i), { label: 'Tema', value: valdBan && bs.some(b => b.id === valdBan) ? valdBan : '',
+      onChange: id => { valdBan = id; banDrops.forEach(d => { if (d !== banDrops[i]) d.set(''); }); visaBan(id); },
+      opts: [{ id: '', namn: 'Välj tema', sub: bs.length + (bs.length === 1 ? ' tema' : ' teman'), ini: k[0], bg, ink },
+        ...bs.map((b, j) => ({ id: b.id, namn: b.namn, sub: b.begrepp.length + (b.sprak ? ' glosor' : ' begrepp'), ini: String(j + 1), bg, ink }))] });
+  });
+  visaBan(valdBan);
+}
+function visaBan(id) {
+  const box = $('#ban-detalj'), b = id && [...DLG_BANOR, ...SHARED_BANOR].find(x => x.id === id);
+  if (!b) { box.hidden = true; box.innerHTML = ''; return; }
+  const spel = TOOLS.filter(t => t.banor && banaFits(t, b));
+  box.hidden = false;
+  box.innerHTML = `<div class="bd-head"><h3>${esc(b.namn)}${b.ai ? ' <span class="badge ai">AI-genererad</span>' : ''}</h3>
+      <span>${esc(b.kurs)} · ${b.begrepp.length} ${b.sprak ? 'glosor' : 'begrepp'}${b.texter && b.texter.length ? ` · ${b.texter.length} ${b.texter.length === 1 ? 'lucktext' : 'lucktexter'}` : ''}</span></div>
+    ${b.delad && b.skapad_av ? `<p class="ban-by">Uppladdad av ${esc(b.skapad_av)}</p>` : ''}
+    ${b.ai ? `<p class="ban-by">Skapad av AI${b.kalla ? ' utifrån ' + esc(b.kalla) : ''}. Granska innehållet innan du använder banan.</p>` : ''}
+    <div class="ban-play">Spela i: ${spel.map(t => `<a href="${playHref(t, b.id)}">${esc(t.title)}</a>`).join(' · ')}</div>
+    <dl class="bd-lista">${b.begrepp.map(c => `<div><dt>${esc(c.ord)}</dt><dd>${esc(c.def)}</dd></div>`).join('')}</dl>`;
 }
 renderAllaBanor();
 loadSharedBanor().then(() => { renderAllaBanor(); fillBanor(); renderShare(); });
@@ -786,6 +810,51 @@ $('#feat-rows').innerHTML = TOOLS.map(t => `<tr>
   <td data-label="Tid">${esc(t.time)}</td>
   <td data-label="Kurser">${esc(t.courses.join(', '))}</td>
 </tr>`).join('');
+
+/* ---------- Besöksstatistik (vyn PageViewStats, bara antal) ---------- */
+const SIDNAMN = { start: 'Startsidan', verktyg: 'Alla spel', plugga: 'Plugga', konto: 'Mitt konto', larare: 'För lärare', spela: 'Spelsidor' };
+async function hamtaStat() {
+  const rader = [];
+  for (let sida = 0; sida < 10; sida++) {
+    const r = await fetch(`${SUPABASE_URL}/rest/v1/PageViewStats?select=dag,sida,spel,enhet,besok&order=dag.desc`,
+      { headers: { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY, Range: `${sida * 1000}-${sida * 1000 + 999}` } });
+    if (!r.ok) throw new Error('Statistiken kunde inte hämtas.');
+    const j = await r.json(); rader.push(...j);
+    if (j.length < 1000) break;
+  }
+  return rader;
+}
+const dagStr = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+function ritaStat(rader) {
+  const box = $('#stat-box');
+  if (!rader.length) { box.innerHTML = '<p class="status-text">Ingen trafik registrerad än.</p>'; return; }
+  const idag = new Date(), summa = f => rader.filter(f).reduce((a, r) => a + r.besok, 0);
+  const dagar = n => { const d = new Date(idag); d.setDate(d.getDate() - n + 1); return dagStr(d); };
+  const perDag = {}; rader.forEach(r => { perDag[r.dag] = (perDag[r.dag] || 0) + r.besok; });
+  const serie = Array.from({ length: 30 }, (_, i) => { const d = new Date(idag); d.setDate(d.getDate() - (29 - i)); const k = dagStr(d); return [k, perDag[k] || 0]; });
+  const max = Math.max(1, ...serie.map(s => s[1]));
+  const grupp = (nyckel, namn) => { const m = {}; rader.filter(r => r[nyckel]).forEach(r => { m[r[nyckel]] = (m[r[nyckel]] || 0) + r.besok; }); return Object.entries(m).sort((a, b) => b[1] - a[1]).map(([k, v]) => [namn(k), v]); };
+  const stapel = lista => { const mx = Math.max(1, ...lista.map(l => l[1])); return lista.length ? `<ul class="st-lista">${lista.map(([n, v]) => `<li><span>${esc(n)}</span><i style="--w:${Math.round(v / mx * 100)}%"></i><b>${fmt(v)}</b></li>`).join('')}</ul>` : '<p class="hint-text">Inget än.</p>'; };
+  const tot = summa(() => true), senaste = summa(r => r.dag >= dagar(7)), manad = summa(r => r.dag >= dagar(30)), idagN = summa(r => r.dag === dagStr(idag));
+  const forst = rader.reduce((a, r) => (r.dag < a ? r.dag : a), '9999');
+  box.innerHTML = `<div class="st-tiles">
+      <div><b>${fmt(idagN)}</b><span>Idag</span></div><div><b>${fmt(senaste)}</b><span>Senaste 7 dagarna</span></div>
+      <div><b>${fmt(manad)}</b><span>Senaste 30 dagarna</span></div><div><b>${fmt(tot)}</b><span>Totalt sedan ${esc(forst)}</span></div></div>
+    <h3 class="st-h">Sidvisningar per dag, senaste 30 dagarna</h3>
+    <div class="st-dagar" role="img" aria-label="Stapeldiagram över sidvisningar per dag, högst ${max}">${serie.map(([k, v]) => `<span class="st-dag" title="${k}: ${v} visningar"><i style="height:${Math.round(v / max * 100)}%"></i></span>`).join('')}</div>
+    <div class="st-axel"><span>${serie[0][0]}</span><span>${serie[29][0]}</span></div>
+    <div class="st-kol">
+      <div><h3 class="st-h">Per sida</h3>${stapel(grupp('sida', k => SIDNAMN[k] || k))}</div>
+      <div><h3 class="st-h">Per spel</h3>${stapel(grupp('spel', k => (toolById(k) || {}).title || k).slice(0, 8))}</div>
+      <div><h3 class="st-h">Per enhet</h3>${stapel(grupp('enhet', k => k[0].toUpperCase() + k.slice(1)))}</div>
+    </div>`;
+}
+async function laddaStat() {
+  $('#stat-box').innerHTML = '<p class="status-text">Hämtar statistik…</p>';
+  try { ritaStat(await hamtaStat()); } catch (e) { $('#stat-box').innerHTML = `<p class="warn">${esc(e.message)}</p>`; }
+}
+$('#stat-ny').addEventListener('click', laddaStat);
+laddaStat();
 </script>
 </body>
 </html>

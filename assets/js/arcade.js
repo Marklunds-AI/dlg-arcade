@@ -103,6 +103,7 @@ const fmt = n => String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
 const toolById = id => TOOLS.find(t => t.id === id);
 
 const ICONS = {
+  'bar-chart': '<path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/>',
   'share': '<circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="m8.6 13.5 6.8 4M15.4 6.5l-6.8 4"/>',
   'sparkles': '<path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>',
   'upload': '<path d="M12 16V4M7 9l5-5 5 5"/><path d="M4 16v4h16v-4"/>',
@@ -177,7 +178,7 @@ function skapaRullgardin(el, { label, opts, value = '', onChange }) {
 
 function renderChrome(active) {
   const file = location.pathname.split('/').pop() || 'index.html';
-  const page = file.startsWith('spela') ? 'spela' : file.startsWith('verktyg') ? 'verktyg' : file.startsWith('larare') ? 'larare' : file.startsWith('logga-in') ? 'konto' : 'start';
+  const page = file.startsWith('spela') ? 'spela' : file.startsWith('verktyg') ? 'verktyg' : file.startsWith('larare') ? 'larare' : file.startsWith('plugga') ? 'plugga' : file.startsWith('logga-in') ? 'konto' : 'start';
   trackView(page, page === 'spela' ? (new URLSearchParams(location.search).get('spel') || featuredTool().id) : null);
   const header = $('#site-header');
   if (header) header.innerHTML = `
