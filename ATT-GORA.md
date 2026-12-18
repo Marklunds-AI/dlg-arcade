@@ -13,8 +13,9 @@ Sajten ska rullas ut i större skala efter nyår och flytta till en **officiell 
 ## Beslutat och kvar att göra efter ledningsmötet
 
 - **Inloggning:** fortsätter vara Google med skolkontot, samma system som idag. Lärare skiljs från elever på e-postformatet. **Elevinloggningen är inte testad** och ett elevkonto som stängs ute från lärarsidan är inte heller testat. Kräver ett testkonto för elever från IT.
-- **Lägg typsnitt lokalt** (idag hämtas Google Fonts i några spel, vilket skickar elevens IP-adress till Google). Typsnitten finns delvis redan i `assets/fonts/`.
-- **Lägg JavaScript-biblioteken lokalt** (idag `cdn.jsdelivr.net`, bland annat supabase-js). Båda görs före flytten, och kan göras redan nu.
+- ~~Lägg typsnitt lokalt~~ **Klart 2026-12-18:** Artkännedom var det enda spelet som hämtade Google Fonts. Atkinson Hyperlegible och Zilla Slab ligger nu i `assets/fonts/`.
+- **Lägg JavaScript-biblioteken lokalt** (idag `cdn.jsdelivr.net`, bland annat supabase-js). Görs före flytten och kan göras redan nu.
+- **Testkonton i elevformat** är frågor 21–22 i frågedokumentet till IT.
 
 ## Övrigt
 

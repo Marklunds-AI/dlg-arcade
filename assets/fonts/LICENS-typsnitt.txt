@@ -1,0 +1,2 @@
+Atkinson Hyperlegible (Braille Institute) och Zilla Slab (Mozilla) är fria typsnitt under SIL Open Font License 1.1 (https://openfontlicense.org).
+Filerna är hämtade från Google Fonts (delmängden "latin") 2026-12-18 och ligger här så att sajten inte anropar Google.
