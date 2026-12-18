@@ -297,3 +297,23 @@ All rörelse är lugn: 120–400 ms, `cubic-bezier(.2,0,0,1)`, ingen studs. **Al
 - **Spelens eget utseende** görs om senare. När det finns riktiga bilder från spelen ersätter de ikonerna i bildfältet.
 - **Mobilversion av För lärare** följer samma regler (en kolumn, menyn överst).
 - **Belöningarna** i Utmärkelser bestäms senare.
+
+---
+
+## 17. Så är det byggt (december 2026)
+
+Allt i den här filen är byggt på grenen `ny-design-startsida`: Start, Alla spel, Mitt konto, Plugga, För lärare och spelsidan. Det här är det som skiljer sig från eller bygger vidare på designfilen:
+
+| Del | Hur det blev |
+|---|---|
+| Stilmall | `assets/css/kvall.css`, bara för sidor med `<body class="kvall">`. Gamla `arcade.css` ligger kvar för spelen |
+| Spelkort | `spelkortHTML()` i `arcade.js`. Korten läser `bg`, `ink`, `icon`, `short_desc` och `kurs` från `TOOLS` |
+| Alla spel | Filtren Ämne och Program är sökbara rullgardinslistor (`skapaRullgardin()`), som i Plugga. Sökträffar visas på korten och länkar till rätt bana. "Rensa filter" finns kvar |
+| Topplistan | Raderna byter med en glidning, pausknappen heter "Pausa"/"Fortsätt". Gul blixt för nya rader finns inte, eftersom sajten saknar realtidslyssnare |
+| Mitt konto | Elevskanning och profil. Bästa resultat och plats hämtas från topplistorna via aliaset. Missade begrepp, ¡Habla!-nivå, Artkännedom och medaljer läses från webbläsaren, så profilen följer inte med till en annan dator. Bara Artkännedom-medaljerna finns som utmärkelser |
+| Plugga | Rullgardinslistor för ämne och tema, repetera-ruta, övningskort med lutning, nytt Flerval. Övriga övningar har bara ny färg och ram (se ATT-GORA.md). `?ovning=<id>` markerar en övning och visar en instruktionsruta |
+| För lärare | Meny "På sidan", Banskaparen först, "AI-genererad" utan emoji. Klassrumslägen som kort (Begreppsslukaren, Klassrumsquiz, Rita och gissa) i listan `KLASSLAGEN` i `larare.html`. Duell finns inte där, eftersom den är elev mot elev |
+| Spelsidan | `spela.html` har ny ram och ny topplista. Spelet i ramen har eget utseende |
+| Rörelse | Allt stängs av vid `prefers-reduced-motion` |
+
+**Test efter ändringar:** öppna varje sida på dator och i mobilbredd (390 px), kontrollera att konsolen är tom och att sidan inte rullar i sidled.
