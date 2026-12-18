@@ -9,6 +9,7 @@
 <link rel="apple-touch-icon" href="assets/img/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="assets/css/arcade.css">
+<link rel="stylesheet" href="assets/css/kvall.css">
 <style>
   .plugga{max-width:820px;margin:0 auto;padding:24px var(--gutter) 56px;width:100%}
   .plugga h1{font-family:var(--font-serif);font-size:clamp(28px,4vw,40px);line-height:1.15;margin:4px 0 8px}
@@ -77,15 +78,16 @@
   @media (max-width:560px){.mem{grid-template-columns:repeat(2,1fr)}.two{grid-template-columns:1fr}}
 </style>
 </head>
-<body>
+<body class="kvall">
 <div class="page">
   <header class="site-header" id="site-header"></header>
 
   <main>
-    <div class="plugga">
-      <div class="k">Plugga</div>
-      <h1>Plugga begrepp</h1>
-      <p class="ingress">Välj ämne, bana och övning. Det du missar sparas i webbläsaren, så att du kan repetera det senare.</p>
+    <div class="wrap plugga">
+      <div class="page-title" id="rubrik">
+        <h1>Plugga <span>begrepp</span></h1>
+        <p>Välj ämne, tema och övning. Det du missar sparas i webbläsaren, så att du kan repetera det senare.</p>
+      </div>
       <div id="app"></div>
     </div>
   </main>
@@ -108,7 +110,10 @@ const KEY = 'dlg_plugga_missade';   // { "banId|ord": { ord, def, banId, banNamn
 const RUNDA = 10;                   // frågor per omgång i Flerval och Skriv
 
 const app = document.getElementById('app');
-let AMNE = null;                    // vald ämnesgrupp (kurs) eller '__rep'
+let AMNE = location.hash === '#repetera' ? '__rep' : null;   // vald ämnesgrupp (kurs) eller '__rep'
+const OVN = new URLSearchParams(location.search).get('ovning');   // t.ex. ?ovning=klassrum från lärarsidan
+let BID = null;                     // vald bana (tema) på startsidan
+let OPEN = null, DQ = '';            // öppen rullgardinslista ('amne' | 'tema') och dess sökord
 let BANA = null;                    // vald bana: { id, namn, begrepp: [{ ord, def, banId, banNamn }] }
 let R = null;                       // aktuell övning
 let lage = 'def';                   // Flerval: 'def' = välj begrepp, 'ord' = välj förklaring
@@ -161,14 +166,49 @@ const MODER = [
   { id: 'memory', namn: 'Memory', text: 'Hitta par av begrepp och förklaring', min: 2 },
   { id: 'prov', namn: 'Provläge', text: 'Skriv begreppen utan svarshjälp, resultat i slutet', min: 1 },
   { id: 'beskriv', namn: 'Beskriv och gissa', text: 'Två och två: beskriv begreppet utan att säga det', min: 2 },
-  { id: 'klassrum', namn: 'Klassrumsquiz', text: 'Hela klassen samtidigt, var och en på sin dator', min: 4, net: true },
-  { id: 'duell', namn: 'Duell', text: 'Två elever på varsin dator, samma frågor samtidigt', min: 4, net: true },
-  { id: 'rita', namn: 'Rita och gissa', text: 'En ritar, de andra gissar vid sina datorer', min: 4, net: true }
+  { id: 'klassrum', namn: 'Klassrumsquiz', text: 'Hela klassen samtidigt, var och en på sin mobil eller dator', min: 4, net: true },
+  { id: 'duell', namn: 'Duell', text: 'Två elever på var sin mobil eller dator, samma frågor samtidigt', min: 4, net: true },
+  { id: 'rita', namn: 'Rita och gissa', text: 'En ritar, de andra gissar på sina mobiler eller datorer', min: 4, net: true }
 ];
 
 function stoppa() { if (R && R.iv) clearInterval(R.iv); R = null; }
 
 /* Startskärmen */
+const PAL = [['#363B68','#C9E0EE'],['#A43033','#F1D9EA'],['#205B4F','#E1EFE3'],['#484F59','#F8EAA4'],['#6F4326','#F8EAA4'],['#848AC4','#17192A'],['#F7D563','#363B68'],['#BCB56D','#17192A'],['#C3B7AB','#242422']];
+const MODIK = {
+  flerval: ['#363B68','#C9E0EE','list-checks'], kort: ['#A43033','#F1D9EA','layers'], skriv: ['#205B4F','#E1EFE3','pencil'],
+  memory: ['#484F59','#F8EAA4','grid'], prov: ['#6F4326','#F8EAA4','clipboard-check'], beskriv: ['#848AC4','#17192A','message-square-text'],
+  klassrum: ['#F7D563','#363B68','users'], duell: ['#BCB56D','#17192A','swords'], rita: ['#C3B7AB','#242422','pen-line']
+};
+const SJALV = ['flerval', 'kort', 'skriv', 'memory', 'prov'];
+
+/* Rullgardinslista med sökfält (ämne och tema) */
+function ddHTML(id, namn, cur, opts) {
+  const open = OPEN === id, q = open ? DQ.toLowerCase() : '';
+  const lista = opts.filter(o => !q || o.namn.toLowerCase().includes(q));
+  const ruta = (o, s) => `<span class="dd-ik" style="background:${o.bg};color:${o.ink};${s ? 'width:30px;height:30px;font-size:13px' : ''}">${esc(o.ini)}</span>`;
+  return `<div class="dd" data-dd="${id}">
+    <button type="button" class="dd-knapp ${open ? 'open' : ''}" aria-haspopup="listbox" aria-expanded="${open}" aria-label="${namn}" data-tog="${id}">
+      ${ruta(cur)}
+      <span class="dd-text"><b>${esc(cur.namn)}</b><small>${esc(cur.sub)}</small></span>
+      <svg class="dd-pil" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9E0EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>
+    </button>
+    ${open ? `<div class="dd-lista">
+      <input type="search" class="dd-sok" aria-label="Sök ${namn.toLowerCase()}" placeholder="Sök ${namn.toLowerCase()}…" value="${esc(DQ)}" data-q="${id}">
+      <div role="listbox" aria-label="${namn}" class="dd-rader">
+        ${lista.map(o => `<button type="button" role="option" aria-selected="${o.id === cur.id}" class="dd-rad ${o.id === cur.id ? 'sel' : ''}" data-pick="${esc(o.id)}">${ruta(o, 1)}<span class="dd-n">${esc(o.namn)}</span><span class="dd-s">${esc(o.sub)}</span><span class="dd-ok" aria-hidden="true">${o.id === cur.id ? '✓' : ''}</span></button>`).join('')}
+        ${lista.length ? '' : '<p class="dd-tom">Inget matchar din sökning.</p>'}
+      </div></div>` : ''}
+  </div>`;
+}
+
+function modKort(m, i) {
+  const [bg, ink, ic] = MODIK[m.id];
+  return `<button type="button" class="pt ${m.id === OVN ? 'pt-vald' : ''}" data-m="${m.id}" style="--tilt:${i % 2 ? '1.2deg' : '-1.2deg'}">
+    <span class="pt-ic" style="background:${bg}">${icon(ic, 28, ink)}</span>
+    <span class="pt-t"><b>${m.namn}</b><span>${m.text}</span>${m.net ? '<em class="pt-net">Flera enheter</em>' : ''}</span></button>`;
+}
+
 function hem(varning = '') {
   stoppa();
   netStop();
@@ -179,48 +219,71 @@ function hem(varning = '') {
   // Standardval: första ämnet. Repetera väljs bara när användaren väljer det.
   if (!AMNE || (AMNE !== '__rep' && !grupper[AMNE])) AMNE = amnen[0] || '__rep';
   if (AMNE === '__rep' && !antal) AMNE = amnen[0] || null;
-  const aktuella = AMNE && AMNE !== '__rep' ? grupper[AMNE] : [];
+  const rep = AMNE === '__rep';
+  const aktuella = AMNE && !rep ? grupper[AMNE] : [];
+  if (!aktuella.some(b => b.id === BID)) BID = aktuella[0] ? aktuella[0].id : null;
+  const col = k => PAL[amnen.indexOf(k) % PAL.length];
+  const antalTxt = n => n + (n === 1 ? ' tema' : ' teman');
+  const repRad = { id: '__rep', namn: 'Repetera missade begrepp', sub: antal + ' begrepp', ini: '↺', bg: '#F1D9EA', ink: '#17192A' };
+  const aOpts = [...(antal ? [repRad] : []), ...amnen.map(k => ({ id: k, namn: k, sub: antalTxt(grupper[k].length), ini: k[0], bg: col(k)[0], ink: col(k)[1] }))];
+  const aCur = aOpts.find(o => o.id === AMNE) || aOpts[0] || { id: '', namn: 'Inga ämnen', sub: '', ini: '', bg: '#2E3149', ink: '#fff' };
+  const tOpts = aktuella.map((b, i) => ({ id: b.id, namn: b.namn, sub: b.begrepp.length + ' begrepp', ini: String(i + 1), bg: col(AMNE)[0], ink: col(AMNE)[1] }));
+  const tCur = tOpts.find(o => o.id === BID) || tOpts[0];
+  const steg = (n, h) => `<div class="steg"><span>${n}</span><h2>${h}</h2></div>`;
+  const rest = Math.max(0, antal - 3);
+  const lagen = [['def', 'förklaringen, välj begreppet'], ['ord', 'begreppet, välj förklaringen']];
   app.innerHTML = `
-    <div class="panel">
-      <div class="k">1. Välj ämne</div>
-      <select id="amne" aria-label="Ämne">
-        ${antal ? `<option value="__rep" ${AMNE === '__rep' ? 'selected' : ''}>Repetera missade begrepp (${antal})</option>` : ''}
-        ${amnen.map(k => `<option value="${esc(k)}" ${AMNE === k ? 'selected' : ''}>${esc(k)} (${grupper[k].length} ${grupper[k].length === 1 ? 'bana' : 'banor'})</option>`).join('')}
-      </select>
-    </div>
-    ${AMNE !== '__rep' ? `<div class="panel">
-      <div class="k">2. Välj bana</div>
-      <select id="bana" aria-label="Bana">
-        ${aktuella.map(b => `<option value="${esc(b.id)}" ${BANA && BANA.id === b.id ? 'selected' : ''}>${esc(b.namn)} (${b.begrepp.length} begrepp)</option>`).join('')}
-      </select>
-    </div>` : ''}
-    <div class="panel">
-      <div class="k">3. Välj övning</div>
-      <div class="moder">${MODER.map(m => `<button class="mod" data-m="${m.id}"><b>${m.namn}</b><span>${m.text}</span></button>`).join('')}</div>
-      <div class="row" style="margin-top:14px"><label class="liten">Flerval visar:&nbsp;<select id="lage" aria-label="Flervalets riktning">
-        <option value="def" ${lage === 'def' ? 'selected' : ''}>förklaringen, välj begreppet</option>
-        <option value="ord" ${lage === 'ord' ? 'selected' : ''}>begreppet, välj förklaringen</option>
-      </select></label></div>
-    </div>
-    ${antal ? `<div class="panel"><div class="k">Repetera</div><p>Du har ${antal} begrepp du missat. Välj "Repetera missade begrepp" under 1. Välj ämne.</p>
-      <p class="liten" style="margin-top:12px"><button id="rensa">Rensa sparade missade begrepp</button></p></div>` : ''}
+    ${antal ? `<section class="repbox" aria-label="Repetera">
+      <div class="rep-t"><span class="rep-badge">Repetera</span><h2>Du har ${antal} ${antal === 1 ? 'begrepp' : 'begrepp'} att repetera</h2>
+        <div class="rep-pills">${miss.slice(0, 3).map(m => `<span>${esc(m.ord)}</span>`).join('')}${rest ? `<em>+ ${rest} till</em>` : ''}</div></div>
+      <div class="rep-k"><button type="button" class="btn btn-primary" id="repnu">Repetera nu ${icon('arrow-right', 20)}</button>
+        <button type="button" class="btn btn-ghost btn-sm" id="rensa">Rensa sparade missade begrepp</button></div>
+    </section>` : ''}
+    <section class="valj">
+      <div class="valj-k">${steg(1, 'Välj ämne')}${ddHTML('amne', 'Ämne', aCur, aOpts)}</div>
+      ${!rep && tCur ? `<div class="valj-k">${steg(2, 'Välj tema')}${ddHTML('tema', 'Tema', tCur, tOpts)}</div>` : ''}
+    </section>
+    ${OVN && MODER.some(m => m.id === OVN) ? `<p class="ovn-tips" role="note">${icon('circle-check', 20)}<span>Du skapar <b>${esc(MODER.find(m => m.id === OVN).namn)}</b>. Välj ämne och tema nedan och tryck sedan på kortet <b>${esc(MODER.find(m => m.id === OVN).namn)}</b>.</span></p>` : ''}
+    <section class="ovn">
+      ${steg(rep ? 2 : 3, 'Välj övning')}
+      <h3>Själv</h3>
+      <div class="pt-grid">${MODER.filter(m => SJALV.includes(m.id)).map(modKort).join('')}</div>
+      <h3>Tillsammans</h3>
+      <div class="pt-grid">${MODER.filter(m => !SJALV.includes(m.id)).map(modKort).join('')}</div>
+      <div class="lage"><span>Flerval visar:</span><div role="group" aria-label="Flervalets riktning">
+        ${lagen.map(([id, n]) => `<button type="button" aria-pressed="${lage === id}" data-lage="${id}">${n}</button>`).join('')}</div></div>
+    </section>
     ${varning ? `<p class="feedback fel">${esc(varning)}</p>` : ''}`;
 
-  app.querySelectorAll('.mod').forEach(b => b.onclick = () => startMod(b.dataset.m));
-  document.getElementById('amne').onchange = e => { AMNE = e.target.value; hem(); };
-  document.getElementById('lage').onchange = e => { lage = e.target.value; };
+  app.querySelectorAll('.pt').forEach(b => b.onclick = () => startMod(b.dataset.m));
+  app.querySelectorAll('[data-lage]').forEach(b => b.onclick = () => { lage = b.dataset.lage; hem(); });
+  app.querySelectorAll('[data-tog]').forEach(b => b.onclick = e => { e.stopPropagation(); OPEN = OPEN === b.dataset.tog ? null : b.dataset.tog; DQ = ''; hem(); if (OPEN) { const s = app.querySelector('.dd-sok'); if (s) s.focus(); } });
+  app.querySelectorAll('[data-q]').forEach(i => i.oninput = e => {
+    DQ = e.target.value; const pos = e.target.selectionStart; hem();
+    const s = app.querySelector('.dd-sok'); if (s) { s.focus(); s.setSelectionRange(pos, pos); }
+  });
+  app.querySelectorAll('[data-pick]').forEach(b => b.onclick = () => {
+    const id = b.dataset.pick, vilken = b.closest('.dd').dataset.dd;
+    if (vilken === 'amne') { AMNE = id; BID = null; } else BID = id;
+    OPEN = null; DQ = ''; hem();
+  });
+  const repnu = document.getElementById('repnu');
+  if (repnu) repnu.onclick = () => { AMNE = '__rep'; OPEN = null; hem(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
   const rensa = document.getElementById('rensa');
   if (rensa) rensa.onclick = () => { if (confirm('Rensa alla sparade missade begrepp i den här webbläsaren?')) { sparaMissade({}); hem(); } };
 }
+new MutationObserver(() => { document.getElementById('rubrik').hidden = !app.querySelector('.valj'); }).observe(app, { childList: true });
+/* Stäng öppen lista vid klick utanför eller Escape */
+document.addEventListener('click', e => { if (OPEN && !e.target.closest('.dd')) { OPEN = null; DQ = ''; if (!R && app.querySelector('.valj')) hem(); } });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && OPEN) { OPEN = null; DQ = ''; if (!R && app.querySelector('.valj')) hem(); } });
 
 function valdBana() {
-  const b = AMNE === '__rep' ? repBana() : DLGSpel.banaById(document.getElementById('bana').value);
+  const b = AMNE === '__rep' ? repBana() : DLGSpel.banaById(BID);
   return b ? forBana(b) : null;
 }
 
 function startMod(id) {
   const m = MODER.find(x => x.id === id);
-  lage = document.getElementById('lage').value;
   const bana = valdBana();
   if (m.net) { NETBANA = bana; return visaNet(id); }
   if (!bana) return hem('Banan kunde inte hittas. Välj en annan.');
@@ -231,7 +294,10 @@ function startMod(id) {
 
 /* Skal: rubrik med banans namn, innehåll och avbryt-länk */
 function skal(inner) {
-  app.innerHTML = `<div class="panel"><div class="k">${esc(BANA.namn)}</div>${inner}</div>
+  const mn = R && MODER.find(x => x.id === R.mode);
+  const krum = ['Plugga', AMNE === '__rep' ? 'Repetera' : AMNE, mn && mn.namn].filter(Boolean).map(esc).join(' · ');
+  app.innerHTML = `<div class="ex-h"><p>${krum}</p><h1>${esc(BANA.namn)}</h1></div>
+    <section class="panel ex">${inner}</section>
     <p class="liten"><button id="avbryt">Avbryt och gå tillbaka</button></p>`;
   document.getElementById('avbryt').onclick = () => hem();
 }
@@ -266,21 +332,23 @@ function nastaFlerval() { R.nr++; R.q = R.fr.nasta(4, lage); R.valt = -1; visaFl
 function visaFlerval() {
   const q = R.q, svarat = R.valt >= 0;
   const fb = !svarat ? '' : q.alternativ[R.valt].ratt
-    ? '<p class="feedback ratt">Rätt!</p>'
-    : `<p class="feedback fel">Rätt svar: <b>${esc(q.svar)}</b></p>`;
+    ? '<p class="fb-t ratt" role="status">Rätt!</p>'
+    : `<p class="fb-t fel" role="status">Inte riktigt – rätt svar är <b>${esc(q.svar)}</b>. Det sparas så att du kan repetera det.</p>`;
   skal(`
-    <div class="stat"><span>Fråga ${R.nr} av ${RUNDA}</span><span>Rätt ${R.ratt}</span><span>Fel ${R.fel}</span></div>
-    <div class="k" style="margin-top:16px">${lage === 'def' ? 'Vilket begrepp betyder…' : 'Vad betyder…'}</div>
-    <div class="fraga">${esc(q.fraga)}</div>
-    ${q.alternativ.map((a, i) => {
-      const k = !svarat ? '' : a.ratt ? 'ratt' : i === R.valt ? 'fel' : '';
-      return `<button class="opt ${k}" data-i="${i}" ${svarat ? 'disabled' : ''}>${esc(a.text)}</button>`;
-    }).join('')}
-    ${fb}
-    ${svarat ? `<div class="row" style="margin-top:18px"><button class="btn-p" id="nasta">${R.nr >= RUNDA ? 'Visa resultat' : 'Nästa'}</button></div>` : ''}`);
+    <div class="fv-topp">
+      <div class="fv-pr"><span>Fråga ${R.nr} av ${RUNDA}</span>
+        <div class="fv-seg" aria-hidden="true">${Array.from({ length: RUNDA }, (_, i) => `<i class="${i < R.nr ? 'on' : ''}"></i>`).join('')}</div></div>
+      <div class="fv-chips" aria-live="polite"><span class="c-ratt">Rätt ${R.ratt}</span><span class="c-fel">Fel ${R.fel}</span></div>
+    </div>
+    <div class="fv-q"><span>${lage === 'def' ? 'Vilket begrepp betyder…' : 'Vad betyder…'}</span><p>${esc(q.fraga)}</p></div>
+    <div class="fv-opts">${q.alternativ.map((a, i) => {
+      const k = !svarat ? 'idle' : a.ratt ? 'ok' : i === R.valt ? 'fel' : 'dim';
+      return `<button type="button" class="opt o-${k}" data-i="${i}" ${svarat ? 'disabled' : ''}><b class="o-nr">${i + 1}</b><span class="o-t">${esc(a.text)}</span><span class="o-mark" aria-hidden="true">${k === 'ok' ? '✓' : k === 'fel' ? '✕' : ''}</span></button>`;
+    }).join('')}</div>
+    ${svarat ? `<div class="fv-fot">${fb}<button class="btn btn-primary" id="nasta">${R.nr >= RUNDA ? 'Visa resultat' : 'Nästa'} ${icon('arrow-right', 20)}</button></div>` : ''}`);
   app.querySelectorAll('.opt').forEach(b => b.onclick = () => svaraFlerval(+b.dataset.i));
   const n = document.getElementById('nasta');
-  if (n) n.onclick = () => (R.nr >= RUNDA ? slutFlerval() : nastaFlerval());
+  if (n) { n.onclick = () => (R.nr >= RUNDA ? slutFlerval() : nastaFlerval()); n.focus({ preventScroll: true }); }
 }
 function svaraFlerval(i) {
   if (!R || R.valt >= 0) return;

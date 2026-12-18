@@ -10,33 +10,34 @@
 <link rel="apple-touch-icon" href="assets/img/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="assets/css/arcade.css">
+<link rel="stylesheet" href="assets/css/kvall.css">
 <style>
-  .konto-page{display:flex;flex-direction:column;gap:28px;padding-block:40px 64px;max-width:760px}
   .popup .site-header,.popup #site-footer{display:none}
-  .popup .konto-page{padding-block:24px}
+  .popup .konto-main{padding-block:24px}
   .popup .page-title h1{font-size:44px}
-  .alias-big{font-size:clamp(30px,5vw,44px);font-weight:900;letter-spacing:-.03em;color:var(--lk-yellow);line-height:1.1}
-  .alias-pick{display:grid;grid-template-columns:1fr 1fr;gap:14px}
-  .alias-preview{font-size:24px;font-weight:800;color:#fff}
-  .alias-preview span{color:var(--lk-grey-300);font-weight:500}
-  .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
-  .tyst{font-size:15px;color:var(--lk-grey-300);line-height:1.5}
-  @media (max-width:520px){.alias-pick{grid-template-columns:1fr}}
+  .popup #profil,.popup #om{display:none}
 </style>
 </head>
-<body>
+<body class="kvall">
 <div class="page">
   <header class="site-header" id="site-header"></header>
   <main>
-    <div class="wrap konto-page">
+    <div class="wrap konto-main" id="konto">
       <div class="page-title">
         <h1>Mitt <span>konto</span></h1>
         <p>Logga in med skolkontot för att komma med i topplistorna.</p>
       </div>
-      <section class="teach-block" aria-live="polite" id="ruta">
+      <section class="kpanel" aria-label="Inloggning" aria-live="polite" id="ruta">
         <p class="status-text">Kontrollerar inloggningen…</p>
       </section>
-      <p class="tyst" id="om">I topplistorna syns bara ditt alias – aldrig ditt namn eller din e-post. Aliaset väljer du ur färdiga ord, så att ingen kan skriva något kränkande. Vi sparar ditt alias och dina poäng, inget annat.</p>
+      <section class="kprofil" id="profil" hidden></section>
+      <section class="kom" id="om" hidden>
+        <details class="kdel" id="radera-ruta" hidden><summary>Ta bort mina resultat</summary>
+          <p>Tar bort ditt alias och alla dina resultat i topplistorna. Det går inte att ångra.</p>
+          <button class="btn btn-danger btn-sm" id="radera">Ta bort mina resultat</button>
+        </details>
+        <p class="tyst" id="om-text">I topplistorna syns bara ditt alias – aldrig ditt namn eller din e-post. Aliaset väljer du ur färdiga ord, så att ingen kan skriva något kränkande. Vi sparar ditt alias och dina poäng, inget annat.</p>
+      </section>
     </div>
   </main>
   <div id="site-footer"></div>
@@ -50,6 +51,7 @@ renderChrome('konto');
 const DOMAN = 'utb.lidkoping.se';
 const sb = window.supabase ? supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { flowType: 'pkce' } }) : null;
 const ruta = $('#ruta');
+const KONTO_ROT = $('#konto');
 const kanal = (() => { try { return new BroadcastChannel('dlg-konto'); } catch (e) { return null; } })();
 const meddelaSpelen = () => { try { kanal && kanal.postMessage('andrad'); } catch (e) {} };
 
@@ -81,8 +83,8 @@ function klart() {
   meddelaSpelen();
   if (POPUP) {
     sessionStorage.removeItem('konto_popup');
-    ruta.innerHTML = `<p class="alias-big">${esc(alias)}</p><p>Klart! Fönstret stängs – fortsätt i spelet.</p>
-      <button class="btn btn-yellow btn-md" id="stang">Stäng fönstret</button>`;
+    ruta.innerHTML = `<div class="kruta"><p class="alias-stor">${esc(alias)}</p><p>Klart! Fönstret stängs – fortsätt i spelet.</p>
+      <button class="btn btn-primary btn-md" id="stang">Stäng fönstret</button></div>`;
     $('#stang').onclick = () => window.close();
     setTimeout(() => window.close(), 1500);
     // Gick fönstret inte att stänga (vissa webbläsare) står texten kvar.
@@ -97,65 +99,184 @@ async function hamtaAlias() {
   alias = data ? data.alias : null;
 }
 
-function rita() {
+/* ---------- profilen: bara det eleven har ---------- */
+const lsGet = (k, f) => { try { const v = localStorage.getItem(k); return v === null ? f : JSON.parse(v); } catch (e) { return f; } };
+const SB_H = { apikey: SUPABASE_KEY, Authorization: 'Bearer ' + SUPABASE_KEY };
+
+// Bästa resultat och plats i ett spel, från topplistan (namnet i listan är aliaset).
+async function bastaResultat(t) {
+  const f = t.game ? `&game=eq.${encodeURIComponent(t.game)}` : '';
+  const url = `${SUPABASE_URL}/rest/v1/${t.table}`;
+  const r = await fetch(`${url}?select=score&name=eq.${encodeURIComponent(alias)}${f}&order=score.desc&limit=1`, { headers: SB_H });
+  if (!r.ok) return null;
+  const rows = await r.json();
+  if (!rows.length) return null;
+  const score = Number(rows[0].score) || 0;
+  const r2 = await fetch(`${url}?select=id&score=gt.${score}${f}`, { headers: { ...SB_H, Prefer: 'count=exact', Range: '0-0' } });
+  const m = (r2.headers.get('content-range') || '').match(/\/(\d+)/);
+  return { tool: t, score, plats: (m ? +m[1] : 0) + 1 };
+}
+
+const MEDALJER = [
+  { id: 'mast', namn: 'Artmästare', bg: '#F7D563', ink: '#242422', icon: 'trophy' },
+  { id: 'guld', namn: 'Guldmedalj', bg: '#F7D563', ink: '#242422', icon: 'star' },
+  { id: 'silver', namn: 'Silvermedalj', bg: '#C8CACD', ink: '#242422', icon: 'star' },
+  { id: 'brons', namn: 'Bronsmedalj', bg: '#C3B7AB', ink: '#242422', icon: 'star' }
+];
+const SPRAK_NAMN = { es: 'Spanska', fr: 'Franska', de: 'Tyska', en: 'Engelska' };
+
+// Samlar profilen. Allt utom topplistorna ligger i den här webbläsarens localStorage.
+async function laddaProfil() {
+  const res = (await Promise.all(TOOLS.filter(t => t.table).map(t => bastaResultat(t).catch(() => null)))).filter(Boolean);
+  const missade = Object.values(lsGet('dlg_plugga_missade', {})).filter(x => x && x.ord);
+  missade.sort((a, b) => (b.fel || 1) - (a.fel || 1));
+  const habla = Object.keys(SPRAK_NAMN).map(k => {
+    const f = lsGet('dlg_habla_fardighet_' + k, null);
+    return f && typeof f.v === 'number' && f.n > 0 ? { sprak: SPRAK_NAMN[k], niva: Math.min(10, 1 + Math.floor(f.v / 10)) } : null;
+  }).filter(Boolean);
+  const artP = lsGet('artk-prog-v1', {});
+  const art = Object.keys(artP).length ? { kan: Object.values(artP).filter(p => p && p.s >= 2).length } : null;
+  const med = lsGet('artk-medals', {});
+  const sett = lsGet('dlg_konto_sett_utm', []);
+  const utm = MEDALJER.filter(m => med[m.id]).map(m => ({ ...m, spel: 'Artkännedom', ny: !sett.includes(m.id) }));
+  return { res, missade, habla, art, utm };
+}
+const veckor = n => n === 1 ? 'Missad 1 gång' : `Missad ${n} gånger`;
+const ovrig = n => n === 1 ? '1 utmärkelse' : n + ' utmärkelser';
+function profilHTML(d) {
+  const kort = [];
+  if (d.utm.length) kort.push(`<article class="pk pk-bred sk-in" style="animation-delay:2.55s">
+    <div class="pk-head"><h3 class="sk-type" style="animation-delay:2.65s">Utmärkelser</h3><span>${ovrig(d.utm.length)}</span></div>
+    <ul class="utm">${d.utm.map(u => `<li>
+      <span class="utm-ny">${u.ny ? '<span class="sk-in" style="animation-delay:3.7s">Nytt sedan sist</span>' : ''}</span>
+      <span class="utm-ring${u.ny ? ' sk-glim' : ''}" style="background:${u.bg}">${icon(u.icon, 30, u.ink)}</span>
+      <b>${esc(u.namn)}</b><small>${esc(u.spel)}</small></li>`).join('')}</ul></article>`);
+  if (d.res.length) kort.push(`<article class="pk sk-in" style="animation-delay:2.6s">
+    <div class="pk-head"><h3 class="sk-type" style="animation-delay:2.7s">Bästa resultat</h3><span>Från topplistorna</span></div>
+    <ul class="pk-lista">${d.res.map(r => `<li><span class="prick" style="background:${r.tool.bg}"></span><span class="pk-namn">${esc(r.tool.title)}</span><b>${fmt(r.score)}${esc(r.tool.unit)}</b><span class="plats${r.plats === 1 ? ' plats-1' : ''}">Plats ${r.plats}</span></li>`).join('')}</ul></article>`);
+  if (d.missade.length) kort.push(`<article class="pk sk-in" style="animation-delay:2.85s">
+    <div class="pk-head"><h3 class="sk-type" style="animation-delay:2.95s">Öva mer på</h3><span>Från Plugga</span></div>
+    <ul class="pk-lista">${d.missade.slice(0, 3).map(o => `<li><span class="pk-namn"><b class="ord">${esc(o.ord)}</b><small>${esc(o.banNamn || '')}</small></span><span class="fel">${veckor(o.fel || 1)}</span></li>`).join('')}</ul>
+    <a class="btn btn-secondary btn-md btn-full" href="plugga.html#repetera">Repetera i Plugga (${d.missade.length} begrepp) ${icon('arrow-right', 18)}</a></article>`);
+  if (d.habla.length) kort.push(`<article class="pk sk-in" style="animation-delay:3.1s">
+    <div class="pk-head"><h3 class="sk-type" style="animation-delay:3.2s">Nivå i ¡Habla!</h3><span>Från ¡Habla!</span></div>
+    ${d.habla.map(h => `<div class="niva"><div><span>${esc(h.sprak)}</span><b>Nivå ${h.niva} av 10</b></div>
+      <div class="segment" aria-hidden="true">${Array.from({ length: 10 }, (_, i) => `<i${i < h.niva ? ' class="on"' : ''}></i>`).join('')}</div></div>`).join('')}</article>`);
+  if (d.art) kort.push(`<article class="pk sk-in" style="animation-delay:3.35s">
+    <div class="pk-head"><h3 class="sk-type" style="animation-delay:3.45s">Artkännedom</h3><span>Från Artkännedom</span></div>
+    <p class="art-text">Du kan <strong>${d.art.kan}</strong> av 39 arter</p>
+    <div class="stapel" aria-hidden="true"><div style="width:${Math.round(d.art.kan / 39 * 100)}%"></div></div></article>`);
+  if (!kort.length) kort.push(`<article class="pk pk-bred pk-ny sk-in" style="animation-delay:2.6s">
+    <div><h3>Din profil fylls på när du spelar</h3><p>Spela ett spel eller plugga en stund, så dyker dina resultat upp här.</p></div>
+    <a class="btn btn-primary btn-md" href="index.html">Börja spela ${icon('arrow-right', 18)}</a></article>`);
+  return `<div class="sk-in pk-rubrik" style="animation-delay:2.4s"><h2>Din profil</h2><p>Här syns bara det du har spelat och pluggat.</p></div>
+    <div class="pk-grid">${kort.join('')}</div>`;
+}
+
+let skanning = 0;   // växlar mellan sk-a och sk-b så att "Skanna igen" startar om animationen
+let profilData = null, profilFor = null;
+
+async function rita() {
   const urlFel = new URLSearchParams(location.search).get('error_description') || new URLSearchParams(location.hash.slice(1)).get('error_description');
-  if (!sb) { ruta.innerHTML = '<p class="warn">Inloggningen kunde inte laddas. Kontrollera nätet och ladda om sidan.</p>'; return; }
+  const visaProfil = on => { $('#profil').hidden = !on; $('#om').hidden = false; $('#radera-ruta').hidden = !on; };
+  if (!sb) { ruta.innerHTML = '<p class="warn">Inloggningen kunde inte laddas. Kontrollera nätet och ladda om sidan.</p>'; visaProfil(false); return; }
   if (!user) {
-    ruta.innerHTML = `${urlFel ? `<p class="warn">Inloggningen misslyckades: ${esc(urlFel)}</p>` : ''}
+    visaProfil(false);
+    ruta.innerHTML = `<div class="kruta">${urlFel ? `<p class="warn">Inloggningen misslyckades: ${esc(urlFel)}</p>` : ''}
       <p>Logga in med ditt Google-konto på skolan (<b>@${DOMAN}</b>).</p>
-      <div class="row"><button class="btn btn-inverse btn-md" id="in">${GOOGLE_G}Logga in med Google</button></div>`;
+      <div class="krad"><button class="btn btn-primary btn-md" id="in">${GOOGLE_G}Logga in med Google</button></div></div>`;
     $('#in').onclick = () => loggaIn();
     return;
   }
   if (!arSkolkonto(user)) {
-    ruta.innerHTML = `<p class="warn">Du är inloggad som <b>${esc(user.email)}</b>. Bara skolans konton (@${DOMAN}) kommer med i topplistorna.</p>
-      <div class="row"><button class="btn btn-secondary btn-md" id="byt">Logga ut och byt konto</button></div>`;
+    visaProfil(false);
+    ruta.innerHTML = `<div class="kruta"><p class="warn">Du är inloggad som <b>${esc(user.email)}</b>. Bara skolans konton (@${DOMAN}) kommer med i topplistorna.</p>
+      <div class="krad"><button class="btn btn-secondary btn-md" id="byt">Logga ut och byt konto</button></div></div>`;
     $('#byt').onclick = async () => { await sb.auth.signOut(); meddelaSpelen(); loggaIn(); };
     return;
   }
-  if (!alias) { ritaVal(); return; }
-  ruta.innerHTML = `<div><p class="status-text">Ditt alias i topplistorna</p><p class="alias-big">${esc(alias)}</p></div>
-    <p class="tyst">Inloggad som ${esc(user.email)}</p>
-    <div class="row">
-      <button class="btn btn-yellow btn-md" id="byt-alias">Byt alias</button>
-      <button class="btn btn-secondary btn-md" id="ut">Logga ut</button>
-    </div>
-    <details><summary class="tyst">Ta bort mina resultat</summary>
-      <p class="tyst">Tar bort ditt alias och alla dina resultat i topplistorna. Det går inte att ångra.</p>
-      <button class="btn btn-ghost btn-md" id="radera">Ta bort allt</button>
-    </details>`;
+  if (!alias) { visaProfil(false); ritaVal(); return; }
+
+  // Inloggad med alias: hämta profilen först, så att skanningen kan visa den direkt.
+  if (!POPUP && profilFor !== user.id + alias) {
+    visaProfil(false);
+    ruta.innerHTML = '<p class="status-text">Kontrollerar inloggningen…</p>';
+    profilData = await Promise.race([laddaProfil(), new Promise(r => setTimeout(() => r(null), 5000))]) || { res: [], missade: [], habla: [], art: null, utm: [] };
+    profilFor = user.id + alias;
+    if (!user || !alias) return;
+  }
+  const d = profilData || { res: [], missade: [], habla: [], art: null, utm: [] };
+  const arNy = !d.res.length && !d.missade.length && !d.habla.length && !d.art && !d.utm.length;
+  KONTO_ROT.classList.remove('sk-a', 'sk-b'); KONTO_ROT.classList.add(skanning % 2 ? 'sk-a' : 'sk-b');
+  const hornen = ['top:14px;left:14px;border-top:2px solid;border-left:2px solid', 'top:14px;right:14px;border-top:2px solid;border-right:2px solid', 'bottom:14px;left:14px;border-bottom:2px solid;border-left:2px solid', 'bottom:14px;right:14px;border-bottom:2px solid;border-right:2px solid']
+    .map(s => `<span class="horn" aria-hidden="true" style="${s}"></span>`).join('');
+  const rad = t => `<span class="dot"></span>${t}`;
+  ruta.innerHTML = `<div class="skanner">
+      <div class="skram">${hornen}
+        <span class="skl skl-a" aria-hidden="true">Skanner 01</span><span class="skl skl-b" aria-hidden="true">DLG Arcade</span>
+        <svg class="sk-fig" width="190" height="230" viewBox="0 0 190 230" fill="none" aria-hidden="true"><defs><clipPath id="sk-bust"><circle cx="95" cy="64" r="36"/><rect x="78" y="92" width="34" height="34"/><path d="M10 230C10 170 40 124 78 122H112C150 124 180 170 180 230Z"/></clipPath></defs><g clip-path="url(#sk-bust)"><rect width="190" height="230" fill="#26304F"/><path d="${Array.from({ length: 34 }, (_, i) => `M0 ${28 + i * 6}h190`).join(' ')}" stroke="#C9E0EE" stroke-opacity=".35" stroke-width="1"/></g><path d="M78 95.7A36 36 0 1 1 112 95.7 M78 95.7V122 M112 95.7V122 M10 230C10 170 40 124 78 122 M112 122C150 124 180 170 180 230" stroke="#C9E0EE" stroke-width="1.5"/><path d="M95 20v-12 M49 64h-14 M141 64h14" stroke="#F7D563" stroke-width="1.5" stroke-linecap="round"/><circle cx="95" cy="64" r="3" fill="#F7D563"/><circle cx="95" cy="176" r="3" fill="#F7D563"/><path d="M95 64L150 28h28 M95 176L156 158h22" stroke="#F7D563" stroke-opacity=".7" stroke-width="1"/></svg>
+        <div class="sk-line" aria-hidden="true"></div>
+      </div>
+      <div class="skinfo">
+        <div class="skstatus" aria-live="polite">
+          <span class="sk-out" aria-hidden="true">Skannar elev…</span>
+          <span class="sk-in ok-rad" style="animation-delay:1.9s">${icon('circle-check', 20)}Elev identifierad</span>
+        </div>
+        <ul class="sklogg">
+          <li class="sk-in" style="animation-delay:.3s">${rad('Skolkonto hittat')}</li>
+          <li class="sk-in" style="animation-delay:.8s">${rad('Resultat hämtade')}</li>
+          <li class="sk-in" style="animation-delay:1.3s">${rad(arNy ? 'Profilen är ny' : 'Pluggdata läst')}</li>
+        </ul>
+        <div class="skalias sk-in" style="animation-delay:2s">
+          <p>Ditt alias i topplistorna</p>
+          <p class="sk-type alias-stor" style="animation-delay:2.1s">${esc(alias)}</p>
+          <p class="skmail">Inloggad som ${esc(user.email)}</p>
+        </div>
+        <div class="krad sk-in" style="animation-delay:2.3s">
+          <button class="btn btn-primary btn-md" id="byt-alias">Byt alias</button>
+          <button class="btn btn-outline btn-md" id="ut">Logga ut</button>
+          <button class="btn btn-ghost btn-md" id="skanna">Skanna igen</button>
+        </div>
+      </div>
+    </div>`;
+  $('#profil').innerHTML = profilHTML(d);
+  visaProfil(true);
+  try { localStorage.setItem('dlg_konto_sett_utm', JSON.stringify(d.utm.map(u => u.id))); } catch (e) {}
   $('#byt-alias').onclick = () => ritaVal();
   $('#ut').onclick = async () => { await sb.auth.signOut(); meddelaSpelen(); };
-  $('#radera').onclick = async () => {
-    if (!confirm('Ta bort ditt alias och alla dina resultat? Det går inte att ångra.')) return;
-    const { error } = await sb.rpc('radera_mina_resultat');
-    if (error) { alert('Det gick inte: ' + error.message); return; }
-    alias = null; meddelaSpelen(); rita();
-  };
+  $('#skanna').onclick = () => { skanning++; rita(); };
 }
+$('#radera').onclick = async () => {
+  if (!confirm('Ta bort ditt alias och alla dina resultat? Det går inte att ångra.')) return;
+  const { error } = await sb.rpc('radera_mina_resultat');
+  if (error) { alert('Det gick inte: ' + error.message); return; }
+  alias = null; profilFor = null; meddelaSpelen(); rita();
+};
 
 const slump = a => a[Math.floor(Math.random() * a.length)];
 async function ritaVal() {
+  $('#profil').hidden = true; $('#radera-ruta').hidden = true;
+  KONTO_ROT.classList.remove('sk-a', 'sk-b');
   if (!ord) {
     const { data, error } = await sb.rpc('aliasord');
-    if (error) { ruta.innerHTML = `<p class="warn">Aliasorden kunde inte hämtas. ${/function|schema cache/i.test(error.message) ? 'Databasen är inte förberedd än (supabase/elevkonton.sql).' : esc(error.message)}</p>`; return; }
+    if (error) { ruta.innerHTML = `<div class="kruta"><p class="warn">Aliasorden kunde inte hämtas. ${/function|schema cache/i.test(error.message) ? 'Databasen är inte förberedd än (supabase/elevkonton.sql).' : esc(error.message)}</p></div>`; return; }
     ord = data;
   }
   const [a0, d0] = alias ? alias.split(' ') : [slump(ord.adjektiv), slump(ord.djur)];
   const opt = (lista, vald) => lista.map(w => `<option${w === vald ? ' selected' : ''}>${esc(w)}</option>`).join('');
-  ruta.innerHTML = `<div><h2 style="margin:0 0 6px">${alias ? 'Byt alias' : 'Välj ditt alias'}</h2>
+  ruta.innerHTML = `<div class="kruta"><div><h2>${alias ? 'Byt alias' : 'Välj ditt alias'}</h2>
       <p class="tyst">Välj ett ord ur varje lista. Ett nummer läggs till så att ingen annan har samma alias.${alias ? ' Dina gamla resultat får det nya aliaset.' : ''}</p></div>
     <div class="alias-pick">
-      <label class="field"><span>Hur är du?</span><select class="select" id="adj">${opt(ord.adjektiv, a0)}</select></label>
-      <label class="field"><span>Vilket djur?</span><select class="select" id="djur">${opt(ord.djur, d0)}</select></label>
+      <div class="ffield"><label for="adj">Hur är du?</label><select id="adj">${opt(ord.adjektiv, a0)}</select></div>
+      <div class="ffield"><label for="djur">Vilket djur?</label><select id="djur">${opt(ord.djur, d0)}</select></div>
     </div>
     <p class="alias-preview" id="forhand"></p>
-    <div class="row">
-      <button class="btn btn-yellow btn-md" id="valj">Välj aliaset</button>
-      <button class="btn btn-secondary btn-md" id="slumpa">🎲 Slumpa</button>
+    <div class="krad">
+      <button class="btn btn-primary btn-md" id="valj">Välj aliaset</button>
+      <button class="btn btn-outline btn-md" id="slumpa">${icon('shuffle', 18)}Slumpa</button>
       ${alias ? '<button class="btn btn-ghost btn-md" id="avbryt">Avbryt</button>' : ''}
     </div>
-    <p class="form-msg" id="msg"></p>`;
+    <p class="form-msg" id="msg"></p></div>`;
   const visa = () => { $('#forhand').innerHTML = `${esc($('#adj').value)} ${esc($('#djur').value)} <span>+ nummer</span>`; };
   $('#adj').onchange = $('#djur').onchange = visa; visa();
   $('#slumpa').onclick = () => { $('#adj').value = slump(ord.adjektiv); $('#djur').value = slump(ord.djur); visa(); };
@@ -164,7 +285,7 @@ async function ritaVal() {
     $('#valj').disabled = true; $('#msg').textContent = 'Sparar…';
     const { data, error } = await sb.rpc('valj_alias', { adjektiv: $('#adj').value, djur: $('#djur').value });
     if (error) { $('#msg').textContent = 'Det gick inte: ' + error.message; $('#valj').disabled = false; return; }
-    alias = data;
+    alias = data; profilFor = null;
     klart();
   };
 }

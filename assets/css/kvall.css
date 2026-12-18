@@ -1,0 +1,633 @@
+/* DLG Arcade – stil B, "Kvällsarkaden" (se DESIGN.md).
+   Läggs efter arcade.css och gäller sidor med <body class="kvall">. */
+body.kvall{
+  --c-bg:#17192A; --c-card:#22253B; --c-inner:#1C1F33; --c-line:#2E3149; --c-line2:#4A4F6B;
+  --c-muted:#B9BCC7; --c-faint:#9095A2; --c-text:#EDEDEF;
+  --c-btn:#C9E0EE; --c-btn-hover:#DDEBF4; --c-yellow:#F7D563; --c-navy:#363B68;
+  background:var(--c-bg);color:var(--c-text);font-size:16px;line-height:1.5;
+}
+.kvall h1,.kvall h2,.kvall h3{color:#fff;font-family:var(--font-sans)}
+.kvall a{color:var(--c-btn)}
+.kvall a:hover{color:var(--c-btn-hover)}
+.kvall :focus-visible{outline:3px solid #C9E0EE!important;outline-offset:2px!important}
+.kvall .wrap{max-width:1280px;padding-inline:24px}
+
+/* Sidhuvud */
+.kvall .site-header{background:var(--c-bg);border-bottom:1px solid var(--c-line)}
+.kvall .site-header .wrap{min-height:76px;padding-block:14px;flex-wrap:wrap}
+.kvall .brand{gap:18px}
+.kvall .brand img{height:40px}
+.kvall .brand .divider{background:var(--c-line2);height:30px}
+.kvall .brand .name{font-weight:800;font-size:20px;letter-spacing:-.02em;color:var(--c-yellow)}
+.kvall .nav{gap:12px;flex-wrap:nowrap}
+.kvall .nav-box{display:flex;gap:2px;background:var(--c-card);border:1px solid var(--c-line);border-radius:8px;padding:4px}
+.kvall .nav-box a{min-height:44px;display:inline-flex;align-items:center;padding:0 18px;color:#fff;font-size:16px;font-weight:600;border-radius:4px;text-decoration:none;transition:background 120ms var(--ease),color 120ms var(--ease)}
+.kvall .nav-box a:hover{background:rgba(201,224,238,.12);color:#fff}
+.kvall .nav-box a[aria-current="page"]{background:var(--c-btn);color:var(--c-bg)}
+.kvall .nav .nav-teacher{min-height:52px;padding:0 18px;border:1.5px solid var(--c-btn);border-radius:4px;color:var(--c-btn);font-weight:600;white-space:nowrap;transition:background 120ms var(--ease)}
+.kvall .nav .nav-teacher:hover{background:rgba(201,224,238,.12);color:var(--c-btn)}
+.kvall .nav .nav-teacher[aria-current="page"]{background:var(--c-btn);color:var(--c-bg);border-color:var(--c-btn)}
+
+/* Knappar */
+.kvall .btn{height:52px;border-radius:4px;font-size:17px;font-weight:600;border-width:1.5px;transition:background 120ms var(--ease),border-color 120ms var(--ease),color 120ms var(--ease)}
+.kvall .btn-primary{background:var(--c-btn);border-color:var(--c-btn);color:var(--c-bg)}
+.kvall .btn-primary:hover{background:var(--c-btn-hover);border-color:var(--c-btn-hover);color:var(--c-bg)}
+.kvall .btn-outline{background:transparent;border-color:var(--c-btn);color:var(--c-btn)}
+.kvall .btn-outline:hover{background:rgba(201,224,238,.12);color:var(--c-btn)}
+
+/* Toppen */
+.kvall .hero{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:48px;align-items:center;padding-block:72px 56px}
+.kvall .hero-text{gap:0;display:flex;flex-direction:column}
+.kvall .eyebrow{font-size:15px;font-weight:500;color:var(--c-muted)}
+.kvall .hero h1{margin-top:20px;font-size:clamp(88px,10.6vw,136px);font-weight:800;line-height:.88;letter-spacing:-.045em}
+.kvall .hero h1 span{color:var(--c-yellow)}
+.kvall .tagline{margin-top:28px;font-family:var(--font-serif);font-size:30px;line-height:1.2;color:#fff}
+.kvall .tagline em{color:var(--c-btn)}
+.kvall .actions{margin-top:36px;gap:12px}
+
+/* Veckans spel */
+.kvall .weekly{justify-self:end;width:100%;max-width:460px;background:var(--c-yellow);color:var(--c-bg);padding:22px;display:flex;flex-direction:column;gap:16px;text-decoration:none;transition:transform 240ms var(--ease)}
+.kvall .weekly:hover{transform:translateY(-4px);color:var(--c-bg)}
+.kvall .weekly-top{display:flex;justify-content:space-between;align-items:center;font-size:14px;font-weight:700}
+.kvall .weekly-top span:last-child{display:flex;align-items:center;gap:6px;font-weight:600}
+.kvall .weekly-img{background:var(--c-navy);color:var(--c-yellow);aspect-ratio:16/9;display:flex;align-items:center;justify-content:center}
+.kvall .weekly-img svg{width:88px;height:88px;stroke-width:1.4}
+.kvall .weekly-name{font-size:34px;font-weight:800;line-height:1.05;letter-spacing:-.03em;color:var(--c-bg)}
+.kvall .weekly-desc{font-size:16px;line-height:1.4;margin-top:-6px}
+.kvall .btn-navy{background:var(--c-navy);border-color:var(--c-navy);color:#fff;width:100%}
+.kvall .weekly:hover .btn-navy{background:#2A2E52;border-color:#2A2E52}
+
+/* Välj ditt spel + High score */
+.kvall .band{border-top:1px solid var(--c-line)}
+.kvall .band .wrap{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:40px;align-items:start;padding-block:48px 88px}
+.kvall .picker{gap:28px}
+.kvall .picker-head h2{font-size:40px;font-weight:700;letter-spacing:-.03em}
+.kvall .chip{min-height:44px;padding:0 18px;font-size:15px;font-weight:600;background:transparent;color:#fff;border:1px solid var(--c-line2)}
+.kvall .chip[aria-pressed="true"]{background:var(--c-btn);color:var(--c-bg);border-color:var(--c-btn)}
+.kvall .see-all{margin-left:auto;font-size:16px;font-weight:600;color:var(--c-btn);text-underline-offset:4px;min-height:44px;display:inline-flex;align-items:center}
+.kvall .grid{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+.kvall .empty{color:var(--c-muted)}
+
+/* Spelkort */
+.kvall .gk{position:relative;display:flex;flex-direction:column;background:var(--c-card);border:1px solid var(--c-line);color:#fff;text-decoration:none;min-width:0;
+  transition:transform 300ms var(--ease),border-color 300ms var(--ease),box-shadow 300ms var(--ease);
+  animation:gkIn 400ms var(--ease) backwards;animation-delay:calc(var(--i) * 50ms)}
+.kvall .gk:hover,.kvall .gk:focus-visible{transform:translateY(-6px) rotate(-1.5deg);border-color:var(--c-line2);box-shadow:0 14px 28px rgba(0,0,0,.4);color:#fff}
+.kvall .gk.flip:hover,.kvall .gk.flip:focus-visible{transform:translateY(-6px) rotate(1.5deg)}
+.kvall .gk-img{position:relative;aspect-ratio:4/3;background:var(--bg);color:var(--ink);display:flex;align-items:center;justify-content:center;overflow:hidden}
+.kvall .gk-img img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.kvall .gk-icon{display:flex;transition:transform 300ms var(--ease);margin-bottom:12px}
+.kvall .gk-icon svg{width:84px;height:84px;stroke-width:1.4}
+.kvall .gk:hover .gk-icon{transform:scale(1.1) rotate(4deg)}
+.kvall .gk.flip:hover .gk-icon{transform:scale(1.1) rotate(-4deg)}
+.kvall .gk-pills{position:absolute;top:12px;left:12px;display:flex;gap:6px}
+.kvall .pill{display:inline-flex;align-items:center;font-size:12px;font-weight:700;line-height:1;padding:6px 10px;border-radius:999px}
+.kvall .pill-dark{background:var(--c-bg);color:#EDEDEF}
+.kvall .pill-yellow{background:var(--c-yellow);color:var(--c-bg)}
+.kvall .pill-prog{position:absolute;top:12px;right:12px;background:rgba(23,25,42,.62);color:#fff}
+.kvall .gk-wave{position:absolute;left:0;right:0;bottom:-1px;width:100%;height:32px;fill:var(--c-card);transform-origin:bottom;transition:transform 400ms var(--ease)}
+.kvall .gk.flip .gk-wave{transform:scaleX(-1)}
+.kvall .gk:hover .gk-wave{transform:scaleY(1.7)}
+.kvall .gk.flip:hover .gk-wave{transform:scaleX(-1) scaleY(1.7)}
+.kvall .gk-body{flex:1;display:flex;flex-direction:column;gap:8px;padding:6px 18px 18px}
+.kvall .gk-title{font-size:20px;font-weight:700;line-height:1.3;letter-spacing:-.01em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kvall .gk-desc{font-size:15px;line-height:1.45;color:var(--c-muted);height:2.9em;overflow:hidden}
+.kvall .gk-course{font-size:13px;line-height:20px;height:20px;color:var(--c-btn);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kvall .gk-foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:4px}
+.kvall .gk-time{display:flex;align-items:center;gap:6px;font-size:14px;color:var(--c-muted)}
+.kvall .gk-btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:4px;background:var(--c-btn);color:var(--c-bg);font-size:14px;font-weight:600;transition:background 120ms var(--ease)}
+.kvall .gk:hover .gk-btn{background:var(--c-btn-hover)}
+.kvall .gk .gk-btn .icon{transition:transform 200ms var(--ease)}
+.kvall .gk:hover .gk-btn .icon{transform:translateX(3px)}
+@keyframes gkIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.kvall .more{border:2px dashed var(--c-line2);background:transparent;color:var(--c-muted);padding:24px;min-height:260px;justify-content:center;animation:gkIn 400ms var(--ease) backwards;animation-delay:calc(var(--i,8) * 50ms)}
+.kvall .more strong{font-size:20px;font-weight:700;color:#fff}
+
+/* High score */
+.kvall .scores{background:var(--c-card);border:1px solid var(--c-line);color:#fff;padding:24px;gap:18px;min-width:0}
+.kvall .scores-head{align-items:center}
+.kvall .scores h2{font-size:28px;font-weight:700;letter-spacing:-.02em;color:#fff}
+.kvall .scores-head span{background:var(--c-yellow);color:var(--c-bg);font-size:12px;font-weight:700;padding:5px 12px;border-radius:999px}
+.kvall .lb-nav{background:transparent;padding:0;gap:6px;overflow:hidden}
+.kvall .lb-arrow{border:1px solid var(--c-line2);color:var(--c-btn);background:transparent;transition:background 120ms var(--ease)}
+.kvall .lb-arrow:hover{background:rgba(201,224,238,.12)}
+.kvall .lb-game{color:#fff;overflow:hidden}
+.kvall .lb-game:hover{color:#fff}
+.kvall .lb-game b{font-size:18px;font-weight:700;letter-spacing:-.01em}
+.kvall .lb-game small{color:var(--c-muted)}
+.kvall .rows{overflow:hidden;min-height:276px;gap:4px}
+.kvall .row{grid-template-columns:36px minmax(0,1fr) auto;padding:0 12px;min-height:52px;border:none;background:transparent;color:#fff}
+.kvall .row .rank{font-size:26px;color:var(--c-muted)}
+.kvall .row .who b{font-weight:500}
+.kvall .row .pts{font-weight:600}
+.kvall .rows .row:first-child{background:var(--c-yellow);color:var(--c-bg);font-weight:700}
+.kvall .rows .row:first-child .rank{color:var(--c-bg)}
+.kvall .rows .row:first-child .who b,.kvall .rows .row:first-child .pts{font-weight:800}
+.kvall .rows .status{border:none;color:var(--c-muted);padding:14px 12px}
+.kvall .row.out{animation:rowOut 240ms var(--ease) both;animation-delay:calc(var(--i) * 40ms)}
+.kvall .row.in{animation:rowIn 360ms var(--ease) both;animation-delay:calc(var(--i) * 70ms)}
+.kvall .lb-game.out{animation:rowOut 240ms var(--ease) both}
+.kvall .lb-game.in{animation:rowIn 360ms var(--ease) both}
+@keyframes rowOut{to{opacity:0;transform:translateX(32px)}}
+@keyframes rowIn{from{opacity:0;transform:translateX(-32px)}to{opacity:1;transform:none}}
+.kvall .lb-foot{flex-wrap:nowrap}
+.kvall .lb-dots{gap:0;flex-wrap:nowrap}
+.kvall .lb-dots button{position:relative;width:22px;height:44px}
+.kvall .lb-dots button::before{content:"";position:absolute;left:50%;top:50%;width:10px;height:10px;margin:-5px 0 0 -5px;border-radius:999px;background:var(--c-line2);transform:none;transition:width 300ms var(--ease),margin 300ms var(--ease),background 300ms var(--ease)}
+.kvall .lb-dots button[aria-pressed="true"]{width:40px}
+.kvall .lb-dots button[aria-pressed="true"]::before{width:32px;margin-left:-16px;background:rgba(247,213,99,.3);transform:none}
+.kvall .lb-dots button[aria-pressed="true"]::after{content:"";position:absolute;left:50%;top:50%;width:32px;height:10px;margin:-5px 0 0 -16px;border-radius:999px;background:var(--c-yellow);transform-origin:left;transform:scaleX(0)}
+.kvall .scores.lb-run .lb-dots button[aria-pressed="true"]::after{animation:lbFill 7s linear forwards}
+@keyframes lbFill{to{transform:scaleX(1)}}
+.kvall .lb-pause{min-height:44px;padding:0 16px;border:1.5px solid var(--c-btn);color:var(--c-btn);border-radius:4px;font-size:14px;font-weight:600;transition:background 120ms var(--ease)}
+.kvall .lb-pause:hover{background:rgba(201,224,238,.12)}
+.kvall .scores .note{font-size:13px;line-height:1.45;color:var(--c-faint)}
+
+/* Sidfot */
+.kvall .site-footer{background:var(--c-yellow)}
+
+/* Justeringar mot designfilen (nytt designförslag) */
+.kvall .site-header .wrap{padding-block:14px;gap:12px 24px}
+.kvall .brand{gap:16px}
+.kvall .brand .divider{height:28px}
+.kvall .brand .name{letter-spacing:-.01em}
+.kvall .nav-box a{padding:0 16px;font-weight:500}
+.kvall .nav-box a[aria-current="page"]{font-weight:600}
+.kvall .nav .nav-teacher{min-height:44px;padding:0 18px;font-weight:500}
+.kvall .hero{grid-template-columns:minmax(0,1fr) 380px;gap:40px;align-items:stretch}
+.kvall .hero-text{justify-content:center}
+.kvall .eyebrow{font-weight:600}
+.kvall .hero h1{margin-top:22px}
+.kvall .tagline{margin-top:22px;line-height:1.25;color:var(--c-text)}
+.kvall .actions{margin-top:30px}
+.kvall .weekly{max-width:none;justify-self:stretch;padding:20px 24px 24px;gap:0}
+.kvall .weekly-img{margin-top:16px;aspect-ratio:16/10}
+.kvall .weekly-img svg{width:104px;height:104px}
+.kvall .weekly-name{margin-top:20px;font-weight:700;letter-spacing:-.025em}
+.kvall .weekly-desc{margin-top:10px;line-height:1.5}
+.kvall .weekly .btn-navy{margin-top:16px}
+.kvall .band .wrap{padding-block:40px 96px;gap:32px;grid-template-columns:minmax(0,1fr) 340px}
+.kvall .picker{gap:0}
+.kvall .picker-head{align-items:baseline;margin-bottom:24px}
+.kvall .gk{transition:transform 220ms var(--ease),border-color 220ms,box-shadow 220ms}
+.kvall .gk:hover,.kvall .gk:focus-visible,.kvall .gk:focus-within{transform:translateY(-6px) rotate(-1.5deg);border-color:var(--c-line2);box-shadow:0 16px 32px rgba(0,0,0,.4)}
+.kvall .gk.flip:hover,.kvall .gk.flip:focus-visible,.kvall .gk.flip:focus-within{transform:translateY(-6px) rotate(1.5deg)}
+.kvall .gk-icon{margin-bottom:18px}
+.kvall .gk-wave{transition:transform 400ms cubic-bezier(.45,0,.55,1)}
+.kvall .pill{padding:5px 10px;font-weight:600}
+.kvall .pill-yellow{font-weight:700}
+.kvall .pill-prog{background:rgba(23,25,42,.85)}
+.kvall .gk-body{padding:18px}
+.kvall .gk-title{line-height:1.2;letter-spacing:-.015em}
+.kvall .gk-foot{padding-top:10px}
+.kvall .more{border:1px dashed var(--c-line2);min-height:200px;gap:6px;padding:24px}
+.kvall .more strong{font-size:18px}
+/* Topplistan: rader ända ut i kanten, avdelare mellan delarna */
+.kvall .scores{padding:0;gap:0}
+.kvall .scores-head{padding:24px 24px 12px}
+.kvall .scores-head span{padding:5px 10px}
+.kvall .lb-nav{padding:0 12px 12px;gap:8px;border-bottom:1px solid var(--c-line)}
+.kvall .lb-arrow{border:none}
+.kvall .rows{padding:8px 0;gap:0;min-height:0}
+.kvall .row{grid-template-columns:28px minmax(0,1fr) auto;gap:14px;padding:12px 24px;min-height:0;border-bottom:1px solid var(--c-line);color:var(--c-faint);font-size:17px}
+.kvall .row:last-child{border-bottom:0}
+.kvall .row .rank{font-size:26px;color:var(--c-text)}
+.kvall .row .who b{font-weight:400;font-size:17px}
+.kvall .row .pts{font-weight:400;font-size:17px}
+.kvall .rows .row:first-child{padding:14px 24px;border-bottom:0;color:#242422}
+.kvall .rows .row:first-child .rank{font-size:30px;color:#242422}
+.kvall .rows .row:first-child .who b,.kvall .rows .row:first-child .pts{font-weight:700}
+.kvall .rows .status{padding:14px 24px}
+.kvall .lb-foot{padding:8px 16px 16px}
+.kvall .lb-dots button[aria-pressed="true"]::before{background:var(--c-line2)}
+.kvall .scores .note{padding:14px 24px 22px;border-top:1px solid var(--c-line)}
+/* Sidfot: mörk, som i designfilen */
+.kvall .wave{display:none}
+.kvall .site-footer{background:transparent;color:var(--c-muted);border-top:1px solid var(--c-line)}
+.kvall .site-footer .wrap{padding-block:40px;font-size:15px}
+.kvall .site-footer .big{color:#fff;font-weight:700;font-size:17px}
+.kvall .site-footer b{color:#fff;font-size:17px}
+.kvall .site-footer a{color:var(--c-btn);font-weight:400}
+.kvall .proto-badge{margin:0;padding:0;background:none;color:var(--c-muted);font-size:15px;font-weight:400;border-radius:0}
+
+/* Alla spel */
+.kvall .lib-page{padding-block:64px 96px;gap:32px}
+.kvall .page-title{gap:14px}
+.kvall .page-title h1{font-size:clamp(56px,7vw,88px);font-weight:800;line-height:.95;letter-spacing:-.04em;color:#fff}
+.kvall .page-title h1 span{color:var(--c-yellow)}
+.kvall .page-title p{font-family:var(--font-serif);font-size:26px;line-height:1.3;color:var(--c-text)}
+.kvall .page-title p em{color:var(--c-btn)}
+.kvall .fpanel{background:var(--c-card);border:1px solid var(--c-line);padding:24px;display:flex;flex-direction:column;gap:16px}
+.kvall .frow{display:flex;flex-wrap:wrap;gap:16px}
+.kvall .ffield{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.kvall .ffield-q{flex:2 1 360px}
+.kvall .ffield label{font-size:14px;font-weight:600;color:var(--c-text)}
+.kvall .ffield input,.kvall .ffield select{width:100%;height:44px;padding:0 12px;background:var(--c-bg);color:#fff;border:1px solid var(--c-faint);border-radius:4px;font:inherit;font-size:16px}
+.kvall .ffield input::placeholder{color:var(--c-faint)}
+.kvall .ffield select option{background:var(--c-bg);color:#fff}
+.kvall .ffoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kvall .count{font-size:15px;color:var(--c-muted)}
+.kvall .grid.lib{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+.kvall .gk-hit{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.35;font-weight:600;color:var(--c-bg);background:var(--c-btn);padding:8px 10px;border-radius:4px;overflow-wrap:anywhere}
+.kvall .gk-hit .icon{margin-top:1px}
+.kvall .no-hits{padding:32px;border:1px dashed var(--c-line2);align-items:center;text-align:center;color:var(--c-muted);gap:16px}
+.kvall .no-hits p{font-size:16px}
+/* Mitt konto */
+.kvall .konto-main{padding-block:56px 88px;display:flex;flex-direction:column;gap:32px}
+.kvall .konto-main .page-title p{font-size:clamp(20px,2vw,24px)}
+.kvall .kpanel{background:var(--c-card);border:1px solid var(--c-line)}
+.kvall .kpanel > .status-text{padding:32px;color:var(--c-muted)}
+.kvall .kruta{padding:32px;display:flex;flex-direction:column;gap:18px;max-width:760px}
+.kvall .kruta h2{font-size:28px;font-weight:700;margin-bottom:6px}
+.kvall .kruta p{font-size:16px}
+.kvall .tyst{font-size:14px;line-height:1.5;color:var(--c-faint);max-width:720px}
+.kvall .kruta .tyst{font-size:15px;color:var(--c-muted)}
+.kvall .warn{color:#F2A7AE}
+.kvall .krad{display:flex;flex-wrap:wrap;gap:10px}
+.kvall .btn-md{height:44px;padding:0 20px;font-size:16px;font-weight:500}
+.kvall .btn-sm{height:36px;padding:0 14px;font-size:14px}
+.kvall .btn-full{width:100%}
+.kvall .btn-secondary{background:#26304F;border-color:#26304F;color:var(--c-btn)}
+.kvall .btn-secondary:hover{background:#2E3A5E;border-color:#2E3A5E;color:var(--c-btn)}
+.kvall .btn-ghost{background:transparent;border-color:transparent;color:var(--c-btn)}
+.kvall .btn-ghost:hover{background:rgba(201,224,238,.12);border-color:transparent;color:var(--c-btn)}
+.kvall .btn-danger{background:#A43033;border-color:#A43033;color:#fff}
+.kvall .btn-danger:hover{background:#8C2629;border-color:#8C2629;color:#fff}
+.kvall .alias-pick{display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.kvall .alias-preview{font-size:24px;font-weight:800;color:#fff}
+.kvall .alias-preview span{color:var(--c-muted);font-weight:500}
+.kvall .alias-stor{font-size:clamp(30px,5vw,44px);font-weight:800;letter-spacing:-.03em;color:var(--c-yellow);line-height:1.1}
+.kvall .form-msg{font-size:15px;min-height:1.5em}
+/* Skannern */
+.kvall .skanner{display:flex;flex-wrap:wrap}
+.kvall .skram{flex:1 1 300px;min-height:340px;position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;background:var(--c-inner);border-right:1px solid var(--c-line)}
+.kvall .horn{position:absolute;width:22px;height:22px;border-color:var(--c-yellow)}
+.kvall .skl{position:absolute;font-size:12px;color:var(--c-faint);font-variant-numeric:tabular-nums}
+.kvall .skl-a{top:18px;left:46px}.kvall .skl-b{bottom:18px;right:46px}
+.kvall .sk-line{position:absolute;left:8%;right:8%;top:0;height:3px;background:var(--c-yellow);box-shadow:0 0 18px 4px rgba(247,213,99,.55)}
+.kvall .skinfo{flex:2 1 380px;min-width:0;padding:32px;display:flex;flex-direction:column;gap:18px}
+.kvall .skstatus{position:relative;height:28px}
+.kvall .skstatus > span{position:absolute;left:0;top:0;font-size:18px;font-weight:700;white-space:nowrap}
+.kvall .skstatus .sk-out{color:var(--c-btn)}
+.kvall .ok-rad{display:inline-flex;align-items:center;gap:8px;color:#E1EFE3}
+.kvall .sklogg{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px;font-size:14px;color:var(--c-muted)}
+.kvall .sklogg li{display:flex;align-items:center;gap:8px}
+.kvall .sklogg .dot{width:6px;height:6px;border-radius:999px;background:var(--c-yellow)}
+.kvall .skalias{display:flex;flex-direction:column;gap:4px}
+.kvall .skalias > p:first-child{font-size:14px;color:var(--c-muted)}
+.kvall .alias-stor{font-size:clamp(36px,4vw,52px);line-height:1.05;font-weight:800;letter-spacing:-.03em;color:var(--c-yellow)}
+.kvall .skmail{margin-top:4px;font-size:14px;color:var(--c-faint);overflow-wrap:anywhere}
+.kvall .sk-line,.kvall .sk-out{opacity:0}
+.kvall .sk-a .sk-line{animation:sk-line-a 1.8s cubic-bezier(.45,0,.55,1) both}.kvall .sk-b .sk-line{animation:sk-line-b 1.8s cubic-bezier(.45,0,.55,1) both}
+.kvall .sk-a .sk-fig{animation:sk-fig-a 1.8s ease backwards}.kvall .sk-b .sk-fig{animation:sk-fig-b 1.8s ease backwards}
+.kvall .sk-a .sk-out{animation:sk-out-a 1.9s linear both}.kvall .sk-b .sk-out{animation:sk-out-b 1.9s linear both}
+.kvall .sk-a .sk-in{animation:sk-in-a 400ms var(--ease) backwards}.kvall .sk-b .sk-in{animation:sk-in-b 400ms var(--ease) backwards}
+.kvall .sk-a .sk-type{animation:sk-type-a 700ms steps(22) backwards}.kvall .sk-b .sk-type{animation:sk-type-b 700ms steps(22) backwards}
+.kvall .sk-a .sk-glim{animation:sk-glim-a 900ms ease-out 3.8s 2 backwards}.kvall .sk-b .sk-glim{animation:sk-glim-b 900ms ease-out 3.8s 2 backwards}
+@keyframes sk-line-a{0%{top:0;opacity:1}48%{top:calc(100% - 4px)}94%{top:0;opacity:1}100%{top:0;opacity:0}}
+@keyframes sk-line-b{0%{top:0;opacity:1}48%{top:calc(100% - 4px)}94%{top:0;opacity:1}100%{top:0;opacity:0}}
+@keyframes sk-fig-a{from{opacity:.3}}@keyframes sk-fig-b{from{opacity:.3}}
+@keyframes sk-out-a{0%,88%{opacity:1}100%{opacity:0}}@keyframes sk-out-b{0%,88%{opacity:1}100%{opacity:0}}
+@keyframes sk-in-a{from{opacity:0;transform:translateY(8px)}}@keyframes sk-in-b{from{opacity:0;transform:translateY(8px)}}
+@keyframes sk-type-a{from{clip-path:inset(0 100% 0 0)}}@keyframes sk-type-b{from{clip-path:inset(0 100% 0 0)}}
+@keyframes sk-glim-a{0%{box-shadow:inset 0 0 0 4px rgba(23,25,42,.25),0 0 0 0 rgba(247,213,99,.9)}100%{box-shadow:inset 0 0 0 4px rgba(23,25,42,.25),0 0 0 16px rgba(247,213,99,0)}}
+@keyframes sk-glim-b{0%{box-shadow:inset 0 0 0 4px rgba(23,25,42,.25),0 0 0 0 rgba(247,213,99,.9)}100%{box-shadow:inset 0 0 0 4px rgba(23,25,42,.25),0 0 0 16px rgba(247,213,99,0)}}
+/* Profilen */
+.kvall .kprofil{display:flex;flex-direction:column;gap:20px}
+.kvall .pk-rubrik{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:8px}
+.kvall .pk-rubrik h2{font-size:36px;font-weight:700;letter-spacing:-.03em}
+.kvall .pk-rubrik p{font-size:15px;color:var(--c-muted)}
+.kvall .pk-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,520px),1fr));gap:20px;align-items:start}
+.kvall .pk{background:var(--c-card);border:1px solid var(--c-line);padding:24px;display:flex;flex-direction:column;gap:14px}
+.kvall .pk-bred{grid-column:1/-1}
+.kvall .pk-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.kvall .pk-head h3{font-size:20px;font-weight:700;color:#fff}
+.kvall .pk-head span{font-size:12px;color:var(--c-faint)}
+.kvall .pk-lista{list-style:none;margin:0;padding:0;display:flex;flex-direction:column}
+.kvall .pk-lista li{display:flex;align-items:center;gap:12px;padding:10px 0;border-top:1px solid var(--c-line)}
+.kvall .pk-lista .prick{width:10px;height:10px;border-radius:999px;flex:none}
+.kvall .pk-namn{flex:1;min-width:0;font-size:15px;color:var(--c-text);display:flex;flex-direction:column}
+.kvall .pk-lista li > b{font-size:16px;color:#fff;font-variant-numeric:tabular-nums}
+.kvall .pk-namn .ord{font-size:16px;color:#fff}
+.kvall .pk-namn small{font-size:13px;color:var(--c-faint)}
+.kvall .plats{font-size:12px;font-weight:700;padding:3px 8px;border-radius:999px;background:var(--c-line);color:var(--c-text)}
+.kvall .plats-1{background:var(--c-yellow);color:#242422}
+.kvall .fel{font-size:13px;color:#F1D9EA}
+.kvall .niva{display:flex;flex-direction:column;gap:8px;padding-top:10px;border-top:1px solid var(--c-line)}
+.kvall .niva > div:first-child{display:flex;justify-content:space-between;font-size:15px}
+.kvall .niva b{color:#fff}
+.kvall .segment{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.kvall .segment i{height:10px;border-radius:2px;background:var(--c-line)}
+.kvall .segment i.on{background:var(--c-yellow)}
+.kvall .art-text{font-size:16px;color:var(--c-text)}
+.kvall .art-text strong{font-size:28px;color:#fff;font-variant-numeric:tabular-nums}
+.kvall .stapel{height:10px;background:var(--c-line);border-radius:999px;overflow:hidden}
+.kvall .stapel div{height:100%;background:#BCB56D}
+.kvall .pk-ny{border:1px dashed var(--c-line2);padding:28px;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px}
+.kvall .pk-ny h3{font-size:20px;font-weight:700;color:#fff;margin-bottom:6px}
+.kvall .pk-ny p{font-size:15px;color:var(--c-muted)}
+.kvall .utm{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:20px 12px}
+.kvall .utm li{width:92px;display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center}
+.kvall .utm-ny{height:20px;display:flex;align-items:center}
+.kvall .utm-ny span{font-size:11px;font-weight:700;color:#242422;background:var(--c-yellow);padding:2px 8px;border-radius:999px;white-space:nowrap}
+.kvall .utm-ring{width:68px;height:68px;border-radius:999px;display:flex;align-items:center;justify-content:center;box-shadow:inset 0 0 0 4px rgba(23,25,42,.25)}
+.kvall .utm b{font-size:14px;font-weight:700;line-height:1.25;color:#fff}
+.kvall .utm small{font-size:12px;line-height:1.3;color:var(--c-faint)}
+.kvall .kom{display:flex;flex-direction:column;gap:12px;padding-top:8px;border-top:1px solid var(--c-line)}
+.kvall .kdel{color:var(--c-muted);font-size:14px}
+.kvall .kdel summary{cursor:pointer;padding:10px 0}
+.kvall .kdel p{margin:8px 0 12px;max-width:640px}
+@media (prefers-reduced-motion:reduce){.kvall .sk-a *,.kvall .sk-b *{animation:none!important}}
+.kvall .ffield .flabel{font-size:14px;font-weight:600;color:var(--c-text)}
+.kvall .fpanel{position:relative;z-index:6}
+.kvall .fpanel .dd-knapp{min-height:56px;padding:6px 12px;gap:12px}
+.kvall .fpanel .dd-ik{width:36px;height:36px;font-size:16px}
+.kvall .fpanel .dd-text b{font-size:16px}
+.kvall .fpanel .dd-text small:empty{display:none}
+/* Plugga */
+.kvall .plugga #app{display:flex;flex-direction:column;gap:40px}
+.kvall .plugga h1{font-family:var(--font-sans);font-size:clamp(56px,7vw,88px);line-height:.95;margin:0}
+.kvall .plugga .ex-h h1{font-size:clamp(36px,5vw,56px);line-height:1}
+.kvall .plugga{max-width:1280px;margin:0 auto;padding:56px 24px 88px;display:flex;flex-direction:column;gap:40px;width:100%}
+.kvall .plugga .page-title p{max-width:720px;font-size:clamp(19px,2vw,23px)}
+.kvall .plugga [hidden]{display:none!important}
+.kvall .repbox{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:20px;padding:24px;background:var(--c-card);border:1px solid var(--c-line)}
+.kvall .rep-t{display:flex;flex-direction:column;gap:10px;min-width:0}
+.kvall .rep-badge{align-self:flex-start;font-size:12px;font-weight:700;color:#17192A;background:#F1D9EA;padding:3px 10px;border-radius:999px}
+.kvall .repbox h2{font-size:22px;font-weight:700;margin:0}
+.kvall .rep-pills{display:flex;flex-wrap:wrap;gap:8px}
+.kvall .rep-pills span{font-size:14px;font-weight:600;color:#F1D9EA;border:1px solid #F1D9EA;padding:3px 12px;border-radius:999px}
+.kvall .rep-pills em{font-style:normal;font-size:14px;color:var(--c-muted);padding:4px}
+.kvall .rep-k{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.kvall .rep-k .btn{display:inline-flex;align-items:center;gap:8px}
+.kvall .valj{display:flex;flex-wrap:wrap;gap:24px 32px;position:relative;z-index:5}
+.kvall .valj-k{flex:1 1 340px;min-width:0;display:flex;flex-direction:column;gap:14px}
+.kvall .steg{display:flex;align-items:baseline;gap:12px}
+.kvall .steg span{font-family:var(--font-serif);font-size:40px;line-height:1;color:var(--c-yellow)}
+.kvall .steg h2{margin:0;font-size:24px;font-weight:700;letter-spacing:-.02em}
+.kvall .dd{position:relative}
+.kvall .dd-knapp{width:100%;min-height:68px;display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--c-card);border:2px solid var(--c-line);color:#fff;text-align:left;font:inherit;cursor:pointer;border-radius:0;transition:border-color 200ms}
+.kvall .dd-knapp:hover{border-color:var(--c-line2)}
+.kvall .dd-knapp.open{border-color:var(--c-btn)}
+.kvall .dd-ik{flex:none;width:42px;height:42px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:800}
+.kvall .dd-text{flex:1;min-width:0;display:flex;flex-direction:column;gap:2px}
+.kvall .dd-text b{font-size:18px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.kvall .dd-text small{font-size:13px;color:var(--c-muted)}
+.kvall .dd-pil{flex:none;transition:transform 200ms var(--ease)}
+.kvall .dd-knapp.open .dd-pil{transform:rotate(180deg)}
+.kvall .dd-lista{position:absolute;z-index:20;top:calc(100% + 8px);left:0;right:0;background:var(--c-card);border:1px solid var(--c-line2);box-shadow:0 16px 36px rgba(0,0,0,.5);padding:8px;display:flex;flex-direction:column;gap:6px}
+.kvall .dd-sok{min-height:40px;padding:0 12px;background:var(--c-bg);border:1px solid var(--c-line2);border-radius:4px;color:var(--c-text);font:inherit;font-size:15px;width:100%}
+.kvall .dd-rader{max-height:320px;overflow-y:auto;display:flex;flex-direction:column;gap:2px}
+.kvall .dd-rad{min-height:48px;display:flex;align-items:center;gap:12px;padding:6px 10px;border:1px solid transparent;background:transparent;color:var(--c-text);text-align:left;font:inherit;cursor:pointer;border-radius:0;transition:border-color 200ms,background 200ms}
+.kvall .dd-rad:hover{border-color:var(--c-faint)}
+.kvall .dd-rad.sel{background:var(--c-line)}
+.kvall .dd-n{flex:1;min-width:0;font-size:15px;font-weight:600}
+.kvall .dd-s{font-size:13px;color:var(--c-faint)}
+.kvall .dd-ok{width:16px;color:var(--c-yellow);font-weight:800}
+.kvall .dd-tom{margin:0;padding:12px 10px;font-size:14px;color:var(--c-faint)}
+.kvall .ovn{display:flex;flex-direction:column;gap:16px}
+.kvall .ovn h3{margin:8px 0 0;font-size:14px;font-weight:700;color:var(--c-muted)}
+.kvall .pt-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));gap:12px}
+.kvall .pt{display:flex;gap:14px;align-items:flex-start;padding:16px;background:var(--c-card);border:1px solid var(--c-line);color:var(--c-text);text-align:left;font:inherit;cursor:pointer;min-width:0;border-radius:0;transition:transform 220ms var(--ease),border-color 220ms,box-shadow 220ms}
+.kvall .pt:hover,.kvall .pt:focus-visible{transform:translateY(-4px) rotate(var(--tilt));border-color:var(--c-line2);box-shadow:0 14px 28px rgba(0,0,0,.4)}
+.kvall .pt-ic{flex:none;width:52px;height:52px;display:flex;align-items:center;justify-content:center;transition:transform 300ms var(--ease)}
+.kvall .pt:hover .pt-ic{transform:scale(1.1) rotate(calc(var(--tilt) * -3))}
+.kvall .pt-t{display:flex;flex-direction:column;gap:4px;min-width:0}
+.kvall .pt-t b{font-size:17px;font-weight:700;color:#fff}
+.kvall .pt-t span{font-size:14px;line-height:1.4;color:var(--c-muted)}
+.kvall .pt-net{align-self:flex-start;margin-top:4px;font-style:normal;font-size:12px;font-weight:600;color:var(--c-btn);background:#26304F;padding:2px 8px;border-radius:999px}
+.kvall .lage{display:flex;flex-wrap:wrap;align-items:center;gap:10px;padding-top:8px;font-size:15px;color:var(--c-muted)}
+.kvall .lage div{display:flex;flex-wrap:wrap;gap:2px;padding:4px;background:var(--c-card);border:1px solid var(--c-line);border-radius:8px}
+.kvall .lage button{min-height:36px;padding:6px 12px;border:0;border-radius:4px;background:transparent;color:var(--c-text);font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.kvall .lage button[aria-pressed="true"]{background:var(--c-btn);color:var(--c-bg)}
+.kvall .ovn-tips{display:flex;align-items:center;gap:12px;margin:0;padding:16px 20px;background:#26304F;border:1px solid #3A4670;color:var(--c-text)}
+.kvall .ovn-tips svg{flex:none;color:var(--c-yellow)}
+.kvall .ovn-tips b{color:#fff}
+.kvall .pt.pt-vald{border-color:var(--c-yellow);box-shadow:0 0 0 1px var(--c-yellow)}
+/* Övningsvy */
+.kvall .ex-h{max-width:960px;width:100%;margin:0 auto;display:flex;flex-direction:column;gap:6px}
+.kvall .ex-h p{margin:0;font-size:14px;font-weight:600;color:var(--c-muted)}
+.kvall .ex-h h1{margin:0;font-size:clamp(36px,5vw,56px);line-height:1;font-weight:800;letter-spacing:-.035em;color:#fff}
+.kvall .panel.ex{max-width:960px;width:100%;margin:0 auto;padding:clamp(20px,3vw,36px);background:var(--c-card);border:1px solid var(--c-line)}
+.kvall .plugga > .liten{max-width:960px;width:100%;margin:0 auto}
+.kvall .plugga .panel{background:var(--c-card);border:1px solid var(--c-line)}
+.kvall .plugga .k{color:var(--c-btn);font-size:14px;font-weight:600;text-transform:none;letter-spacing:0}
+.kvall .plugga .liten,.kvall .plugga .stat,.kvall .plugga .qh{color:var(--c-muted)}
+.kvall .plugga .liten button,.kvall .plugga .liten-knapp{color:var(--c-btn)}
+.kvall .plugga .fraga,.kvall .plugga .big{font-family:var(--font-serif);color:#fff}
+.kvall .plugga .btn-p{background:var(--c-btn);color:var(--c-bg);border-radius:4px;font-weight:600}
+.kvall .plugga .btn-p:hover:not(:disabled){background:var(--c-btn-hover)}
+.kvall .plugga .btn-s,.kvall .plugga select,.kvall .plugga .in,.kvall .plugga .opt:not(.o-idle):not(.o-ok):not(.o-fel):not(.o-dim),.kvall .plugga .kort,.kvall .plugga .tile{background:var(--c-bg);border-color:var(--c-line2);border-radius:4px}
+.kvall .plugga .btn-s{color:var(--c-btn);border-color:var(--c-btn)}
+.kvall .plugga .opt:hover:not(:disabled),.kvall .plugga .kort:hover,.kvall .plugga .mod:hover{border-color:var(--c-btn)}
+.kvall .plugga .kort{min-height:120px}
+.kvall .plugga .tile.done,.kvall .plugga .opt.ratt{background:#E1EFE3;border-color:#E1EFE3;color:#17192A}
+.kvall .plugga .opt.fel{background:#F1D9EA;border-color:#F1D9EA;color:#17192A}
+.kvall .plugga .feedback.ratt{color:#E1EFE3}.kvall .plugga .feedback.fel{color:#F1D9EA}
+.kvall .plugga .timer,.kvall .plugga .opt.sel{color:var(--c-yellow)}.kvall .plugga .opt.sel{border-color:var(--c-yellow)}
+.kvall .plugga .btn.btn-primary{display:inline-flex;align-items:center;gap:8px}
+.kvall .fv-topp{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;margin-bottom:22px}
+.kvall .fv-pr{display:flex;flex-direction:column;gap:8px;flex:1 1 240px;min-width:0;font-size:14px;font-weight:600}
+.kvall .fv-seg{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:4px}
+.kvall .fv-seg i{height:6px;border-radius:2px;background:var(--c-line)}
+.kvall .fv-seg i.on{background:var(--c-yellow)}
+.kvall .fv-chips{display:flex;gap:8px}
+.kvall .fv-chips span{font-size:14px;font-weight:700;color:#17192A;padding:6px 12px;border-radius:999px}
+.kvall .c-ratt{background:#E1EFE3}.kvall .c-fel{background:#F1D9EA}
+.kvall .fv-q{display:flex;flex-direction:column;gap:10px;margin-bottom:22px}
+.kvall .fv-q span{font-size:14px;font-weight:600;color:var(--c-btn)}
+.kvall .fv-q p{margin:0;font-family:var(--font-serif);font-size:clamp(24px,3.2vw,34px);line-height:1.25;color:#fff}
+.kvall .fv-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:12px}
+.kvall .plugga .opt{margin:0;min-height:64px;display:flex;align-items:center;gap:14px;padding:12px 16px;border-width:2px;font-size:18px;font-weight:600;transition:transform 200ms var(--ease),background 200ms,border-color 200ms}
+.kvall .plugga .opt:hover:not(:disabled){transform:translateY(-2px)}
+.kvall .o-t{flex:1}
+.kvall .o-nr{flex:none;width:30px;height:30px;border-radius:999px;display:inline-flex;align-items:center;justify-content:center;font-size:14px;font-weight:700;background:var(--c-line);color:var(--c-text)}
+.kvall .o-mark{font-size:20px}
+.kvall .o-idle{background:var(--c-bg);border-color:var(--c-line2);color:var(--c-text)}
+.kvall .o-ok{background:#E1EFE3;border-color:#E1EFE3;color:#17192A;animation:opt-ok 360ms var(--ease)}
+.kvall .o-ok .o-nr{background:#205B4F;color:#fff}
+.kvall .o-fel{background:#F1D9EA;border-color:#F1D9EA;color:#17192A;animation:opt-fel 320ms linear}
+.kvall .o-fel .o-nr{background:#A43033;color:#fff}
+.kvall .o-dim{background:var(--c-bg);border-color:var(--c-line);color:var(--c-faint)}
+@keyframes opt-ok{50%{transform:scale(1.03)}}
+@keyframes opt-fel{25%{transform:translateX(-5px)}75%{transform:translateX(5px)}}
+.kvall .fv-fot{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding-top:22px}
+.kvall .fb-t{margin:0;font-size:16px;font-weight:600}
+.kvall .fb-t.ratt{color:#E1EFE3}.kvall .fb-t.fel{color:#F1D9EA}
+@media (prefers-reduced-motion:reduce){.kvall .pt:hover,.kvall .pt:focus-visible,.kvall .pt:hover .pt-ic,.kvall .plugga .opt:hover{transform:none}.kvall .o-ok,.kvall .o-fel{animation:none}.kvall .dd-pil{transition:none}}
+/* För lärare */
+.kvall .teach-page{max-width:1280px;padding:56px 24px 88px;gap:40px}
+.kvall .teach-page .page-title p{max-width:720px}
+.kvall .teach-layout{display:grid;grid-template-columns:240px minmax(0,1fr);gap:40px;align-items:start}
+.kvall .teach-toc{position:sticky;top:24px;flex-direction:column;flex-wrap:nowrap;gap:2px}
+.kvall .toc-h{font-size:14px;font-weight:700;color:var(--c-muted);margin:0 0 8px}
+.kvall .teach-toc a{border:0;border-left:3px solid var(--c-line);border-radius:0;padding:9px 14px;font-size:15px;font-weight:500;color:var(--c-text)}
+.kvall .teach-toc a:hover{color:#fff;background:rgba(201,224,238,.08);border-color:var(--c-line2)}
+.kvall .teach-toc a.aktiv{border-left-color:var(--c-yellow);background:rgba(247,213,99,.08);color:#fff;font-weight:600}
+.kvall .teach-sections{display:flex;flex-direction:column;gap:32px;min-width:0}
+.kvall .teach-block{background:var(--c-card);border:1px solid var(--c-line);padding:32px;gap:24px}
+.kvall .teach-head{display:grid;grid-template-columns:48px 1fr;column-gap:16px;row-gap:8px;max-width:none;align-items:center}
+.kvall .teach-head h2{font-size:28px;font-weight:700;letter-spacing:-.02em;color:#fff}
+.kvall .teach-head p{grid-column:1/-1;font-size:16px;color:var(--c-muted);max-width:720px}
+.kvall .sek-ic{width:48px;height:48px;display:flex;align-items:center;justify-content:center}
+.kvall .teach-block .field > span,.kvall .teach-block .field legend{color:var(--c-muted)}
+.kvall .teach-block .select,.kvall .teach-block .textarea{background:var(--c-bg);border:1px solid var(--c-line2);border-radius:4px;color:var(--c-text)}
+.kvall .teach-block select.select{height:48px}
+.kvall .teach-block .hint{color:#E1EFE3}
+.kvall .teach-block .btn-yellow{background:var(--c-btn);border-color:var(--c-btn);color:var(--c-bg);font-weight:600}
+.kvall .teach-block .btn-yellow:hover{background:var(--c-btn-hover);border-color:var(--c-btn-hover);color:var(--c-bg)}
+.kvall .teach-block .btn-secondary{background:#26304F;border-color:#26304F;color:var(--c-btn)}
+.kvall .teach-block .btn-secondary:hover{background:#2E3A5E;border-color:#2E3A5E;color:var(--c-btn)}
+.kvall .btn-inverse{background:var(--c-btn);border-color:var(--c-btn);color:var(--c-bg)}
+.kvall .btn-inverse:hover{background:var(--c-btn-hover);border-color:var(--c-btn-hover);color:var(--c-bg)}
+.kvall .btn-ghost{background:transparent;border-color:transparent;color:var(--c-btn)}
+.kvall .btn-ghost:hover{background:rgba(201,224,238,.12);border-color:transparent;color:var(--c-btn)}
+.kvall .btn-sm{height:36px}
+.kvall .chip{border-color:var(--c-line2);color:var(--c-text);border-radius:4px;padding:9px 18px;font-weight:600}
+.kvall .chip:hover{border-color:var(--c-btn)}
+.kvall .chip[aria-pressed="true"],.kvall .chip[aria-pressed="true"]:hover{background:var(--c-btn);color:var(--c-bg);border-color:var(--c-btn)}
+.kvall .share-qr canvas{border-radius:0;padding:10px}
+.kvall .login{background:var(--c-bg);border:1px solid var(--c-line)}
+.kvall .linkbtn{color:var(--c-btn)}
+.kvall .check{display:flex;gap:10px;align-items:center;font-size:15px}
+.kvall .check input,.kvall .radio input{accent-color:var(--c-yellow)}
+.kvall .egna{grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);gap:24px 32px}
+.kvall .egna > .ai-panel{grid-column:1}
+.kvall .egna > .sa-gor{grid-column:2}
+.kvall .egna > .avdelare{grid-column:1/-1}
+.kvall .ai-panel{background:#26304F;border:1px solid #3A4670;padding:28px;display:flex;flex-direction:column;gap:18px}
+.kvall .ai-huvud{display:flex;align-items:center;gap:16px}
+.kvall .ai-ic{flex:none;width:56px;height:56px;background:var(--c-yellow);display:flex;align-items:center;justify-content:center}
+.kvall .pill-ai{display:inline-block;font-size:12px;font-weight:700;color:#17192A;background:var(--c-yellow);padding:2px 10px;border-radius:999px;margin-bottom:6px}
+.kvall .ai-panel h3{font-size:30px;font-weight:700;letter-spacing:-.02em;margin:0;color:#fff}
+.kvall .ai-in{font-size:16px;color:var(--c-text);margin:0}
+.kvall .ai-bockar{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:8px}
+.kvall .ai-bockar li{display:flex;align-items:center;gap:10px;font-size:16px}
+.kvall .ai-panel .btn{height:52px;display:inline-flex;align-items:center;gap:10px}
+.kvall .ai-varn{color:#F8EAA4;font-size:14px;margin:0}
+.kvall .ai-varn .ok{color:#E1EFE3}
+.kvall .sa-gor{background:var(--c-bg);border:1px solid var(--c-line);padding:24px;align-self:stretch}
+.kvall .sa-gor h3{font-size:20px;font-weight:700;margin:0 0 14px}
+.kvall .sa-gor ol{list-style:none;counter-reset:sg;margin:0;padding:0;display:flex;flex-direction:column;gap:16px}
+.kvall .sa-gor li{counter-increment:sg;position:relative;padding-left:44px;min-height:32px;font-size:15px;color:var(--c-muted)}
+.kvall .sa-gor li::before{content:counter(sg);position:absolute;left:0;top:0;width:32px;height:32px;border-radius:999px;background:var(--c-line);color:var(--c-yellow);font-weight:700;display:flex;align-items:center;justify-content:center}
+.kvall .sa-gor li b{color:#fff;display:block}
+.kvall .avdelare{display:flex;align-items:center;gap:16px;margin:8px 0 0;font-size:14px;font-weight:600;color:var(--c-muted)}
+.kvall .avdelare::before,.kvall .avdelare::after{content:"";flex:1;height:1px;background:var(--c-line)}
+.kvall .ban-form{border-radius:0}
+.kvall .ban-form h3,.kvall .mine h3{font-size:22px;font-weight:700;color:#fff}
+.kvall .ban-form.drag{border-color:var(--c-yellow)}
+.kvall .radio{background:var(--c-bg);border:1px solid var(--c-line2);padding:14px 16px;margin-top:8px}
+.kvall .radio:has(input:checked){border-color:var(--c-btn);background:#26304F}
+.kvall .file-btn{border-radius:4px}
+.kvall .ok{color:#E1EFE3}
+.kvall .warn{color:#F2A7AE}
+.kvall .mine-row{background:var(--c-bg);border:1px solid var(--c-line);border-radius:0}
+.kvall .badge{background:var(--c-line);color:#fff}
+.kvall .badge.pub{background:#205B4F;color:#E1EFE3}
+.kvall .badge.ai{background:#F7D563;color:#17192A}
+.kvall .klass-val{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:16px}
+.kvall .klass-kort{display:flex;flex-direction:column;gap:14px;padding:20px;background:var(--c-bg);border:1px solid var(--c-line);color:var(--c-text);text-decoration:none;transition:transform 220ms var(--ease),border-color 220ms,box-shadow 220ms}
+.kvall .klass-kort:hover,.kvall .klass-kort:focus-visible{transform:translateY(-4px);border-color:var(--c-line2);box-shadow:0 14px 28px rgba(0,0,0,.4);color:var(--c-text)}
+.kvall .klass-ic{width:52px;height:52px;display:flex;align-items:center;justify-content:center}
+.kvall .klass-t{display:flex;flex-direction:column;gap:6px;flex:1}
+.kvall .klass-t b{font-size:19px;color:#fff}
+.kvall .klass-t span{font-size:15px;color:var(--c-muted)}
+.kvall .klass-go{display:inline-flex;align-items:center;gap:8px;font-weight:600;color:var(--c-btn)}
+@media (prefers-reduced-motion:reduce){.kvall .klass-kort:hover{transform:none}}
+.kvall .steps.kort{list-style:none;counter-reset:st;padding:0;max-width:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:16px}
+.kvall .steps.kort li{counter-increment:st;background:var(--c-bg);border:1px solid var(--c-line);padding:20px;color:var(--c-muted);font-size:15px}
+.kvall .steps.kort li::before{content:counter(st);display:block;font-family:var(--font-serif);font-size:36px;line-height:1;color:var(--c-yellow);margin-bottom:10px}
+.kvall .steps.kort li b{display:block;color:#fff;font-size:17px;margin-bottom:4px}
+.kvall .note-text{color:#F8EAA4}
+.kvall .note-text a{color:var(--c-btn)}
+.kvall .ban-group h3{color:var(--c-yellow);font-size:18px}
+.kvall .ban{background:var(--c-bg);border:1px solid var(--c-line);border-radius:0}
+.kvall .ban:hover{border-color:var(--c-line2)}
+.kvall .ban summary span{color:var(--c-faint)}
+.kvall .ban summary::after{color:var(--c-yellow)}
+.kvall .ban-groups{grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr))}
+.kvall .badge.ai{vertical-align:middle}
+.kvall .kbd{display:inline-block;min-width:26px;padding:1px 7px;border:1px solid var(--c-line2);border-bottom-width:3px;border-radius:4px;background:var(--c-bg);color:#fff;font-size:13px;font-weight:700;text-align:center}
+.kvall .feat-table{background:var(--c-bg);border:1px solid var(--c-line)}
+.kvall .feat-table th,.kvall .feat-table td{border-bottom:1px solid var(--c-line);padding:14px 16px}
+.kvall .feat-table thead th{color:var(--c-muted)}
+.kvall .feat-table td.ja{color:#E1EFE3}
+.kvall .qr-big{background:rgba(23,25,42,.96)}
+/* Spelsidan (ramen runt spelet) */
+.kvall .play-page{max-width:1280px;padding:32px 24px 88px}
+.kvall .back{color:var(--c-btn)}
+.kvall .play-head h1{font-weight:800;letter-spacing:-.04em;color:#fff}
+.kvall .fullscreen{border:1.5px solid var(--c-btn);color:var(--c-btn);font-weight:600;min-height:44px}
+.kvall .fullscreen:hover{background:rgba(201,224,238,.12);color:var(--c-btn);border-color:var(--c-btn)}
+.kvall .frame{background:var(--c-card);border:1px solid var(--c-line)}
+.kvall .about h2{font-size:28px;font-weight:700;color:#fff}
+.kvall .about p{color:var(--c-muted)}
+.kvall .banlist h3{color:#fff}
+.kvall .play-scores{background:var(--c-card);border:1px solid var(--c-line);color:var(--c-text)}
+.kvall .btn-dark{background:#26304F;border-color:#26304F;color:var(--c-btn)}
+.kvall .btn-dark:hover{background:#2E3A5E;border-color:#2E3A5E;color:var(--c-btn)}
+@media (max-width:900px){
+  .kvall .teach-layout{grid-template-columns:1fr;gap:24px}
+  .kvall .teach-toc{position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding-bottom:4px}
+  .kvall .toc-h{display:none}
+  .kvall .teach-toc a{border:1px solid var(--c-line2);border-radius:999px;white-space:nowrap;padding:8px 14px}
+  .kvall .teach-toc a.aktiv{border-color:var(--c-yellow)}
+  .kvall .egna{grid-template-columns:1fr}
+  .kvall .egna > .sa-gor{grid-column:1}
+}
+@media (max-width:560px){.kvall .teach-block{padding:20px 16px}.kvall .ai-panel{padding:20px}.kvall .ai-panel h3{font-size:24px}.kvall .teach-page{padding:32px 16px 56px}}
+@media (max-width:900px){
+  .kvall .hero{grid-template-columns:minmax(0,1fr);gap:32px;padding-block:40px 40px}
+  .kvall .weekly{justify-self:stretch;max-width:none}
+  .kvall .band .wrap{grid-template-columns:minmax(0,1fr)}
+}
+@media (max-width:768px){
+  .kvall .wrap{padding-inline:16px}
+  .kvall .site-header{position:sticky}
+  .kvall .site-header .wrap{min-height:0;padding-block:10px;gap:10px 12px}
+  .kvall .brand{gap:10px;flex:1 1 0;min-width:0}
+  .kvall .brand img{height:32px}
+  .kvall .brand .divider{height:24px}
+  .kvall .brand .name{font-size:17px;white-space:nowrap}
+  .kvall .nav{display:contents}
+  .kvall .nav .nav-teacher{order:2;flex:none;min-height:44px;padding:0 10px;gap:6px;font-size:13px}
+  .kvall .nav-box{order:3;flex-basis:100%;width:100%;overflow-x:auto}
+  .kvall .nav-box a{flex:1 1 auto;justify-content:center;padding:0 12px;white-space:nowrap;font-size:15px}
+  .kvall .hero{padding-block:40px 32px;gap:32px}
+  .kvall .hero-text{gap:0}
+  .kvall .hero h1{font-size:88px;margin-top:18px}
+  .kvall .tagline{margin-top:18px}
+  .kvall .actions{margin-top:24px;gap:10px}
+  .kvall .eyebrow{font-size:14px}
+  .kvall .tagline{font-size:24px}
+  .kvall .hero .actions{display:flex;flex-direction:column}
+  .kvall .hero .actions .btn{width:100%}
+  .kvall .weekly{padding:18px 20px 20px}
+  .kvall .weekly-img{margin-top:14px}
+  .kvall .weekly-img svg{width:88px;height:88px}
+  .kvall .weekly-name{font-size:28px;margin-top:18px}
+  .kvall .band .wrap{padding-block:24px 48px;gap:32px}
+  .kvall .picker-head{margin-bottom:20px}
+  .kvall .plugga{padding:32px 16px 56px}
+  .kvall .repbox{padding:20px}
+  .kvall .konto-main{padding-block:32px 56px}
+  .kvall .skinfo{padding:24px 20px}
+  .kvall .kruta{padding:24px 20px}
+  .kvall .alias-pick{grid-template-columns:1fr}
+  .kvall .pk-rubrik h2{font-size:30px}
+  .kvall .lib-page{padding-block:40px 48px}
+  .kvall .page-title p{font-size:20px}
+  .kvall .grid.lib{grid-template-columns:minmax(0,1fr);gap:16px}
+  .kvall .gk-icon{margin-bottom:14px}
+  .kvall .site-footer .wrap{padding-block:32px}
+  .kvall .picker-head h2{font-size:32px}
+  .kvall .grid{gap:16px;grid-template-columns:minmax(0,1fr)}
+  .kvall .gk-img{aspect-ratio:16/9}
+  .kvall .gk-icon svg{width:72px;height:72px}
+  .kvall .gk-wave{height:28px}
+}
+@media (prefers-reduced-motion:reduce){
+  .kvall *,.kvall *::before,.kvall *::after{animation:none!important;transition:none!important}
+  .kvall .gk:hover,.kvall .gk:focus-visible,.kvall .gk.flip:hover,.kvall .gk.flip:focus-visible,.kvall .weekly:hover{transform:none}
+}

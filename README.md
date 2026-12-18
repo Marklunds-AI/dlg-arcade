@@ -2,7 +2,7 @@
 
 Spelsajt för elever på De la Gardiegymnasiet, Lidköping. Här tränar eleverna ämnesbegrepp och AI-skicklighet genom korta spel med gemensamma topplistor.
 
-**Status:** prototyp.
+**Status:** prototyp. Sajten har ett nytt utseende, stil B "Kvällsarkaden" (december 2026). Se `DESIGN.md` för hur den ska se ut och hur den är byggd, och `ATT-GORA.md` för det som återstår.
 
 ## Struktur
 
@@ -11,11 +11,15 @@ Spelsajt för elever på De la Gardiegymnasiet, Lidköping. Här tränar elevern
 | `index.html` | Startsida med veckans spel, spelväljare och topplista (bläddrar mellan spelen) |
 | `verktyg.html` | Alla spel, med filter och sök – sökningen hittar även begrepp i banorna |
 | `spela.html?spel=<id>` | Spelsida: spelet i en ram, info, banor och topplista. `&bana=<id>&niva=<latt/normal/hardcore>` skickas vidare till spelet |
-| `larare.html` | För lärare: ladda upp egna banor (Google-inloggning), dela en bana med länk och QR-kod, klassrumsläget, alla banor, monterläget |
+| `plugga.html` | Plugga: övningar på begreppsbanorna (Flerval, Artkort, Skriv, Memory, Provläge, Beskriv och gissa, Klassrumsquiz, Duell, Rita och gissa). `?ovning=<id>` förväljer en övning (används från lärarsidan) och `#repetera` öppnar repetera missade begrepp |
+| `larare.html` | För lärare: Banskaparen (AI) och uppladdning av egna banor (Google-inloggning), dela en bana med länk och QR-kod, klassrumslägen (lista `KLASSLAGEN`), alla banor, monterläget |
 | `spel/` | Själva spelen, en fristående HTML-fil per spel |
 | `assets/js/arcade.js` | **Spelkatalogen (`TOOLS`)** och gemensam kod |
-| `assets/css/arcade.css` | Utseende, byggt på Lidköpings kommuns designsystem |
-| `logga-in.html` | Elevens konto: logga in med skolkontot, välj alias, logga ut, ta bort sina resultat |
+| `assets/css/arcade.css` | Grundutseende, byggt på Lidköpings kommuns designsystem. Spel och sidor som inte byggts om använder bara den |
+| `assets/css/kvall.css` | **Nya utseendet (stil B).** Läggs efter `arcade.css` och gäller sidor med `<body class="kvall">`. Alla regler börjar med `.kvall` |
+| `DESIGN.md` | Designbeskrivningen: färger, typografi, komponenter, rörelse och hur den är byggd i koden |
+| `ATT-GORA.md` | Lista över det som återstår |
+| `logga-in.html` | Mitt konto: logga in med skolkontot, välj alias, elevskanning och profil (bästa resultat och plats, öva mer på, nivå i ¡Habla!, Artkännedom, utmärkelser), logga ut, ta bort sina resultat |
 | `assets/js/konto.js` | **Elevkontona (`DLGKonto`)**: inloggning och spara-rutan i spelen |
 | `supabase/` | SQL för topplistornas tabeller. `elevkonton.sql` låser topplistorna till inloggade elever |
 
@@ -173,10 +177,18 @@ Skriv adressen till programsidan i `CONFIG.qrAdress` i `spel/bf-rush/js/spel.js`
 
 De viktigaste siffrorna i `CONFIG`: `fart.vecka1` (farten måndag–fredag), `fart.veckaStart` (vecka 2 och 3), `bana.luckaPerDag` och `bana.luckaMinst` (hur tätt hindren kommer), `uppvarmning` (lugn start), `vagval.lasTid` (läspausen), `hopp` (hopphöjd) och `titelGranser` (titlarna på slutskärmen).
 
+## Utseendet (stil B) och delade komponenter
+
+- En sida får det nya utseendet med `<link rel="stylesheet" href="assets/css/kvall.css">` efter `arcade.css` och `<body class="kvall">`. Ombyggda sidor: Start, Alla spel, Plugga, Mitt konto, För lärare och spelsidan (`spela.html`). Själva spelen i `spel/` har kvar sina egna utseenden tills de görs om.
+- Sidhuvud och sidfot ritas av `renderChrome()` i `arcade.js`.
+- `spelkortHTML()` ritar spelkortet. `skapaRullgardin()` ritar den sökbara rullgardinslistan (används i Alla spel). Ikoner finns i `ICONS` och ritas med `icon(namn, storlek, färg)`. Inga emojis används.
+- Spelsidan, topplistan och korten läser fortfarande från `TOOLS`, så att lägga till ett spel är oförändrat.
+- Förhandsvisa lokalt: `cd` till projektmappen och kör `python3 -m http.server 8765`, öppna sedan `http://localhost:8765`. Webbläsaren sparar CSS och JS, så gör en hård omladdning (Cmd+Shift+R) efter ändringar.
+
 ## Lägga till ett spel
 
 1. Kopiera `spel/begreppsinvaders.html`, byt `id` och skriv din spelmekanik i `starta(ctx)`.
-2. Lägg till en rad i `TOOLS` i `assets/js/arcade.js` med `table: 'ArcadeScore'`, `game: '<spelets id>'`, `added: '<dagens datum>'` och `banor: 'begrepp'` (eller `'sprak'` för språkbanor).
+2. Lägg till en rad i `TOOLS` i `assets/js/arcade.js` med `table: 'ArcadeScore'`, `game: '<spelets id>'`, `added: '<dagens datum>'` och `banor: 'begrepp'` (eller `'sprak'` för språkbanor). Spelkortet behöver också `bg` och `ink` (färger), `icon` (finns i `ICONS`, lägg till en om den saknas), `short_desc` (högst två rader) och eventuellt `kurs` (visas bara om kursen ska stå på kortet).
 3. Klart – ingen ny tabell behövs. (Lägg gärna till ett poängtak för spelet i `supabase/arcade-score.sql`.)
 
 Resten sköter sig självt:

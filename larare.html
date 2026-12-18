@@ -10,8 +10,9 @@
 <link rel="apple-touch-icon" href="assets/img/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="stylesheet" href="assets/css/arcade.css">
+<link rel="stylesheet" href="assets/css/kvall.css">
 </head>
-<body>
+<body class="kvall">
 <div class="page">
   <header class="site-header" id="site-header"></header>
 
@@ -22,17 +23,22 @@
         <p>Ladda upp egna begreppslistor, dela en bana med klassen och spela tillsammans.</p>
       </div>
 
+      <div class="teach-layout">
       <nav class="teach-toc" aria-label="På sidan">
+        <p class="toc-h">På sidan</p>
         <a href="#dela">Dela en bana</a>
-        <a href="#egna">Ladda upp egna banor</a>
+        <a href="#egna">Skapa bana med AI</a>
+        <a href="#egna-form">Ladda upp egna banor</a>
         <a href="#klassrum">Spela med hela klassen</a>
         <a href="#banor">Alla banor</a>
         <a href="#monter">Monterläget</a>
         <a href="#spelen">Vad kan spelen?</a>
       </nav>
+      <div class="teach-sections">
 
       <section class="teach-block" id="dela" aria-labelledby="dela-h">
         <div class="teach-head">
+          <span class="sek-ic" data-ic="share" data-ink="#C9E0EE" style="background:#363B68"></span>
           <h2 id="dela-h">Dela en bana med klassen</h2>
           <p>Välj spel, bana och nivå. Eleverna som öppnar länken eller skannar QR-koden hamnar direkt i rätt bana.</p>
         </div>
@@ -63,6 +69,7 @@
 
       <section class="teach-block" id="egna" aria-labelledby="egna-h">
         <div class="teach-head">
+          <span class="sek-ic" data-ic="upload" data-ink="#E1EFE3" style="background:#205B4F"></span>
           <h2 id="egna-h">Ladda upp egna banor</h2>
           <p>Gör om din egen begreppslista till en bana. Välj om den bara ska delas med en länk eller synas för alla i spelen.</p>
         </div>
@@ -72,6 +79,35 @@
         </div>
 
         <div class="egna" id="egna-box" hidden>
+          <section class="ai-panel" id="ai-hjalp" aria-labelledby="ai-h">
+            <div class="ai-huvud">
+              <span class="ai-ic" data-ic="sparkles" data-ink="#363B68" data-size="30"></span>
+              <div>
+                <span class="pill-ai">Snabbast</span>
+                <h3 id="ai-h">Skapa banan med Banskaparen</h3>
+              </div>
+            </div>
+            <p class="ai-in">Banskaparen är en AI-hjälpare som gör begreppslistan åt dig. Den öppnas i ett eget fönster, och du för över resultatet hit när du är klar.</p>
+            <ul class="ai-bockar">
+              <li><span data-ic="circle-check" data-ink="#E1EFE3" data-size="20"></span>Skriver begrepp och förklaringar</li>
+              <li><span data-ic="circle-check" data-ink="#E1EFE3" data-size="20"></span>Gör förklaringar till dina egna ord</li>
+              <li><span data-ic="circle-check" data-ink="#E1EFE3" data-size="20"></span>Granskar din lista</li>
+            </ul>
+            <div class="file-row">
+              <button type="button" class="btn btn-primary" id="ai-oppna">Öppna Banskaparen <span data-ic="external-link" data-size="20"></span></button>
+              <button type="button" class="btn btn-outline" id="ai-klistra">Klistra in från Banskaparen</button>
+            </div>
+            <p class="hint-text ai-varn" id="ai-msg" aria-live="polite">Svaren kommer från en AI. Granska alltid begreppen innan du sparar banan.</p>
+          </section>
+          <aside class="sa-gor" aria-label="Så gör du">
+            <h3>Så gör du</h3>
+            <ol>
+              <li><b>Öppna Banskaparen</b> och berätta vad banan ska handla om.</li>
+              <li><b>Kopiera den grå rutan</b> med begreppen i Banskaparens fönster.</li>
+              <li><b>Tryck Klistra in från Banskaparen</b> här, och granska listan.</li>
+            </ol>
+          </aside>
+          <p class="avdelare" id="egna-form"><span>Eller skriv in banan själv</span></p>
           <form class="ban-form" id="ban-form" novalidate>
             <h3 id="form-h">Ny bana</h3>
             <div class="form-grid">
@@ -93,14 +129,6 @@
             <div class="field">
               <span id="b-text-label">Begreppen</span>
               <p class="hint-text" id="b-hjalp"></p>
-              <div class="ai-hjalp" id="ai-hjalp">
-                <p><b>Få hjälp av Banskaparen (AI).</b> Den skriver begrepp och förklaringar, gör förklaringar till dina egna ord eller granskar din lista. Banskaparen öppnas i ett eget fönster. Kopiera den grå rutan där och tryck sedan <i>Klistra in från Banskaparen</i> här.</p>
-                <div class="file-row">
-                  <button type="button" class="btn btn-secondary btn-md" id="ai-oppna">Öppna Banskaparen</button>
-                  <button type="button" class="btn btn-secondary btn-md" id="ai-klistra">Klistra in från Banskaparen</button>
-                </div>
-                <p class="hint-text" id="ai-msg" aria-live="polite">Svaren kommer från en AI. Granska alltid begreppen innan du sparar banan.</p>
-              </div>
               <textarea class="textarea" id="b-text" rows="9" aria-labelledby="b-text-label" spellcheck="false"></textarea>
               <div class="file-row">
                 <label class="btn btn-secondary btn-md file-btn">Välj fil<input type="file" id="b-fil" accept=".docx,.xlsx,.pdf,.odt,.ods,.csv,.txt,.tsv"></label>
@@ -135,21 +163,23 @@
 
       <section class="teach-block" id="klassrum" aria-labelledby="klass-h">
         <div class="teach-head">
+          <span class="sek-ic" data-ic="users" data-ink="#F1D9EA" style="background:#A43033"></span>
           <h2 id="klass-h">Spela med hela klassen</h2>
-          <p>I Begreppsslukaren tävlar hela klassen på samma karta. Din skärm visas på tavlan och eleverna styr från mobilen.</p>
+          <p>Välj ett klassrumsläge. Din skärm visas på tavlan och eleverna svarar eller gissar från sina mobiler och datorer.</p>
         </div>
-        <ol class="steps">
+        <div class="klass-val" id="klass-lagen"></div>
+        <ol class="steps kort">
           <li><b>Skapa ett rum.</b> Välj bana, hur lång omgången ska vara och nivå.</li>
-          <li><b>Visa skärmen på tavlan.</b> Eleverna går till Begreppsslukaren, trycker <i>Gå med i klassrum</i> och skriver koden på fyra tecken.</li>
+          <li><b>Visa skärmen på tavlan.</b> Eleverna öppnar spelet eller Plugga, går med i klassrummet och skriver koden på fyra tecken.</li>
           <li><b>Starta när alla är med.</b> Du kan pausa, avsluta och ta bort olämpliga alias.</li>
-          <li><b>Prata om resultatet.</b> Slutskärmen visar klassens fem mest missade begrepp med definition.</li>
+          <li><b>Prata om resultatet.</b> Slutskärmen visar vilka begrepp klassen missade mest.</li>
         </ol>
-        <p class="note-text">Ha din flik öppen hela tiden – den kör spelet. Klassrumsrundor sparas inte i topplistan.</p>
-        <a class="btn btn-yellow" href="spel/begreppsslukaren-larare.html" target="_blank" rel="noopener">Skapa ett klassrum <span id="arrow-klass"></span></a>
+        <p class="note-text">Ha din flik öppen hela tiden – den kör rummet. Klassrumsrundor sparas inte i topplistan.</p>
       </section>
 
       <section class="teach-block" id="banor" aria-labelledby="banor-h">
         <div class="teach-head">
+          <span class="sek-ic" data-ic="layers" data-ink="#17192A" style="background:#848AC4"></span>
           <h2 id="banor-h">Alla banor</h2>
           <p>Banorna finns i alla spel som har banbanken. Klicka på en bana för att se begreppen.</p>
         </div>
@@ -159,19 +189,21 @@
 
       <section class="teach-block" id="monter" aria-labelledby="monter-h">
         <div class="teach-head">
+          <span class="sek-ic" data-ic="monitor" data-ink="#363B68" style="background:#F7D563"></span>
           <h2 id="monter-h">Monterläget i BF-Rush</h2>
           <p>För mässor och öppet hus. Spelet fungerar utan nät, visar dagens topp 10 och rullar en demo när ingen spelar.</p>
         </div>
-        <ol class="steps">
+        <ol class="steps kort">
           <li><b>Öppna monterläget</b> med knappen nedan.</li>
-          <li><b>Tryck F</b> för helskärm, och tryck en gång på skärmen så att ljudet startar.</li>
-          <li><b>Personalmenyn</b> öppnas med Ctrl+Shift+B (⌘+Shift+B på Mac). Där tar du bort namn, exporterar listan och nollställer dagen.</li>
+          <li><b>Tryck <span class="kbd">F</span></b> för helskärm, och tryck en gång på skärmen så att ljudet startar.</li>
+          <li><b>Personalmenyn</b> öppnas med <span class="kbd">Ctrl</span>+<span class="kbd">Shift</span>+<span class="kbd">B</span> (<span class="kbd">⌘</span>+<span class="kbd">Shift</span>+<span class="kbd">B</span> på Mac). Där tar du bort namn, exporterar listan och nollställer dagen.</li>
         </ol>
         <a class="btn btn-yellow" href="spel/bf-rush/index.html?monter=1" target="_blank" rel="noopener">Öppna monterläget <span id="arrow-monter"></span></a>
       </section>
 
       <section class="teach-block" id="spelen" aria-labelledby="spelen-h">
         <div class="teach-head">
+          <span class="sek-ic" data-ic="table" data-ink="#17192A" style="background:#BCB56D"></span>
           <h2 id="spelen-h">Vad kan spelen?</h2>
         </div>
         <div class="table-wrap">
@@ -181,6 +213,8 @@
           </table>
         </div>
       </section>
+      </div>
+      </div>
     </div>
   </main>
 
@@ -201,9 +235,31 @@
 <script src="assets/js/dokument.js"></script>
 <script>
 renderChrome('larare');
-$('#arrow-klass').outerHTML = icon('arrow-right', 20);
+document.querySelectorAll('[data-ic]').forEach(e => { e.innerHTML = icon(e.dataset.ic, +e.dataset.size || 26, e.dataset.ink || 'currentColor'); });
 $('#arrow-monter').outerHTML = icon('arrow-right', 20);
 
+/* Klassrumslägen. Lägg till en rad här när ett nytt läge kommer. */
+const KLASSLAGEN = [
+  { namn: 'Begreppsslukaren', text: 'Hela klassen tävlar på samma karta. Eleverna styr från mobilen.', ikon: 'users', bg: '#A43033', ink: '#F1D9EA', href: 'spel/begreppsslukaren-larare.html' },
+  { namn: 'Klassrumsquiz', text: 'Du ställer frågorna på tavlan och eleverna svarar fort för att få mer poäng.', ikon: 'list-checks', bg: '#F7D563', ink: '#363B68', href: 'plugga.html?ovning=klassrum' },
+  { namn: 'Rita och gissa', text: 'En elev ritar ett begrepp och de andra gissar vid sina skärmar.', ikon: 'pen-line', bg: '#C3B7AB', ink: '#242422', href: 'plugga.html?ovning=rita' }
+];
+$('#klass-lagen').innerHTML = KLASSLAGEN.map(l => `<a class="klass-kort" href="${l.href}" target="_blank" rel="noopener">
+  <span class="klass-ic" style="background:${l.bg}">${icon(l.ikon, 28, l.ink)}</span>
+  <span class="klass-t"><b>${esc(l.namn)}</b><span>${esc(l.text)}</span></span>
+  <span class="klass-go">Skapa klassrum ${icon('arrow-right', 18)}</span></a>`).join('');
+
+/* Markera aktuellt avsnitt i menyn "På sidan" */
+(function () {
+  const lank = [...document.querySelectorAll('.teach-toc a')];
+  const av = lank.map(a => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+  function sätt() {
+    let nu = av[0];
+    av.forEach(e => { if (e.offsetParent && e.getBoundingClientRect().top < 160) nu = e; });
+    lank.forEach(a => a.classList.toggle('aktiv', a.getAttribute('href') === '#' + (nu && nu.id)));
+  }
+  addEventListener('scroll', sätt, { passive: true }); sätt();
+})();
 /* ---------- Dela en bana ---------- */
 const NIVAER = [['latt', 'Lätt'], ['normal', 'Normal'], ['hardcore', 'Hardcore']];
 const banSpel = TOOLS.filter(t => t.banor);
@@ -282,7 +338,7 @@ function renderAllaBanor() {
     ${alla.filter(b => b.kurs === k).map(b => {
       const spel = TOOLS.filter(t => t.banor && banaFits(t, b));
       return `<details class="ban">
-        <summary><b>${esc(b.namn)}${b.ai ? ' <span class="badge ai">🤖 AI-genererad</span>' : ''}</b><span>${b.begrepp.length} ${b.sprak ? 'glosor' : 'begrepp'}${b.texter && b.texter.length ? ` · ${b.texter.length} ${b.texter.length === 1 ? 'lucktext' : 'lucktexter'}` : ''}</span></summary>
+        <summary><b>${esc(b.namn)}${b.ai ? ' <span class="badge ai">AI-genererad</span>' : ''}</b><span>${b.begrepp.length} ${b.sprak ? 'glosor' : 'begrepp'}${b.texter && b.texter.length ? ` · ${b.texter.length} ${b.texter.length === 1 ? 'lucktext' : 'lucktexter'}` : ''}</span></summary>
         ${b.delad && b.skapad_av ? `<p class="ban-by">Uppladdad av ${esc(b.skapad_av)}</p>` : ''}
         ${b.ai ? `<p class="ban-by">Skapad av AI${b.kalla ? ' utifrån ' + esc(b.kalla) : ''}. Granska innehållet innan du använder banan.</p>` : ''}
         <dl>${b.begrepp.map(c => `<div><dt>${esc(c.ord)}</dt><dd>${esc(c.def)}</dd></div>`).join('')}</dl>
@@ -725,8 +781,8 @@ if (sb) {
 const KLASSRUM = { slukaren: 'Ja, klassrumsläget', bfrush: 'Monterläget' };
 $('#feat-rows').innerHTML = TOOLS.map(t => `<tr>
   <th scope="row"><a href="${playHref(t)}">${esc(t.title)}</a></th>
-  <td data-label="Banbanken">${toolBanor(t).length ? 'Ja, ' + toolBanor(t).length + ' banor' : 'Egna listor i spelet'}</td>
-  <td data-label="Hela klassen">${KLASSRUM[t.id] || '–'}</td>
+  <td data-label="Banbanken" class="${toolBanor(t).length ? 'ja' : ''}">${toolBanor(t).length ? 'Ja, ' + toolBanor(t).length + ' banor' : 'Egna listor i spelet'}</td>
+  <td data-label="Hela klassen" class="${KLASSRUM[t.id] ? 'ja' : ''}">${KLASSRUM[t.id] || '–'}</td>
   <td data-label="Tid">${esc(t.time)}</td>
   <td data-label="Kurser">${esc(t.courses.join(', '))}</td>
 </tr>`).join('');
