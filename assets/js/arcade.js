@@ -195,10 +195,11 @@ function cardHTML(t, variant = 'start', hit = null) {
 }
 
 /* Nytt spelkort (stil B, "Kvällsarkaden"). Samma kort på startsidan och Alla spel. */
-function spelkortHTML(t, i = 0) {
+// hit = { bana, text } från sökningen på Alla spel: kortet länkar då direkt till banan.
+function spelkortHTML(t, i = 0, hit = null) {
   const prog = t.program === 'BF' ? 'BF' : 'Alla program';
   const wave = '<svg class="gk-wave" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5C14 0 28 0 46 5S84 10 100 4V10H0Z"/></svg>';
-  return `<a class="gk${i % 2 ? ' flip' : ''}" href="${playHref(t)}" style="--bg:${t.bg};--ink:${t.ink};--i:${i}">
+  return `<a class="gk${i % 2 ? ' flip' : ''}" href="${playHref(t, hit && hit.bana)}" style="--bg:${t.bg};--ink:${t.ink};--i:${i}">
     <div class="gk-img">
       <span class="gk-pills"><span class="pill pill-dark">${esc(t.type)}</span>${t.isNew ? '<span class="pill pill-yellow">Nytt</span>' : ''}</span>
       <span class="pill pill-prog">${prog}</span>
@@ -209,6 +210,7 @@ function spelkortHTML(t, i = 0) {
       <h3 class="gk-title">${esc(t.title)}</h3>
       <p class="gk-desc">${esc(t.short_desc || t.desc)}</p>
       <div class="gk-course">${t.kurs ? esc(t.kurs) : ''}</div>
+      ${hit ? `<div class="gk-hit">${icon('search', 16)}<span>${esc(hit.text)}</span></div>` : ''}
       <div class="gk-foot">
         <span class="gk-time">${icon('clock', 16)}${esc(t.time)}</span>
         <span class="gk-btn">Spela ${icon('arrow-right', 18)}</span>

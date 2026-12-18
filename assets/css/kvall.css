@@ -210,6 +210,28 @@ body.kvall{
 .kvall .site-footer a{color:var(--c-btn);font-weight:400}
 .kvall .proto-badge{margin:0;padding:0;background:none;color:var(--c-muted);font-size:15px;font-weight:400;border-radius:0}
 
+/* Alla spel */
+.kvall .lib-page{padding-block:64px 96px;gap:32px}
+.kvall .page-title{gap:14px}
+.kvall .page-title h1{font-size:clamp(56px,7vw,88px);font-weight:800;line-height:.95;letter-spacing:-.04em;color:#fff}
+.kvall .page-title h1 span{color:var(--c-yellow)}
+.kvall .page-title p{font-family:var(--font-serif);font-size:26px;line-height:1.3;color:var(--c-text)}
+.kvall .page-title p em{color:var(--c-btn)}
+.kvall .fpanel{background:var(--c-card);border:1px solid var(--c-line);padding:24px;display:flex;flex-direction:column;gap:16px}
+.kvall .frow{display:flex;flex-wrap:wrap;gap:16px}
+.kvall .ffield{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.kvall .ffield-q{flex:2 1 360px}
+.kvall .ffield label{font-size:14px;font-weight:600;color:var(--c-text)}
+.kvall .ffield input,.kvall .ffield select{width:100%;height:44px;padding:0 12px;background:var(--c-bg);color:#fff;border:1px solid var(--c-faint);border-radius:4px;font:inherit;font-size:16px}
+.kvall .ffield input::placeholder{color:var(--c-faint)}
+.kvall .ffield select option{background:var(--c-bg);color:#fff}
+.kvall .ffoot{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.kvall .count{font-size:15px;color:var(--c-muted)}
+.kvall .grid.lib{grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:20px}
+.kvall .gk-hit{display:flex;gap:8px;align-items:flex-start;font-size:13px;line-height:1.35;font-weight:600;color:var(--c-bg);background:var(--c-btn);padding:8px 10px;border-radius:4px;overflow-wrap:anywhere}
+.kvall .gk-hit .icon{margin-top:1px}
+.kvall .no-hits{padding:32px;border:1px dashed var(--c-line2);align-items:center;text-align:center;color:var(--c-muted);gap:16px}
+.kvall .no-hits p{font-size:16px}
 @media (max-width:900px){
   .kvall .hero{grid-template-columns:minmax(0,1fr);gap:32px;padding-block:40px 40px}
   .kvall .weekly{justify-self:stretch;max-width:none}
@@ -242,6 +264,9 @@ body.kvall{
   .kvall .weekly-name{font-size:28px;margin-top:18px}
   .kvall .band .wrap{padding-block:24px 48px;gap:32px}
   .kvall .picker-head{margin-bottom:20px}
+  .kvall .lib-page{padding-block:40px 48px}
+  .kvall .page-title p{font-size:20px}
+  .kvall .grid.lib{grid-template-columns:minmax(0,1fr);gap:16px}
   .kvall .gk-icon{margin-bottom:14px}
   .kvall .site-footer .wrap{padding-block:32px}
   .kvall .picker-head h2{font-size:32px}
