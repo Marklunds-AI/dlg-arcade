@@ -865,3 +865,4 @@ body.kvall{
 .kvall .mf-sist .mf-t small{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .kvall .ms-ny+.ms-std{display:none}
 @media (min-width:768px){.kvall .ms-ny{display:none}.kvall .ms-ny+.ms-std{display:inline}}
+.kvall .ex-mem .tile.hit{background:#205B4F;border-color:#E1EFE3;color:#E1EFE3}

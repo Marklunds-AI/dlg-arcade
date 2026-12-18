@@ -515,7 +515,7 @@ function visaMemory() {
       <div class="mem-rad"><div class="ex-mem">${R.kort.map((k, i) => {
         const synlig = k.vand || k.klar;
         const text = !synlig ? '' : k.sida === 'ord' ? `<span>${esc(k.b.ord)}</span>` : `<span class="tdef">${esc(k.b.def)}</span>`;
-        return `<button type="button" class="tile ${synlig ? 'up' : ''} ${k.klar ? 'done' : ''}" data-i="${i}" aria-label="${synlig ? (k.sida === 'ord' ? k.b.ord : k.b.def) : 'Dolt kort'}" ${k.klar ? 'disabled' : ''}>${k.klar ? icon('check', 30) : text}</button>`;
+        return `<button type="button" class="tile ${synlig ? 'up' : ''} ${k.klar ? 'done' : ''} ${k.hit ? 'hit' : ''}" data-i="${i}" aria-label="${synlig ? (k.sida === 'ord' ? k.b.ord : k.b.def) : 'Dolt kort'}" ${k.klar ? 'disabled' : ''}>${k.klar ? icon('check', 30) : text}</button>`;
       }).join('')}</div>
       <aside class="mem-funna" aria-label="Hittade par"><h2>Hittade par</h2>
         <ul id="mem-lista" aria-live="polite">${R.funna.length ? [...R.funna].reverse().map((b, j) => `<li data-ord="${esc(b.ord)}"><span class="mf-bock">${icon('check', 18)}</span><span class="mf-t"><b>${esc(b.ord)}</b><small>${esc(b.def)}</small></span></li>`).join('') : '<li class="mf-tom">Inga par än. Vänd två brickor.</li>'}</ul></aside></div>`,
@@ -551,28 +551,31 @@ function flygPar(sn) {
   li.style.position = 'relative';
   if (bock) bock.animate([{ transform: 'scale(0)' }, { transform: 'scale(0)', offset: .6 }, { transform: 'scale(1.3)', offset: .85 }, { transform: 'scale(1)' }], { duration: 700, easing: 'ease-out' });
 }
+const MEM_TID = 1300;   // så länge två uppvända brickor står kvar, så att eleven hinner läsa båda
 function vandMemory(i) {
-  if (R.las) return;
+  if (R.las) { if (R.klara) R.klara(); return; }   // ett tryck under väntan går vidare direkt
   const k = R.kort[i];
   if (k.vand || k.klar) return;
   k.vand = true;
   const oppna = R.kort.filter(x => x.vand && !x.klar);
   if (oppna.length < 2) return visaMemory();
   R.drag++;
-  const [a, b] = oppna;
-  if (a.b === b.b && a.sida !== b.sida) {
-    a.klar = b.klar = true; a.vand = b.vand = false;
-    R.klarPar++; R.funna.push(a.b); R.senast = { ord: a.b.ord, tiles: [R.kort.indexOf(a), R.kort.indexOf(b)] };
-    rec(a.b, true);
-    return visaMemory();
-  }
+  const [a, b] = oppna, sammanhang = R, ratt = a.b === b.b && a.sida !== b.sida;
   R.las = true;
+  if (ratt) a.hit = b.hit = true;   // rätt par blir gröna direkt men står kvar uppvända, så att båda hinner läsas
+  let klar = false;
+  const fortsatt = () => {
+    if (klar || R !== sammanhang) return; klar = true; clearTimeout(tm); R.klara = null;
+    if (ratt) {
+      a.klar = b.klar = true; a.vand = b.vand = a.hit = b.hit = false;
+      R.klarPar++; R.funna.push(a.b); R.senast = { ord: a.b.ord, tiles: [R.kort.indexOf(a), R.kort.indexOf(b)] };
+      rec(a.b, true);
+    } else a.vand = b.vand = false;
+    R.las = false; visaMemory();
+  };
+  const tm = setTimeout(fortsatt, MEM_TID);
+  R.klara = fortsatt;
   visaMemory();
-  const sammanhang = R;
-  setTimeout(() => {
-    if (R !== sammanhang) return;
-    a.vand = b.vand = false; R.las = false; visaMemory();
-  }, 1000);
 }
 
 /* ---------- Provläge ---------- */
