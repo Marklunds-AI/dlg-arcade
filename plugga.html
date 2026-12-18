@@ -108,7 +108,7 @@ const KEY = 'dlg_plugga_missade';   // { "banId|ord": { ord, def, banId, banNamn
 const RUNDA = 10;                   // frågor per omgång i Flerval och Skriv
 
 const app = document.getElementById('app');
-let AMNE = null;                    // vald ämnesgrupp (kurs) eller '__rep'
+let AMNE = location.hash === '#repetera' ? '__rep' : null;   // vald ämnesgrupp (kurs) eller '__rep'
 let BANA = null;                    // vald bana: { id, namn, begrepp: [{ ord, def, banId, banNamn }] }
 let R = null;                       // aktuell övning
 let lage = 'def';                   // Flerval: 'def' = välj begrepp, 'ord' = välj förklaring
