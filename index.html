@@ -11,8 +11,9 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="preload" href="assets/fonts/Inter-300-900-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="assets/css/arcade.css">
+<link rel="stylesheet" href="assets/css/kvall.css">
 </head>
-<body>
+<body class="kvall">
 <div class="page">
   <header class="site-header" id="site-header"></header>
 
@@ -23,22 +24,17 @@
         <h1>DLG<br><span>Arcade</span></h1>
         <p class="tagline">Lär dig begreppen. <em>Slå rekordet.</em></p>
         <div class="actions">
-          <a class="btn btn-inverse" id="play-featured" href="#">Börja spela <span id="arrow1"></span></a>
-          <a class="btn btn-secondary" href="verktyg.html">Se alla spel</a>
+          <a class="btn btn-primary" id="play-featured" href="#">Börja spela <span id="arrow1"></span></a>
+          <a class="btn btn-outline" href="verktyg.html">Se alla spel</a>
         </div>
       </div>
-      <div class="hero-art" aria-hidden="false">
-        <div class="sheet s1"></div>
-        <div class="sheet s2"></div>
-        <a class="cassette" id="cassette" href="#">
-          <div class="ticks"><span></span><span></span><span></span><span></span></div>
-          <div class="label">
-            <div class="kicker">Veckans spel</div>
-            <div class="title" id="featured-title"></div>
-          </div>
-          <div class="go">Spela nu <span id="arrow2"></span></div>
-        </a>
-      </div>
+      <a class="weekly" id="cassette" href="#">
+        <div class="weekly-top"><span>Veckans spel</span><span id="featured-time"></span></div>
+        <div class="weekly-img" id="featured-img" aria-hidden="true"></div>
+        <div class="weekly-name" id="featured-title"></div>
+        <p class="weekly-desc" id="featured-desc"></p>
+        <span class="btn btn-navy">Spela nu <span id="arrow2"></span></span>
+      </a>
     </div>
 
     <section class="band">
@@ -47,6 +43,7 @@
           <div class="picker-head">
             <h2>Välj ditt spel</h2>
             <div class="chips" id="type-chips" role="group" aria-label="Filtrera på typ"></div>
+            <a class="see-all" href="verktyg.html">Se alla spel</a>
           </div>
           <div class="grid" id="start-grid"></div>
           <div class="empty" id="start-empty" hidden>Det finns inga spel av den typen än.</div>
@@ -82,22 +79,24 @@ renderChrome('start');
 
 const featured = featuredTool();
 $('#featured-title').textContent = featured.title;
-fitText('#featured-title', 20);
+$('#featured-desc').textContent = featured.short_desc;
+$('#featured-time').innerHTML = icon('clock', 16) + esc(featured.time);
+$('#featured-img').innerHTML = icon(featured.icon, 88);
+fitText('#featured-title', 22);
 $('#play-featured').href = $('#cassette').href = playHref(featured);
 $('#arrow1').outerHTML = icon('arrow-right', 21);
-$('#arrow2').outerHTML = icon('arrow-right', 22);
+$('#arrow2').outerHTML = icon('arrow-right', 20);
 
 /* Typfilter – visas bara när det finns mer än en typ */
 let type = 'Alla';
 function renderGrid() {
   const list = TOOLS.filter(t => type === 'Alla' || t.type === type);
-  const more = (type === 'Alla' || type === 'Spel') ? `<div class="more"><strong>Nästa spel laddas…</strong><span>Fler spel om AI och begrepp läggs upp här.</span></div>` : '';
-  $('#start-grid').innerHTML = list.map(t => cardHTML(t)).join('') + more;
+  const more = (type === 'Alla' || type === 'Spel') ? `<div class="more" style="--i:${list.length}"><strong>Nästa spel laddas…</strong><span>Fler spel om AI och begrepp läggs upp här.</span></div>` : '';
+  $('#start-grid').innerHTML = list.map((t, i) => spelkortHTML(t, i)).join('') + more;
   $('#start-empty').hidden = list.length > 0;
   $('#type-chips').hidden = TYPES.length < 2;
   $('#type-chips').innerHTML = ['Alla', ...TYPES].map(l =>
     `<button class="chip" aria-pressed="${l === type}" data-type="${l}">${l}</button>`).join('');
-  fitText('#start-grid .card .title');
 }
 $('#type-chips').addEventListener('click', e => {
   const b = e.target.closest('[data-type]'); if (!b) return;
@@ -115,22 +114,40 @@ let lbIndex = Math.max(0, LBT.indexOf(featured));
 let lbPaused = matchMedia('(prefers-reduced-motion: reduce)').matches;
 let lbHold = false, lbTimer = null;
 
-async function renderLB() {
+const lbReduce = matchMedia('(prefers-reduced-motion: reduce)');
+const lbWait = ms => new Promise(r => setTimeout(r, ms));
+let lbSeq = 0;
+async function renderLB(first) {
+  const seq = ++lbSeq;
   const t = LBT[lbIndex];
-  $('#lb-game').innerHTML = `<b>${esc(t.title)}</b><small>${lbIndex + 1} av ${LBT.length}</small>`;
-  $('#lb-game').href = playHref(t);
+  const box = $('#lb-rows'), name = $('#lb-game');
+  const rowsP = loadTool(t);
   $('#lb-dots').innerHTML = LBT.map((x, i) =>
     `<button data-i="${i}" aria-label="${esc(x.title)}" aria-pressed="${i === lbIndex}"></button>`).join('');
-  const box = $('#lb-rows');
+  // Byteseffekt: raderna glider ut åt höger en i taget, sedan glider nästa spels rader in från vänster.
+  if (!first && !lbReduce.matches) {
+    box.querySelectorAll('.row, .status').forEach((r, i) => { r.style.setProperty('--i', i); r.classList.add('out'); });
+    name.classList.add('out');
+    await lbWait(400);
+    if (seq !== lbSeq) return;
+  }
+  name.classList.remove('out');
+  name.innerHTML = `<b>${esc(t.title)}</b><small>${lbIndex + 1} av ${LBT.length}</small>`;
+  name.href = playHref(t);
+  if (!lbReduce.matches) { name.classList.remove('in'); void name.offsetWidth; name.classList.add('in'); }
   if (!cache[t.id]) box.innerHTML = statusHTML('Hämtar resultat…');
-  const rows = await loadTool(t);
-  if (LBT[lbIndex] !== t) return;
+  const rows = await rowsP;
+  if (seq !== lbSeq) return;
   box.innerHTML = rows ? rowsHTML(rows, false) : statusHTML('Topplistan kunde inte hämtas just nu.');
+  if (!lbReduce.matches) box.querySelectorAll('.row').forEach(r => r.classList.add('in'));
 }
 function lbGo(i) { lbIndex = (i + LBT.length) % LBT.length; renderLB(); lbSchedule(); }
 function lbSchedule() {
   clearTimeout(lbTimer);
-  $('#lb-pause').innerHTML = lbPaused ? icon('play', 16) + 'Bläddra själv' : icon('pause', 16) + 'Pausa';
+  // Tidslinjen i den aktiva pricken startar om varje gång nedräkningen startar om.
+  $('#lb').classList.remove('lb-run'); void $('#lb').offsetWidth;
+  $('#lb').classList.toggle('lb-run', !lbPaused && !lbHold);
+  $('#lb-pause').innerHTML = lbPaused ? icon('play', 16) + 'Fortsätt' : icon('pause', 16) + 'Pausa';
   $('#lb-pause').setAttribute('aria-pressed', lbPaused);
   if (!lbPaused && !lbHold) lbTimer = setTimeout(() => lbGo(lbIndex + 1), LB_MS);
 }
@@ -147,7 +164,7 @@ lb.addEventListener('mouseleave', hold(false));
 lb.addEventListener('focusin', hold(true));
 lb.addEventListener('focusout', e => { if (!lb.contains(e.relatedTarget)) hold(false)(); });
 TOOLS.forEach(loadTool);   // hämta alla listor direkt, så att bläddringen inte väntar
-renderLB();
+renderLB(true);
 lbSchedule();
 </script>
 </body>

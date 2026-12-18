@@ -12,43 +12,51 @@ const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZ
 const TOOLS = [
   { id: 'nastaord', title: 'Nästa ord', short: 'Nästa ord', type: 'Spel', program: 'Alla program', added: '2026-10-21',
     href: 'spel/nasta-ord.html', table: 'NastaOrdHighscore', unit: '',
-    bg: 'var(--lk-navy)', soft: 'var(--lk-sky)', time: '5 min',
+    bg: '#363B68', soft: 'var(--lk-sky)', time: '5 min',
     courses: ['AI-kunskap'],
+    ink: '#C9E0EE', icon: 'message-square-text', short_desc: 'Gissa vilket ord en AI väljer härnäst – och varför.',
     desc: 'Gissa vilket ord en AI skulle välja härnäst. Lär dig hur en språkmodell egentligen tänker – och varför den ibland hittar på.' },
-  { id: 'racet', title: 'Begreppsracet', short: 'Begreppsracet', type: 'Spel', program: 'BF', added: '2026-10-21',
+  { id: 'racet', title: 'Begreppsracet', short: 'Begreppsracet', type: 'Spel', program: 'Alla program', added: '2026-10-21',
     href: 'spel/begreppsracet.html', table: 'Highscore', unit: ' m',
-    bg: 'var(--lk-red)', soft: 'var(--lk-pink)', time: '1–10 min',
+    bg: '#A43033', soft: 'var(--lk-pink)', time: '1–10 min',
     courses: ['Hälsopedagogik', 'Fritidskunskap', 'Pedagogik'],
+    ink: '#F1D9EA', icon: 'flag', short_desc: 'Kör banan och svara rätt på begreppen för att ta dig i mål.',
     desc: 'Kör banan och svara rätt på begreppen för att ta dig i mål.' },
-  { id: 'snake', title: 'Begrepps-Snake Deluxe', short: 'Begrepps-Snake', type: 'Spel', program: 'BF', added: '2026-10-21',
+  { id: 'snake', title: 'Begrepps-Snake Deluxe', short: 'Begrepps-Snake', type: 'Spel', program: 'Alla program', added: '2026-10-21',
     href: 'spel/begrepps-snake.html', table: 'SnakeHighscore', unit: '',
-    bg: 'var(--lk-forest)', soft: 'var(--lk-mint)', time: '1–10 min',
+    bg: '#205B4F', soft: 'var(--lk-mint)', time: '1–10 min',
     courses: ['Hälsopedagogik', 'Fritidskunskap', 'Pedagogik'],
+    ink: '#E1EFE3', icon: 'route', short_desc: 'Styr ormen till rätt svar och väx för varje begrepp du kan.',
     desc: 'Styr ormen till rätt svar och väx för varje begrepp du kan.' },
   { id: 'invaders', title: 'Begreppsinvaders', short: 'Begreppsinvaders', type: 'Spel', program: 'Alla program', added: '2026-10-25', banor: 'begrepp',
     href: 'spel/begreppsinvaders.html', table: 'ArcadeScore', game: 'invaders', unit: '',
-    bg: 'var(--lk-slate)', soft: 'var(--lk-cream)', time: '2–10 min',
+    bg: '#484F59', soft: 'var(--lk-cream)', time: '2–10 min',
     courses: ['Hälsopedagogik', 'Fritidskunskap', 'AI-kunskap'],
+    ink: '#F8EAA4', icon: 'rocket', short_desc: 'Läs definitionen och skjut rätt begrepp i tid.',
     desc: 'Begreppen invaderar! Läs definitionen och skjut rätt begrepp innan formationen når marken.' },
   { id: 'slukaren', title: 'Begreppsslukaren', short: 'Begreppsslukaren', type: 'Spel', program: 'Alla program', added: '2026-10-25', banor: 'begrepp',
     href: 'spel/begreppsslukaren.html', table: 'ArcadeScore', game: 'slukaren', unit: '',
-    bg: 'var(--lk-lavender)', soft: 'var(--lk-sky)', time: '5–10 min',
+    bg: '#848AC4', soft: 'var(--lk-sky)', time: '5–10 min',
     courses: ['Hälsopedagogik', 'Fritidskunskap', 'Pedagogik', 'AI-kunskap'],
+    ink: '#17192A', icon: 'circle-dot', short_desc: 'Ät rätt begrepp och väx – mot bottar eller med hela klassen.',
     desc: 'Ät rätt begrepp och väx! Spela mot bottar eller med hela klassen – läraren skapar ett rum och eleverna går med på mobilen.' },
   { id: 'bfrush', title: 'BF-Rush', short: 'BF-Rush', type: 'Spel', program: 'BF', added: '2026-11-02',
     href: 'spel/bf-rush/index.html', table: 'ArcadeScore', game: 'bfrush', unit: '',
-    bg: '#FF6B3D', soft: '#FFE1D4', time: '1–5 min',
+    bg: '#F7D563', soft: '#FFE1D4', time: '1–5 min',
     courses: ['Pedagogik', 'Fritidskunskap', 'Hälsopedagogik'],
+    ink: '#363B68', icon: 'zap', short_desc: 'Spring genom en vecka på BF – hoppa, glid och välj rätt.', kurs: 'BF-ämnen',
     desc: 'Spring dig igenom en vecka på Barn- och fritidsprogrammet! Hoppa och glid förbi hinder, hjälp barn längs vägen och välj rätt i situationerna – från APL till HELG!' },
   { id: 'habla', title: '¡Habla!', short: '¡Habla!', type: 'Spel', program: 'Alla program', added: '2026-11-04', banor: 'sprak',
     href: 'spel/habla.html', table: 'ArcadeScore', game: 'habla', unit: '',
-    bg: '#7E2A2D', soft: 'var(--lk-cream)', time: '5–10 min',
+    bg: '#6F4326', soft: 'var(--lk-cream)', time: '5–10 min',
     courses: ['Spanska', 'Franska', 'Tyska', 'Engelska', 'Moderna språk'],
+    ink: '#F8EAA4', icon: 'mic', short_desc: 'Lyssna, läs, säg och skriv glosor. Mikrofonen kollar ditt uttal.', kurs: 'Engelska, spanska, franska, tyska',
     desc: 'Lyssna, läs, säg och skriv glosor på spanska, franska, tyska eller engelska. Mikrofonen kollar ditt uttal, spelet blir svårare ju bättre du blir – och var femte runda väntar en boss.' },
   { id: 'artkannedom', title: 'Artkännedom', short: 'Artkännedom', type: 'Spel', program: 'Alla program', added: '2026-12-09',
     href: 'spel/artkannedom.html',
-    unit: '', bg: '#173D2E', soft: '#E3EFE7', time: '5–15 min',
+    unit: '', bg: '#BCB56D', soft: '#E3EFE7', time: '5–15 min',
     courses: ['Naturturism', 'Biologi', 'Naturkunskap'],
+    ink: '#17192A', icon: 'leaf', short_desc: 'Känn igen 39 svenska arter inför artförhöret.',
     desc: 'Öva inför artförhöret: känn igen 39 svenska arter från bilder med artkort, flerval, stavning, memory och provläge.' }
 ];
 // Veckans spel väljs automatiskt (se featuredTool). Skriv ett id här för att låsa ett spel.
@@ -105,6 +113,14 @@ const ICONS = {
   'pause': '<rect x="6" y="4" width="4" height="16" rx="1"/><rect x="14" y="4" width="4" height="16" rx="1"/>',
   'play': '<polygon points="6 3 20 12 6 21 6 3"/>',
   'copy': '<rect x="8" y="8" width="14" height="14" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/>',
+  'message-square-text': '<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M13 8H7"/><path d="M17 12H7"/>',
+  'flag': '<path d="M4 15s1-1 4-1 5 2 8 2 4-1 4-1V3s-1 1-4 1-5-2-8-2-4 1-4 1z"/><line x1="4" x2="4" y1="22" y2="15"/>',
+  'route': '<circle cx="6" cy="19" r="3"/><path d="M9 19h8.5a3.5 3.5 0 0 0 0-7h-11a3.5 3.5 0 0 1 0-7H15"/><circle cx="18" cy="5" r="3"/>',
+  'rocket': '<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09z"/><path d="m12 15-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2z"/><path d="M9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0"/><path d="M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+  'circle-dot': '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="1"/>',
+  'zap': '<path d="M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z"/>',
+  'mic': '<path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3Z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" x2="12" y1="19" y2="22"/>',
+  'leaf': '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
   'graduation-cap': '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>'
 };
 const icon = (name, size = 20, color = 'currentColor') =>
@@ -118,16 +134,18 @@ function renderChrome(active) {
   const header = $('#site-header');
   if (header) header.innerHTML = `
     <div class="wrap">
-      <a class="brand" href="index.html" aria-label="DLG Arcade – till startsidan">
+      <a class="brand" href="index.html" aria-label="DLG Arcade, till startsidan">
         <img src="assets/img/lidkoping-logo-vit.png" alt="Lidköpings kommun" width="113" height="38">
         <span class="divider"></span>
         <span class="name">DLG Arcade</span>
       </a>
       <nav class="nav" aria-label="Huvudmeny">
-        <a href="index.html" ${active === 'start' ? 'aria-current="page"' : ''}>Start</a>
-        <a href="verktyg.html" ${active === 'verktyg' ? 'aria-current="page"' : ''}>Alla spel</a>
-        <a href="plugga.html" ${active === 'plugga' ? 'aria-current="page"' : ''}>Plugga</a>
-        <a href="logga-in.html" ${active === 'konto' ? 'aria-current="page"' : ''}>Mitt konto</a>
+        <div class="nav-box">
+          <a href="index.html" ${active === 'start' ? 'aria-current="page"' : ''}>Start</a>
+          <a href="verktyg.html" ${active === 'verktyg' ? 'aria-current="page"' : ''}>Alla spel</a>
+          <a href="plugga.html" ${active === 'plugga' ? 'aria-current="page"' : ''}>Plugga</a>
+          <a href="logga-in.html" ${active === 'konto' ? 'aria-current="page"' : ''}>Mitt konto</a>
+        </div>
         <a class="nav-teacher" href="larare.html" ${active === 'larare' ? 'aria-current="page"' : ''}>${icon('graduation-cap', 18)}För lärare</a>
       </nav>
     </div>`;
@@ -176,6 +194,29 @@ function cardHTML(t, variant = 'start', hit = null) {
   </a>`;
 }
 
+/* Nytt spelkort (stil B, "Kvällsarkaden"). Samma kort på startsidan och Alla spel. */
+function spelkortHTML(t, i = 0) {
+  const prog = t.program === 'BF' ? 'BF' : 'Alla program';
+  const wave = '<svg class="gk-wave" viewBox="0 0 100 10" preserveAspectRatio="none" aria-hidden="true"><path d="M0 5C14 0 28 0 46 5S84 10 100 4V10H0Z"/></svg>';
+  return `<a class="gk${i % 2 ? ' flip' : ''}" href="${playHref(t)}" style="--bg:${t.bg};--ink:${t.ink};--i:${i}">
+    <div class="gk-img">
+      <span class="gk-pills"><span class="pill pill-dark">${esc(t.type)}</span>${t.isNew ? '<span class="pill pill-yellow">Nytt</span>' : ''}</span>
+      <span class="pill pill-prog">${prog}</span>
+      <span class="gk-icon">${icon(t.icon, 84)}</span>
+      ${wave}
+    </div>
+    <div class="gk-body">
+      <h3 class="gk-title">${esc(t.title)}</h3>
+      <p class="gk-desc">${esc(t.short_desc || t.desc)}</p>
+      <div class="gk-course">${t.kurs ? esc(t.kurs) : ''}</div>
+      <div class="gk-foot">
+        <span class="gk-time">${icon('clock', 16)}${esc(t.time)}</span>
+        <span class="gk-btn">Spela ${icon('arrow-right', 18)}</span>
+      </div>
+    </div>
+  </a>`;
+}
+
 /* ---------- rubriker som ska få plats ----------
    Krymper texten i varje element tills det längsta ordet ryms på en rad (minst min px).
    Körs igen när fönstrets storlek ändras. */
@@ -210,7 +251,7 @@ async function fetchTop(tool, limit = 5) {
 
 function rowsHTML(rows, showGame) {
   if (!rows.length) return '<div class="status">Inga resultat än – bli först!</div>';
-  return rows.map((r, i) => `<div class="row">
+  return rows.map((r, i) => `<div class="row" style="--i:${i}">
       <span class="rank">${i + 1}</span>
       <span class="who"><b>${esc(r.name)}</b>${showGame ? `<small>${esc(r.tool.short)}</small>` : ''}</span>
       <span class="pts">${fmt(r.score)}${r.tool.unit}</span>
