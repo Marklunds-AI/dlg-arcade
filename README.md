@@ -21,6 +21,7 @@ Spelsajt för elever på De la Gardiegymnasiet, Lidköping. Här tränar elevern
 | `ATT-GORA.md` | Lista över det som återstår |
 | `logga-in.html` | Mitt konto: logga in med skolkontot, välj alias, elevskanning och profil (bästa resultat och plats, öva mer på, nivå i ¡Habla!, Artkännedom, utmärkelser), logga ut, ta bort sina resultat |
 | `assets/js/konto.js` | **Elevkontona (`DLGKonto`)**: inloggning och spara-rutan i spelen |
+| `assets/vendor/` | Lokala kopior av bibliotek från tredje part (supabase-js, pdf.js). Inga anrop till externa CDN:er. Se `LÄS-MIG.md` där |
 | `supabase/` | SQL för topplistornas tabeller. `elevkonton.sql` låser topplistorna till inloggade elever |
 
 ## Spelmotorn (nya spel)

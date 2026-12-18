@@ -25,12 +25,12 @@
 
   const SUPABASE_URL = 'https://yafkxfuveudkccjkkcto.supabase.co';
   const SUPABASE_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlhZmt4ZnV2ZXVka2NjamtrY3RvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxMjgxNzMsImV4cCI6MjA5MTcwNDE3M30.yR26rgUwAouA9LV6MuXncOTsIiQvrhhe06o4vqK3pA0';
-  const SB_CDN = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
   const DOMAN = 'utb.lidkoping.se';
 
   // Sajtens rot räknas ut från var den här filen ligger (assets/js/konto.js).
   const SKRIPT = document.currentScript && document.currentScript.src;
   const LOGGA_IN = new URL('../../logga-in.html', SKRIPT || location.href).href;
+  const SB_CDN = new URL('../vendor/supabase-js-2.117.3.umd.js', SKRIPT || location.href).href;
 
   const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const arSkolkonto = u => !!u && (u.email || '').toLowerCase().endsWith('@' + DOMAN);

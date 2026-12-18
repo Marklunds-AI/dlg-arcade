@@ -341,7 +341,7 @@ function bgDone(){const r=BG.res,ok=k=>r[k].filter(x=>x.ok).length;
 /* ---- Tillsammans: klassrumsquiz och duell (Supabase Broadcast, samma upplägg som Begreppsslukaren) ---- */
 const SB_URL='https://yafkxfuveudkccjkkcto.supabase.co';
 const SB_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InlhZmt4ZnV2ZXVka2NjamtrY3RvIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzYxMjgxNzMsImV4cCI6MjA5MTcwNDE3M30.yR26rgUwAouA9LV6MuXncOTsIiQvrhhe06o4vqK3pA0';
-const SB_JS='https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
+const SB_JS='../assets/vendor/supabase-js-2.117.3.umd.js';
 const KT='ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 const nyKod=()=>Array.from({length:4},()=>KT[Math.random()*KT.length|0]).join('');
 const stada=s=>String(s||'').toUpperCase().split('').filter(c=>KT.includes(c)).join('').slice(0,4);

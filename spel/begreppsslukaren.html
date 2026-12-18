@@ -33,7 +33,7 @@
    Klassrum (?rum=KOD eller "Gå med i klassrum"): lärarens tavla kör spelet, den här sidan
    skickar bara styrningen och ritar det tavlan skickar. Se assets/js/slukaren-natet.js. */
 
-const SUPABASE_JS = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.117.3/dist/umd/supabase.js';
+const SUPABASE_JS = '../assets/vendor/supabase-js-2.117.3.umd.js';
 const q = new URLSearchParams(location.search);
 let aktiv = null;   // pågående spel (fritt eller klassrum), har stopp()
 

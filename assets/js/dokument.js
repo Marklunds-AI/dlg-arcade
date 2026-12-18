@@ -15,7 +15,8 @@
 (function () {
   'use strict';
 
-  const PDFJS = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@4.10.38/build/';
+  const SKRIPT = document.currentScript && document.currentScript.src;
+  const PDFJS = new URL('../vendor/', SKRIPT || location.href).href;   // lokala kopior av pdf.js (assets/vendor)
 
   /* ---------- zip ---------- */
   async function packaUpp(buf) {
