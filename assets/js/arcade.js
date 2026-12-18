@@ -144,6 +144,37 @@ const icon = (name, size = 20, color = 'currentColor') =>
   `<svg class="icon" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="${color}" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[name] || ''}</svg>`;
 
 /* ---------- sidhuvud och sidfot ---------- */
+/* Sökbar rullgardinslista med färgad ikonruta (samma utseende i Plugga och Alla spel).
+   opts: [{id, namn, sub, ini, bg, ink}]. Returnerar { set(id), get() }. */
+function skapaRullgardin(el, { label, opts, value = '', onChange }) {
+  let cur = value, open = false, q = '';
+  const rutaHTML = (o, liten) => `<span class="dd-ik" style="background:${o.bg};color:${o.ink};${liten ? 'width:30px;height:30px;font-size:13px' : ''}">${esc(o.ini)}</span>`;
+  function rita(fokusSok) {
+    const c = opts.find(o => o.id === cur) || opts[0];
+    const lista = opts.filter(o => !q || o.namn.toLowerCase().includes(q.toLowerCase()));
+    el.classList.add('dd');
+    el.innerHTML = `<button type="button" class="dd-knapp ${open ? 'open' : ''}" aria-haspopup="listbox" aria-expanded="${open}" aria-label="${esc(label)}: ${esc(c.namn)}">
+      ${rutaHTML(c)}<span class="dd-text"><b>${esc(c.namn)}</b><small>${esc(c.sub || '')}</small></span>
+      <svg class="dd-pil" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#C9E0EE" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg></button>
+      ${open ? `<div class="dd-lista"><input type="search" class="dd-sok" aria-label="Sök ${esc(label.toLowerCase())}" placeholder="Sök ${esc(label.toLowerCase())}…" value="${esc(q)}">
+        <div role="listbox" aria-label="${esc(label)}" class="dd-rader">
+          ${lista.map(o => `<button type="button" role="option" aria-selected="${o.id === cur}" class="dd-rad ${o.id === cur ? 'sel' : ''}" data-id="${esc(o.id)}">${rutaHTML(o, 1)}<span class="dd-n">${esc(o.namn)}</span><span class="dd-s">${esc(o.sub || '')}</span><span class="dd-ok" aria-hidden="true">${o.id === cur ? '✓' : ''}</span></button>`).join('')}
+          ${lista.length ? '' : '<p class="dd-tom">Inget matchar din sökning.</p>'}</div></div>` : ''}`;
+    el.querySelector('.dd-knapp').onclick = () => { open = !open; q = ''; rita(true); };
+    const sok = el.querySelector('.dd-sok');
+    if (sok) {
+      if (fokusSok) sok.focus();
+      sok.oninput = e => { q = e.target.value; const p = e.target.selectionStart; rita(true); const s2 = el.querySelector('.dd-sok'); s2.setSelectionRange(p, p); };
+    }
+    el.querySelectorAll('.dd-rad').forEach(b => b.onclick = () => { cur = b.dataset.id; open = false; q = ''; rita(); el.querySelector('.dd-knapp').focus(); if (onChange) onChange(cur); });
+  }
+  const stang = () => { if (open) { open = false; q = ''; rita(); } };
+  document.addEventListener('click', e => { if (!e.composedPath().includes(el)) stang(); });
+  el.addEventListener('keydown', e => { if (e.key === 'Escape' && open) { stang(); el.querySelector('.dd-knapp').focus(); } });
+  rita();
+  return { set(id) { cur = id; open = false; rita(); }, get: () => cur };
+}
+
 function renderChrome(active) {
   const file = location.pathname.split('/').pop() || 'index.html';
   const page = file.startsWith('spela') ? 'spela' : file.startsWith('verktyg') ? 'verktyg' : file.startsWith('larare') ? 'larare' : file.startsWith('logga-in') ? 'konto' : 'start';

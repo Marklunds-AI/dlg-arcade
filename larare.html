@@ -165,16 +165,16 @@
         <div class="teach-head">
           <span class="sek-ic" data-ic="users" data-ink="#F1D9EA" style="background:#A43033"></span>
           <h2 id="klass-h">Spela med hela klassen</h2>
-          <p>I Begreppsslukaren tävlar hela klassen på samma karta. Din skärm visas på tavlan och eleverna styr från mobilen.</p>
+          <p>Välj ett klassrumsläge. Din skärm visas på tavlan och eleverna svarar eller gissar från sina mobiler och datorer.</p>
         </div>
+        <div class="klass-val" id="klass-lagen"></div>
         <ol class="steps kort">
           <li><b>Skapa ett rum.</b> Välj bana, hur lång omgången ska vara och nivå.</li>
-          <li><b>Visa skärmen på tavlan.</b> Eleverna går till Begreppsslukaren, trycker <i>Gå med i klassrum</i> och skriver koden på fyra tecken.</li>
+          <li><b>Visa skärmen på tavlan.</b> Eleverna öppnar spelet eller Plugga, går med i klassrummet och skriver koden på fyra tecken.</li>
           <li><b>Starta när alla är med.</b> Du kan pausa, avsluta och ta bort olämpliga alias.</li>
-          <li><b>Prata om resultatet.</b> Slutskärmen visar klassens fem mest missade begrepp med definition.</li>
+          <li><b>Prata om resultatet.</b> Slutskärmen visar vilka begrepp klassen missade mest.</li>
         </ol>
-        <p class="note-text">Ha din flik öppen hela tiden – den kör spelet. Klassrumsrundor sparas inte i topplistan.</p>
-        <a class="btn btn-yellow" href="spel/begreppsslukaren-larare.html" target="_blank" rel="noopener">Skapa ett klassrum <span id="arrow-klass"></span></a>
+        <p class="note-text">Ha din flik öppen hela tiden – den kör rummet. Klassrumsrundor sparas inte i topplistan.</p>
       </section>
 
       <section class="teach-block" id="banor" aria-labelledby="banor-h">
@@ -236,8 +236,18 @@
 <script>
 renderChrome('larare');
 document.querySelectorAll('[data-ic]').forEach(e => { e.innerHTML = icon(e.dataset.ic, +e.dataset.size || 26, e.dataset.ink || 'currentColor'); });
-$('#arrow-klass').outerHTML = icon('arrow-right', 20);
 $('#arrow-monter').outerHTML = icon('arrow-right', 20);
+
+/* Klassrumslägen. Lägg till en rad här när ett nytt läge kommer. */
+const KLASSLAGEN = [
+  { namn: 'Begreppsslukaren', text: 'Hela klassen tävlar på samma karta. Eleverna styr från mobilen.', ikon: 'users', bg: '#A43033', ink: '#F1D9EA', href: 'spel/begreppsslukaren-larare.html' },
+  { namn: 'Klassrumsquiz', text: 'Du ställer frågorna på tavlan och eleverna svarar fort för att få mer poäng.', ikon: 'list-checks', bg: '#F7D563', ink: '#363B68', href: 'plugga.html?ovning=klassrum' },
+  { namn: 'Rita och gissa', text: 'En elev ritar ett begrepp och de andra gissar vid sina skärmar.', ikon: 'pen-line', bg: '#C3B7AB', ink: '#242422', href: 'plugga.html?ovning=rita' }
+];
+$('#klass-lagen').innerHTML = KLASSLAGEN.map(l => `<a class="klass-kort" href="${l.href}" target="_blank" rel="noopener">
+  <span class="klass-ic" style="background:${l.bg}">${icon(l.ikon, 28, l.ink)}</span>
+  <span class="klass-t"><b>${esc(l.namn)}</b><span>${esc(l.text)}</span></span>
+  <span class="klass-go">Skapa klassrum ${icon('arrow-right', 18)}</span></a>`).join('');
 
 /* Markera aktuellt avsnitt i menyn "På sidan" */
 (function () {

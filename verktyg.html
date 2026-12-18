@@ -29,12 +29,12 @@
             <input type="search" id="q" placeholder="Sök spel eller begrepp, t.ex. KASAM">
           </div>
           <div class="ffield">
-            <label for="course">Ämne</label>
-            <select id="course"></select>
+            <span class="flabel" id="course-l">Ämne</span>
+            <div id="course" role="group" aria-labelledby="course-l"></div>
           </div>
           <div class="ffield" id="program-wrap">
-            <label for="program">Program</label>
-            <select id="program"></select>
+            <span class="flabel" id="program-l">Program</span>
+            <div id="program" role="group" aria-labelledby="program-l"></div>
           </div>
         </div>
         <div class="ffoot">
@@ -58,10 +58,15 @@
 <script src="assets/js/arcade.js"></script>
 <script>
 renderChrome('verktyg');
-$('#course').innerHTML = '<option value="">Alla ämnen</option>' + COURSES.map(c => `<option>${esc(c)}</option>`).join('');
+const PAL = [['#363B68','#C9E0EE'],['#A43033','#F1D9EA'],['#205B4F','#E1EFE3'],['#484F59','#F8EAA4'],['#6F4326','#F8EAA4'],['#848AC4','#17192A'],['#F7D563','#363B68'],['#BCB56D','#17192A'],['#C3B7AB','#242422']];
+const antalSpel = fn => TOOLS.filter(fn).length + ' spel';
 // Programfiltret byggs från TOOLS och visas bara när det finns något att välja mellan.
 const programs = [...new Set(TOOLS.map(t => t.program).filter(p => p !== 'Alla program'))];
-$('#program').innerHTML = '<option value="">Alla program</option>' + programs.map(p => `<option value="${esc(p)}">${esc(PROGRAMS[p] || p)}</option>`).join('');
+const alla = (id, namn, sub) => ({ id, namn, sub, ini: 'A', bg: '#2E3149', ink: '#C9E0EE' });
+const ddCourse = skapaRullgardin($('#course'), { label: 'Ämne', value: '', onChange: v => { f.course = v; render(); },
+  opts: [alla('', 'Alla ämnen', TOOLS.length + ' spel'), ...COURSES.map((c, i) => ({ id: c, namn: c, sub: antalSpel(t => t.courses.includes(c)), ini: c[0], bg: PAL[i % PAL.length][0], ink: PAL[i % PAL.length][1] }))] });
+const ddProgram = skapaRullgardin($('#program'), { label: 'Program', value: '', onChange: v => { f.program = v; render(); },
+  opts: [alla('', 'Alla program', ''), ...programs.map((p, i) => ({ id: p, namn: PROGRAMS[p] || p, sub: antalSpel(t => t.program === p || t.program === 'Alla program'), ini: (PROGRAMS[p] || p)[0], bg: PAL[(i + 3) % PAL.length][0], ink: PAL[(i + 3) % PAL.length][1] }))] });
 $('#program-wrap').hidden = programs.length === 0;
 
 const norm = s => String(s).toLowerCase();
@@ -102,11 +107,9 @@ $('#chips').addEventListener('click', e => {
   render();
 });
 $('#q').addEventListener('input', e => { f.q = e.target.value; render(); });
-$('#course').addEventListener('change', e => { f.course = e.target.value; render(); });
-$('#program').addEventListener('change', e => { f.program = e.target.value; render(); });
 $('#clear').addEventListener('click', () => {
   Object.assign(f, { type: 'Alla', course: '', program: '', q: '', onlyNew: false });
-  $('#q').value = ''; $('#course').value = ''; $('#program').value = ''; render();
+  $('#q').value = ''; ddCourse.set(''); ddProgram.set(''); render();
 });
 render();
 loadSharedBanor().then(() => { if (f.q) render(); });   // lärarnas publika banor går också att söka i

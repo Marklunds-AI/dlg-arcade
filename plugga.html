@@ -111,6 +111,7 @@ const RUNDA = 10;                   // frågor per omgång i Flerval och Skriv
 
 const app = document.getElementById('app');
 let AMNE = location.hash === '#repetera' ? '__rep' : null;   // vald ämnesgrupp (kurs) eller '__rep'
+const OVN = new URLSearchParams(location.search).get('ovning');   // t.ex. ?ovning=klassrum från lärarsidan
 let BID = null;                     // vald bana (tema) på startsidan
 let OPEN = null, DQ = '';            // öppen rullgardinslista ('amne' | 'tema') och dess sökord
 let BANA = null;                    // vald bana: { id, namn, begrepp: [{ ord, def, banId, banNamn }] }
@@ -203,7 +204,7 @@ function ddHTML(id, namn, cur, opts) {
 
 function modKort(m, i) {
   const [bg, ink, ic] = MODIK[m.id];
-  return `<button type="button" class="pt" data-m="${m.id}" style="--tilt:${i % 2 ? '1.2deg' : '-1.2deg'}">
+  return `<button type="button" class="pt ${m.id === OVN ? 'pt-vald' : ''}" data-m="${m.id}" style="--tilt:${i % 2 ? '1.2deg' : '-1.2deg'}">
     <span class="pt-ic" style="background:${bg}">${icon(ic, 28, ink)}</span>
     <span class="pt-t"><b>${m.namn}</b><span>${m.text}</span>${m.net ? '<em class="pt-net">Flera enheter</em>' : ''}</span></button>`;
 }
@@ -242,6 +243,7 @@ function hem(varning = '') {
       <div class="valj-k">${steg(1, 'Välj ämne')}${ddHTML('amne', 'Ämne', aCur, aOpts)}</div>
       ${!rep && tCur ? `<div class="valj-k">${steg(2, 'Välj tema')}${ddHTML('tema', 'Tema', tCur, tOpts)}</div>` : ''}
     </section>
+    ${OVN && MODER.some(m => m.id === OVN) ? `<p class="ovn-tips" role="note">${icon('circle-check', 20)}<span>Du skapar <b>${esc(MODER.find(m => m.id === OVN).namn)}</b>. Välj ämne och tema nedan och tryck sedan på kortet <b>${esc(MODER.find(m => m.id === OVN).namn)}</b>.</span></p>` : ''}
     <section class="ovn">
       ${steg(rep ? 2 : 3, 'Välj övning')}
       <h3>Själv</h3>
