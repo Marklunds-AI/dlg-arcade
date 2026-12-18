@@ -502,28 +502,54 @@ function visaSkriv() {
 function startMemory() {
   const par = shuf(BANA.begrepp).slice(0, Math.min(6, BANA.begrepp.length));
   const kort = shuf(par.flatMap(b => [{ b, sida: 'ord' }, { b, sida: 'def' }])).map(k => ({ ...k, vand: false, klar: false }));
-  R = { mode: 'memory', kort, drag: 0, klarPar: 0, las: false, par };
+  R = { mode: 'memory', kort, drag: 0, klarPar: 0, las: false, par, funna: [], senast: null };
   visaMemory();
 }
+const sistPar = b => `<span class="mf-sist"><span class="mf-bock">${icon('check', 18)}</span><span class="mf-t"><b>${esc(b.ord)}</b><small>${esc(b.def)}</small></span></span>`;
 function visaMemory() {
   const klart = R.klarPar === R.par.length;
   ram({
     mode: 'memory', rakn: `Par ${R.klarPar} av ${R.par.length}`, etik: `<span>${R.drag} drag</span>`,
     seg: R.par.map((_, i) => i < R.klarPar ? 'klar' : ''),
     yta: `<p class="liten" style="margin:0 0 16px">Hitta par: begrepp och förklaring.</p>
-      <div class="ex-mem">${R.kort.map((k, i) => {
+      <div class="mem-rad"><div class="ex-mem">${R.kort.map((k, i) => {
         const synlig = k.vand || k.klar;
         const text = !synlig ? '' : k.sida === 'ord' ? `<span>${esc(k.b.ord)}</span>` : `<span class="tdef">${esc(k.b.def)}</span>`;
-        return `<button type="button" class="tile ${synlig ? 'up' : ''} ${k.klar ? 'done' : ''}" data-i="${i}" aria-label="${synlig ? (k.sida === 'ord' ? k.b.ord : k.b.def) : 'Dolt kort'}" ${k.klar ? 'disabled' : ''}>${k.klar ? icon('check', 18) : ''}${text}</button>`;
-      }).join('')}</div>`,
+        return `<button type="button" class="tile ${synlig ? 'up' : ''} ${k.klar ? 'done' : ''}" data-i="${i}" aria-label="${synlig ? (k.sida === 'ord' ? k.b.ord : k.b.def) : 'Dolt kort'}" ${k.klar ? 'disabled' : ''}>${k.klar ? icon('check', 30) : text}</button>`;
+      }).join('')}</div>
+      <aside class="mem-funna" aria-label="Hittade par"><h2>Hittade par</h2>
+        <ul id="mem-lista" aria-live="polite">${R.funna.length ? [...R.funna].reverse().map((b, j) => `<li data-ord="${esc(b.ord)}"><span class="mf-bock">${icon('check', 18)}</span><span class="mf-t"><b>${esc(b.ord)}</b><small>${esc(b.def)}</small></span></li>`).join('') : '<li class="mf-tom">Inga par än. Vänd två brickor.</li>'}</ul></aside></div>`,
     hk: klart ? 'ratt' : '',
     hand: klart
       ? `<p role="status">Klart på ${R.drag} drag!</p><div class="hk"><button type="button" class="btn btn-primary" id="nm">Nytt spel</button><button type="button" class="btn btn-outline" id="tf">Testa dig i Flerval</button></div>`
-      : '<p>Vänd två brickor i taget.</p><div class="hk"><button type="button" class="btn btn-outline" id="nm">Nytt spel</button></div>'
+      : `<p id="mem-sist">${R.funna.length ? `<span class="ms-ny">${sistPar(R.funna[R.funna.length - 1])}</span>` : ''}<span class="ms-std">Vänd två brickor i taget.</span></p><div class="hk"><button type="button" class="btn btn-outline" id="nm">Nytt spel</button></div>`
   });
   document.getElementById('nm').onclick = startMemory;
   const tf = document.getElementById('tf'); if (tf) tf.onclick = () => startMod('flerval');
   app.querySelectorAll('.tile').forEach(t => t.onclick = () => vandMemory(+t.dataset.i));
+  if (R.senast) flygPar(R.senast); R.senast = null;
+}
+/* Paret glider från de två brickorna till listan "Hittade par" (brickorna stannar kvar som gröna) */
+function flygPar(sn) {
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // På mobilen är listan långt ned: paret flyger då till handlingsraden, där det senaste paret visas
+  const mob = matchMedia('(max-width: 767px)').matches;
+  const li = mob ? document.querySelector('#mem-sist .mf-sist') : [...document.querySelectorAll('#mem-lista li')].find(x => x.dataset.ord === sn.ord);
+  const t = sn.tiles.map(i => document.querySelectorAll('.ex-mem .tile')[i]).filter(Boolean);
+  if (!li || t.length < 2) return;
+  const r = t.map(x => x.getBoundingClientRect()), l = li.getBoundingClientRect();
+  const dx = (r[0].left + r[0].width / 2 + r[1].left + r[1].width / 2) / 2 - (l.left + l.width / 2);
+  const dy = (r[0].top + r[0].height / 2 + r[1].top + r[1].height / 2) / 2 - (l.top + l.height / 2);
+  li.style.zIndex = 5;
+  li.animate([
+    { transform: `translate(${dx}px, ${dy}px) scale(.5)`, opacity: 0, offset: 0 },
+    { opacity: 1, offset: .25 },
+    { transform: 'translate(0, -6px) scale(1.04)', offset: .85 },
+    { transform: 'none', opacity: 1, offset: 1 }
+  ], { duration: 700, easing: 'cubic-bezier(.2,0,0,1)' }).onfinish = () => { li.style.zIndex = ''; };
+  const bock = li.querySelector('.mf-bock');
+  li.style.position = 'relative';
+  if (bock) bock.animate([{ transform: 'scale(0)' }, { transform: 'scale(0)', offset: .6 }, { transform: 'scale(1.3)', offset: .85 }, { transform: 'scale(1)' }], { duration: 700, easing: 'ease-out' });
 }
 function vandMemory(i) {
   if (R.las) return;
@@ -536,7 +562,7 @@ function vandMemory(i) {
   const [a, b] = oppna;
   if (a.b === b.b && a.sida !== b.sida) {
     a.klar = b.klar = true; a.vand = b.vand = false;
-    R.klarPar++;
+    R.klarPar++; R.funna.push(a.b); R.senast = { ord: a.b.ord, tiles: [R.kort.indexOf(a), R.kort.indexOf(b)] };
     rec(a.b, true);
     return visaMemory();
   }
