@@ -10,6 +10,12 @@ Sajten ska rullas ut i större skala efter nyår och flytta till en **officiell 
 - **Avsändare:** kommunen/skolan står bakom domänen. Se över kontaktuppgifter i sidfoten, "Prototyp"-märkningen och texter om vem som äger sajten.
 - Målet är oförändrat: nå elever med enkla verktyg för lärare.
 
+## Beslutat och kvar att göra efter ledningsmötet
+
+- **Inloggning:** fortsätter vara Google med skolkontot, samma system som idag. Lärare skiljs från elever på e-postformatet. **Elevinloggningen är inte testad** och ett elevkonto som stängs ute från lärarsidan är inte heller testat. Kräver ett testkonto för elever från IT.
+- **Lägg typsnitt lokalt** (idag hämtas Google Fonts i några spel, vilket skickar elevens IP-adress till Google). Typsnitten finns delvis redan i `assets/fonts/`.
+- **Lägg JavaScript-biblioteken lokalt** (idag `cdn.jsdelivr.net`, bland annat supabase-js). Båda görs före flytten, och kan göras redan nu.
+
 ## Övrigt
 
 - **Mitt konto för lärare.** Loggar man in med ett lärarkonto ska sidan visa "Lärare identifierad" i stället för en elevprofil. Där ska läraren också kunna se sina egna banor (Dela, Ändra, Ta bort) och annat som hör till läraren. Kräver beslut om vad en lärare ska se och om integritetstexten.
