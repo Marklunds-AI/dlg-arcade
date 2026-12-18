@@ -212,6 +212,8 @@ function modKort(m, i) {
 function hem(varning = '') {
   stoppa();
   netStop();
+  document.body.classList.remove('ovning');
+  window.scrollTo(0, 0);
   const lista = banor(), grupper = {};
   lista.forEach(b => { (grupper[b.kurs || 'Övrigt'] ||= []).push(b); });
   const miss = missadeLista(), antal = miss.length;
@@ -285,67 +287,131 @@ function valdBana() {
 function startMod(id) {
   const m = MODER.find(x => x.id === id);
   const bana = valdBana();
-  if (m.net) { NETBANA = bana; return visaNet(id); }
+  if (m.net) { NETBANA = bana; NFLIK = 'ga'; return visaNet(id); }
   if (!bana) return hem('Banan kunde inte hittas. Välj en annan.');
   BANA = bana;
   if (bana.begrepp.length < m.min) return hem(`Den här banan har för få begrepp för ${m.namn.toLowerCase()}. Välj en annan bana eller övning.`);
   ({ flerval: startFlerval, kort: startKort, skriv: startSkriv, memory: startMemory, prov: visaProvStart, beskriv: startBeskriv })[id]();
 }
 
-/* Skal: rubrik med banans namn, innehåll och avbryt-länk */
-function skal(inner) {
-  const mn = R && MODER.find(x => x.id === R.mode);
-  const krum = ['Plugga', AMNE === '__rep' ? 'Repetera' : AMNE, mn && mn.namn].filter(Boolean).map(esc).join(' · ');
-  app.innerHTML = `<div class="ex-h"><p>${krum}</p><h1>${esc(BANA.namn)}</h1></div>
-    <section class="panel ex">${inner}</section>
-    <p class="liten"><button id="avbryt">Avbryt och gå tillbaka</button></p>`;
-  document.getElementById('avbryt').onclick = () => hem();
+/* ---------- Plugga 2.0: gemensam övningsram (DESIGN.md §12) ----------
+   Ramen har fyra delar: sidhuvud (Byt övning, Avsluta), framsteg, övningsyta och handlingsrad.
+   Varje övning fyller bara i övningsytan och handlingsraden. Resultatvyn är densamma för alla. */
+const temaNamn = id => { const m = MODER.find(x => x.id === id); const b = m && m.net ? NETBANA : BANA; return b ? b.namn : ''; };
+const segHTML = seg => `<div class="ex-seg" aria-hidden="true">${seg.map(k => `<i class="${k}"></i>`).join('')}</div>`;
+const segHist = (tot, hist) => Array.from({ length: tot }, (_, i) => i < hist.length ? hist[i] : i === hist.length ? 'nu' : '');
+const chipsRF = (r, f) => `<span class="c-ratt">Rätt ${r}</span><span class="c-fel">Fel ${f}</span>`;
+const RING = 2 * Math.PI * 32;
+const ringHTML = () => `<div class="ex-ring"><svg width="76" height="76" viewBox="0 0 76 76" aria-hidden="true"><circle cx="38" cy="38" r="32" fill="none" stroke="#2E3149" stroke-width="6"/><circle id="ring-fg" cx="38" cy="38" r="32" fill="none" stroke="#F7D563" stroke-width="6" stroke-linecap="round" stroke-dasharray="${RING}" stroke-dashoffset="0"/></svg><span class="timer" id="bt"></span></div>`;
+
+function avsluta() { stoppa(); netStop(); hem(); }
+
+/* o: { mode, rakn, etik, seg, yta, hand, hk, klass, lamna, kod } */
+function ram(o) {
+  document.body.classList.add('ovning');
+  const m = MODER.find(x => x.id === o.mode) || { namn: '' };
+  const knappar = o.lamna
+    ? `<button type="button" class="ex-kn" id="ex-avsl">${icon('log-out', 18)}<span>${o.lamna}</span></button>`
+    : `<button type="button" class="ex-kn" id="ex-byt" aria-haspopup="dialog" aria-expanded="false">${icon('repeat', 18)}<span>Byt övning</span>${icon('chevron-down', 16)}</button>
+       <button type="button" class="ex-kn ex-avsl" id="ex-avsl" aria-label="Avsluta">${icon('x', 20)}<span class="ex-dator">Avsluta</span></button>`;
+  const etik = (o.kod ? `<span>Kod ${esc(o.kod)}</span>` : '') + (o.etik || '');
+  app.innerHTML = `<div class="ex-wrap ${o.hand ? 'ex-medhand' : ''} ${o.klass || ''}">
+    <div class="ex-bar"><div class="ex-bar-in">
+      <a class="ex-brand" href="index.html" aria-label="DLG Arcade, till startsidan"><img src="assets/img/lidkoping-logo-vit.png" alt="Lidköpings kommun" width="113" height="38"><span class="ex-streck"></span><span>DLG Arcade</span></a>
+      <div class="ex-bar-k">${knappar}</div>
+    </div></div>
+    <div class="ex-fram">
+      <p class="ex-namn"><b>${esc(m.namn)}</b> · ${esc(temaNamn(o.mode))}</p>
+      ${o.rakn || etik ? `<div class="ex-rad"><span class="ex-rakn" id="ex-rakn">${o.rakn || ''}</span><span class="ex-etik" aria-live="polite">${etik}</span></div>` : ''}
+      ${o.seg ? segHTML(o.seg) : ''}
+    </div>
+    <section class="ex-yta">${o.yta}</section>
+    ${o.hand ? `<div class="ex-hand ${o.hk || ''}">${o.hand}</div>` : ''}
+  </div>`;
+  document.getElementById('ex-avsl').onclick = avsluta;
+  const b = document.getElementById('ex-byt');
+  if (b) b.onclick = e => { e.stopPropagation(); bytMeny(); };
 }
 
-/* Slutskärm som används av flera övningar */
-function slutSkarm(rubrik, resultat, miss, omstart) {
-  const unika = [...new Map(miss.map(b => [b.ord + '|' + b.banNamn, b])).values()];
-  const kvar = missadeLista().length;
-  app.innerHTML = `<div class="panel">
-    <div class="k">${esc(rubrik)}</div>
-    <div class="fraga">${resultat}</div>
-    ${unika.length ? `<div class="k" style="margin-top:16px">Att öva mer på</div>
-      <div class="lista">${unika.map(x => `<div><b>${esc(x.ord)}</b><small>${esc(x.def)}</small></div>`).join('')}</div>`
-      : `<p class="feedback ratt">Inga fel den här gången.</p>`}
-    <div class="row" style="margin-top:22px">
-      <button class="btn-p" id="igen">Öva igen</button>
-      ${kvar ? `<button class="btn-s" id="rep">Repetera missade (${kvar})</button>` : ''}
-      <button class="btn-s" id="byt">Till startsidan</button>
-    </div></div>`;
-  document.getElementById('igen').onclick = omstart;
-  const rep = document.getElementById('rep');
-  if (rep) rep.onclick = () => { AMNE = '__rep'; hem(); };
-  document.getElementById('byt').onclick = () => hem();
+/* Byt övning: meny på datorn, ark nerifrån på mobilen. Temat behålls. */
+function stangByt() {
+  const a = document.getElementById('by-ark'); if (a) a.remove();
+  const k = document.getElementById('ex-byt'); if (k) k.setAttribute('aria-expanded', 'false');
 }
+function bytMeny() {
+  if (document.getElementById('by-ark')) return stangByt();
+  const nu = (R && R.mode) || (H && H.mode) || (C && C.last && C.last.mode) || (NETMOD || '');
+  const rad = m => { const [bg, ink, ic] = MODIK[m.id], pa = m.id === nu;
+    return `<button type="button" class="by-rad" data-b="${m.id}" ${pa ? 'disabled aria-current="true"' : ''}><span class="by-ik" style="background:${bg}">${icon(ic, 20, ink)}</span><span class="by-n">${m.namn}</span>${pa ? '<span class="by-tag nu">Pågår</span>' : m.net ? '<span class="by-tag">Flera enheter</span>' : ''}</button>`; };
+  const tema = NETBANA && MODER.find(x => x.id === nu && x.net) ? NETBANA.namn : BANA ? BANA.namn : (valdBana() || {}).namn || '';
+  const d = document.createElement('div'); d.id = 'by-ark';
+  d.innerHTML = `<div class="by-skugga"></div><div class="by-meny" role="dialog" aria-label="Byt övning">
+    <h2>Samma tema: <b>${esc(tema)}</b></h2>
+    <div class="by-grupp">Själv</div>${MODER.filter(m => SJALV.includes(m.id)).map(rad).join('')}
+    <div class="by-grupp">Tillsammans</div>${MODER.filter(m => !SJALV.includes(m.id)).map(rad).join('')}
+    <p class="by-not">Omgången du är i avslutas. Det du hunnit missa är redan sparat.</p></div>`;
+  document.querySelector('.ex-bar-in').appendChild(d);
+  document.getElementById('ex-byt').setAttribute('aria-expanded', 'true');
+  d.querySelector('.by-skugga').onclick = stangByt;
+  d.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const id = b.dataset.b; stangByt(); stoppa(); netStop(); window.scrollTo(0, 0); startMod(id); });
+  const f = d.querySelector('.by-rad:not(:disabled)'); if (f) f.focus();
+}
+document.addEventListener('click', e => { if (document.getElementById('by-ark') && !e.target.closest('.by-meny') && !e.target.closest('#ex-byt')) stangByt(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && document.getElementById('by-ark')) { stangByt(); const k = document.getElementById('ex-byt'); if (k) k.focus(); } });
+
+/* Resultatvyn: likadan för alla övningar, bara innehållet byts.
+   o: { mode, rubrik, stor, av, omdome, seg, miss, missRub, extra, omstart, igenText, knapp2:{id,text,fn} } */
+const kvarTema = () => { const m = missadeLista(); return BANA && BANA.id !== 'repetition' && BANA.id !== 'missar' ? m.filter(x => x.banId === BANA.id).length : m.length; };
+function resultat(o) {
+  const unika = [...new Map((o.miss || []).map(b => [b.ord + '|' + b.banNamn, b])).values()];
+  const kvar = kvarTema();
+  const forts = SJALV.filter(id => id !== o.mode);
+  R = { mode: o.mode };   // så att Byt övning markerar den här övningen som "Pågår"
+  ram({
+    mode: o.mode,
+    yta: `<div class="rs-top"><span class="k">${esc(o.rubrik || 'Omgången är klar')}</span>
+        <div class="rs-siffra">${o.stor}<small>${esc(o.av || '')}</small></div>
+        ${o.omdome ? `<p class="rs-omd">${o.omdome}</p>` : ''}</div>
+      ${o.seg ? segHTML(o.seg) : ''}
+      <div class="rs-lista"><h3>${esc(o.missRub || 'Att öva mer på')}</h3>
+        ${unika.length ? `<div class="lista">${unika.map(x => `<div><b>${esc(x.ord)}</b><small>${esc(x.def)}</small></div>`).join('')}</div>` : '<p>Inga fel den här gången.</p>'}</div>
+      ${o.extra || ''}
+      <div class="rs-forts"><h3>Fortsätt med samma tema</h3><div class="rs-pill">${forts.map(id => `<button type="button" data-f="${id}">${esc(modNamn(id))}</button>`).join('')}</div></div>`,
+    hand: `<p></p><div class="hk">
+      ${kvar ? `<button type="button" class="btn btn-primary" id="rs-rep">Repetera missade (${kvar})</button><button type="button" class="btn btn-outline" id="rs-igen">${esc(o.igenText || 'Öva igen')}</button>`
+        : `<button type="button" class="btn btn-primary" id="rs-igen">${esc(o.igenText || 'Öva igen')}</button>`}
+      ${o.knapp2 ? `<button type="button" class="btn btn-outline" id="rs-k2">${esc(o.knapp2.text)}</button>` : ''}
+      <button type="button" class="btn btn-outline" id="rs-start">Till Plugga</button></div>`
+  });
+  document.getElementById('rs-igen').onclick = o.omstart;
+  const rep = document.getElementById('rs-rep');
+  if (rep) rep.onclick = () => { AMNE = '__rep'; startMod(['flerval', 'skriv', 'prov'].includes(o.mode) ? o.mode : 'flerval'); };
+  const k2 = document.getElementById('rs-k2'); if (k2) k2.onclick = o.knapp2.fn;
+  document.getElementById('rs-start').onclick = () => avsluta();
+  app.querySelectorAll('[data-f]').forEach(b => b.onclick = () => startMod(b.dataset.f));
+}
+const modNamn = id => (MODER.find(m => m.id === id) || {}).namn || '';
 
 /* ---------- Flerval ---------- */
 function startFlerval() {
-  R = { mode: 'flerval', fr: DLGSpel.skapaFragor(BANA), nr: 0, ratt: 0, fel: 0, miss: [], valt: -1 };
+  R = { mode: 'flerval', fr: DLGSpel.skapaFragor(BANA), nr: 0, ratt: 0, fel: 0, miss: [], valt: -1, hist: [] };
   nastaFlerval();
 }
 function nastaFlerval() { R.nr++; R.q = R.fr.nasta(4, lage); R.valt = -1; visaFlerval(); }
 function visaFlerval() {
-  const q = R.q, svarat = R.valt >= 0;
-  const fb = !svarat ? '' : q.alternativ[R.valt].ratt
-    ? '<p class="fb-t ratt" role="status">Rätt!</p>'
-    : `<p class="fb-t fel" role="status">Inte riktigt – rätt svar är <b>${esc(q.svar)}</b>. Det sparas så att du kan repetera det.</p>`;
-  skal(`
-    <div class="fv-topp">
-      <div class="fv-pr"><span>Fråga ${R.nr} av ${RUNDA}</span>
-        <div class="fv-seg" aria-hidden="true">${Array.from({ length: RUNDA }, (_, i) => `<i class="${i < R.nr ? 'on' : ''}"></i>`).join('')}</div></div>
-      <div class="fv-chips" aria-live="polite"><span class="c-ratt">Rätt ${R.ratt}</span><span class="c-fel">Fel ${R.fel}</span></div>
-    </div>
-    <div class="fv-q"><span>${lage === 'def' ? 'Vilket begrepp betyder…' : 'Vad betyder…'}</span><p>${esc(q.fraga)}</p></div>
-    <div class="fv-opts">${q.alternativ.map((a, i) => {
-      const k = !svarat ? 'idle' : a.ratt ? 'ok' : i === R.valt ? 'fel' : 'dim';
-      return `<button type="button" class="opt o-${k}" data-i="${i}" ${svarat ? 'disabled' : ''}><b class="o-nr">${i + 1}</b><span class="o-t">${esc(a.text)}</span><span class="o-mark" aria-hidden="true">${k === 'ok' ? '✓' : k === 'fel' ? '✕' : ''}</span></button>`;
-    }).join('')}</div>
-    ${svarat ? `<div class="fv-fot">${fb}<button class="btn btn-primary" id="nasta">${R.nr >= RUNDA ? 'Visa resultat' : 'Nästa'} ${icon('arrow-right', 20)}</button></div>` : ''}`);
+  const q = R.q, svarat = R.valt >= 0, ok = svarat && q.alternativ[R.valt].ratt;
+  ram({
+    mode: 'flerval', rakn: `Fråga ${R.nr} av ${RUNDA}`, etik: chipsRF(R.ratt, R.fel), seg: segHist(RUNDA, R.hist),
+    yta: `<div class="ex-q"><span>${lage === 'def' ? 'Vilket begrepp betyder…' : 'Vad betyder…'}</span><p>${esc(q.fraga)}</p></div>
+      <div class="fv-opts">${q.alternativ.map((a, i) => {
+        const k = !svarat ? 'idle' : a.ratt ? 'ok' : i === R.valt ? 'fel' : 'dim';
+        return `<button type="button" class="opt o-${k}" data-i="${i}" ${svarat ? 'disabled' : ''}><b class="o-nr">${i + 1}</b><span class="o-t">${esc(a.text)}</span><span class="o-mark" aria-hidden="true">${k === 'ok' ? '✓' : k === 'fel' ? '✕' : ''}</span></button>`;
+      }).join('')}</div>`,
+    hk: svarat ? (ok ? 'ratt' : 'fel') : '',
+    hand: svarat
+      ? `<p role="status">${ok ? 'Rätt!' : `Inte riktigt – rätt svar är <b>${esc(q.svar)}</b>. Det sparas så att du kan repetera det.`}</p><div class="hk"><button type="button" class="btn btn-primary" id="nasta">${R.nr >= RUNDA ? 'Visa resultat' : 'Nästa fråga'} ${icon('arrow-right', 20)}</button></div>`
+      : '<p>Välj ett svar. Du kan också trycka 1–4.</p>'
+  });
   app.querySelectorAll('.opt').forEach(b => b.onclick = () => svaraFlerval(+b.dataset.i));
   const n = document.getElementById('nasta');
   if (n) { n.onclick = () => (R.nr >= RUNDA ? slutFlerval() : nastaFlerval()); n.focus({ preventScroll: true }); }
@@ -356,65 +422,77 @@ function svaraFlerval(i) {
   R.valt = i;
   R.fr.svara(q.begrepp, alt.ratt);
   rec(q.begrepp, alt.ratt);
+  R.hist.push(alt.ratt ? 'ok' : 'fel');
   if (alt.ratt) R.ratt++; else { R.fel++; R.miss.push(q.begrepp); }
   visaFlerval();
 }
 function slutFlerval() {
   const r = R; stoppa();
-  slutSkarm('Omgången är klar', `${r.ratt} av ${r.nr} rätt`, r.miss, startFlerval);
+  resultat({ mode: 'flerval', stor: r.ratt, av: `av ${r.nr} rätt`, seg: r.hist,
+    omdome: r.fel ? `Bra jobbat – öva lite till på ${r.fel === 1 ? 'det du missade' : 'de ' + r.fel + ' du missade'}.` : 'Alla rätt. Snyggt!',
+    miss: r.miss, omstart: startFlerval });
 }
 
 /* ---------- Artkort ---------- */
-function startKort() { R = { mode: 'kort' }; visaKort(); }
+function startKort() { R = { mode: 'kort', vand: new Set() }; visaKort(); }
 function visaKort() {
-  skal(`<p class="liten">${BANA.begrepp.length} begrepp. Tryck på ett kort för att se förklaringen. Tryck igen för att vända tillbaka.</p>
-    <div class="kort-rutnat">${BANA.begrepp.map((b, i) => `<button class="kort" data-i="${i}" aria-expanded="false"><span class="kf">${esc(b.ord)}</span><span class="kb">${esc(b.def)}</span></button>`).join('')}</div>`);
+  const n = BANA.begrepp.length;
+  ram({
+    mode: 'kort', rakn: `Du har vänt ${R.vand.size} av ${n}`, seg: Array.from({ length: n }, (_, i) => i < R.vand.size ? 'klar' : ''),
+    yta: `<p class="liten" style="margin:0 0 16px">Tryck på ett kort för att se förklaringen. Tryck igen för att vända tillbaka.</p>
+      <div class="ex-kort">${BANA.begrepp.map((b, i) => `<button type="button" class="kort ${R.vand.has(i) ? 'vand' : ''}" data-i="${i}" aria-expanded="${R.vand.has(i)}"><span class="kf">${esc(b.ord)}</span><span class="kb">${esc(b.def)}</span></button>`).join('')}</div>`,
+    hand: `<p>När du har gått igenom korten kan du testa dig själv.</p><div class="hk"><button type="button" class="btn btn-primary" id="tf">Testa dig i Flerval ${icon('arrow-right', 20)}</button></div>`
+  });
+  document.getElementById('tf').onclick = () => startMod('flerval');
   app.querySelectorAll('.kort').forEach(k => k.onclick = () => {
+    const i = +k.dataset.i;
     k.classList.toggle('vand');
-    k.setAttribute('aria-expanded', k.classList.contains('vand'));
+    if (k.classList.contains('vand')) R.vand.add(i); else R.vand.delete(i);
+    k.setAttribute('aria-expanded', R.vand.has(i));
+    document.getElementById('ex-rakn').textContent = `Du har vänt ${R.vand.size} av ${n}`;
+    app.querySelectorAll('.ex-seg i').forEach((s, j) => { s.className = j < R.vand.size ? 'klar' : ''; });
   });
 }
 
 /* ---------- Skriv begreppet ---------- */
 function startSkriv() {
-  R = { mode: 'skriv', q: shuf(BANA.begrepp).slice(0, Math.min(RUNDA, BANA.begrepp.length)), i: 0, ok: 0, miss: [], klar: false, ledtrad: false, res: null };
+  R = { mode: 'skriv', q: shuf(BANA.begrepp).slice(0, Math.min(RUNDA, BANA.begrepp.length)), i: 0, ok: 0, miss: [], klar: false, ledtrad: false, res: null, hist: [] };
   visaSkriv();
 }
+const ledtradTxt = c => `Börjar på ${c.ord[0].toUpperCase()} och har ${c.ord.length} bokstäver.`;
 function visaSkriv() {
-  const c = R.q[R.i];
-  const fb = !R.res ? '' : R.res.k === 'ok'
-    ? '<p class="feedback ratt">Rätt!</p>'
-    : R.res.k === 'mid'
-      ? `<p class="feedback ratt">Nästan! Rätt stavning är <b>${esc(c.ord)}</b>.</p>`
-      : `<p class="feedback fel">Rätt svar: <b>${esc(c.ord)}</b></p>`;
-  skal(`
-    <div class="stat"><span>Begrepp ${R.i + 1} av ${R.q.length}</span><span>Rätt ${R.ok}</span></div>
-    <div class="k" style="margin-top:16px">Vilket begrepp betyder…</div>
-    <div class="fraga">${esc(c.def)}</div>
-    <form id="fm">
-      <input class="in" id="svar" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Begreppet" ${R.klar ? 'readonly' : ''}>
-      ${R.klar ? '' : `<div class="row" style="margin-top:12px"><button class="btn-p" type="submit">Svara</button><button class="btn-s" type="button" id="ht">Ledtråd</button></div>`}
-    </form>
-    <p class="liten" id="hx">${R.ledtrad ? `Börjar på ${esc(c.ord[0].toUpperCase())} och har ${c.ord.length} bokstäver.` : ''}</p>
-    ${fb}
-    ${R.klar ? `<div class="row" style="margin-top:18px"><button class="btn-p" id="nx">${R.i + 1 < R.q.length ? 'Nästa' : 'Visa resultat'}</button></div>` : ''}`);
-
+  const c = R.q[R.i], k = R.res && R.res.k;
+  const fb = !R.res ? '' : k === 'ok' ? 'Rätt!' : k === 'mid' ? `Nästan! Rätt stavning är <b>${esc(c.ord)}</b>.` : `Rätt svar: <b>${esc(c.ord)}</b>`;
+  ram({
+    mode: 'skriv', rakn: `Begrepp ${R.i + 1} av ${R.q.length}`, etik: `<span class="c-ratt">Rätt ${R.ok}</span>`, seg: segHist(R.q.length, R.hist),
+    yta: `<div class="ex-q"><span>Vilket begrepp betyder…</span><p>${esc(c.def)}</p></div>
+      <form id="fm"><input class="ex-inl" id="svar" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Begreppet" placeholder="Skriv begreppet" ${R.klar ? 'readonly' : ''}></form>
+      <p class="ex-ledtrad">${R.klar ? '' : '<button type="button" class="btn btn-outline btn-sm" id="ht">Ledtråd</button>'}<span id="hx">${R.ledtrad ? ledtradTxt(c) : ''}</span></p>`,
+    hk: R.klar ? (k === 'no' ? 'fel' : 'ratt') : '',
+    hand: R.klar
+      ? `<p role="status">${fb}</p><div class="hk"><button type="button" class="btn btn-primary" id="nx">${R.i + 1 < R.q.length ? 'Nästa' : 'Visa resultat'} ${icon('arrow-right', 20)}</button></div>`
+      : '<p>Skriv begreppet och tryck Svara.</p><div class="hk"><button type="submit" form="fm" class="btn btn-primary">Svara</button></div>'
+  });
   if (!R.klar) {
     document.getElementById('svar').focus();
-    document.getElementById('ht').onclick = () => { R.ledtrad = true; document.getElementById('hx').textContent = `Börjar på ${c.ord[0].toUpperCase()} och har ${c.ord.length} bokstäver.`; };
+    document.getElementById('ht').onclick = () => { R.ledtrad = true; document.getElementById('hx').textContent = ledtradTxt(c); };
     document.getElementById('fm').onsubmit = e => {
       e.preventDefault();
-      const svar = document.getElementById('svar').value;
-      const k = bedom(c.ord, svar), ok = k !== 'no';
+      const kk = bedom(c.ord, document.getElementById('svar').value), ok = kk !== 'no';
       rec(c, ok);
       if (ok) R.ok++; else R.miss.push(c);
-      R.klar = true; R.res = { k };
+      R.hist.push(kk === 'no' ? 'fel' : kk); R.klar = true; R.res = { k: kk };
       visaSkriv();
     };
   } else {
-    document.getElementById('nx').onclick = () => {
+    const nx = document.getElementById('nx'); nx.focus({ preventScroll: true });
+    nx.onclick = () => {
       R.i++; R.klar = false; R.ledtrad = false; R.res = null;
-      if (R.i >= R.q.length) { const r = R; stoppa(); return slutSkarm('Omgången är klar', `${r.ok} av ${r.q.length} rätt`, r.miss, startSkriv); }
+      if (R.i >= R.q.length) {
+        const r = R; stoppa();
+        return resultat({ mode: 'skriv', stor: r.ok, av: `av ${r.q.length} rätt`, seg: r.hist, miss: r.miss, omstart: startSkriv,
+          omdome: r.miss.length ? 'Bra jobbat – öva lite till på dem du missade.' : 'Alla rätt. Snyggt!' });
+      }
       visaSkriv();
     };
   }
@@ -429,18 +507,22 @@ function startMemory() {
 }
 function visaMemory() {
   const klart = R.klarPar === R.par.length;
-  skal(`
-    <div class="stat"><span>Hitta par: begrepp och förklaring</span><span>${R.drag} drag</span></div>
-    <div class="mem">${R.kort.map((k, i) => {
-      const synlig = k.vand || k.klar;
-      const text = !synlig ? '' : k.sida === 'ord'
-        ? `<span>${esc(k.b.ord)}</span>`
-        : `<span class="tdef">${esc(k.b.def)}</span>`;
-      return `<button class="tile ${synlig ? 'up' : ''} ${k.klar ? 'done' : ''}" data-i="${i}" aria-label="${synlig ? 'Vänt kort' : 'Dolt kort'}">${text}</button>`;
-    }).join('')}</div>
-    ${klart ? `<div class="feedback ratt">Klart på ${R.drag} drag!</div>` : ''}
-    <div class="row" style="margin-top:14px"><button class="btn-s" id="nm">Nytt spel</button></div>`);
+  ram({
+    mode: 'memory', rakn: `Par ${R.klarPar} av ${R.par.length}`, etik: `<span>${R.drag} drag</span>`,
+    seg: R.par.map((_, i) => i < R.klarPar ? 'klar' : ''),
+    yta: `<p class="liten" style="margin:0 0 16px">Hitta par: begrepp och förklaring.</p>
+      <div class="ex-mem">${R.kort.map((k, i) => {
+        const synlig = k.vand || k.klar;
+        const text = !synlig ? '' : k.sida === 'ord' ? `<span>${esc(k.b.ord)}</span>` : `<span class="tdef">${esc(k.b.def)}</span>`;
+        return `<button type="button" class="tile ${synlig ? 'up' : ''} ${k.klar ? 'done' : ''}" data-i="${i}" aria-label="${synlig ? (k.sida === 'ord' ? k.b.ord : k.b.def) : 'Dolt kort'}" ${k.klar ? 'disabled' : ''}>${k.klar ? icon('check', 18) : ''}${text}</button>`;
+      }).join('')}</div>`,
+    hk: klart ? 'ratt' : '',
+    hand: klart
+      ? `<p role="status">Klart på ${R.drag} drag!</p><div class="hk"><button type="button" class="btn btn-primary" id="nm">Nytt spel</button><button type="button" class="btn btn-outline" id="tf">Testa dig i Flerval</button></div>`
+      : '<p>Vänd två brickor i taget.</p><div class="hk"><button type="button" class="btn btn-outline" id="nm">Nytt spel</button></div>'
+  });
   document.getElementById('nm').onclick = startMemory;
+  const tf = document.getElementById('tf'); if (tf) tf.onclick = () => startMod('flerval');
   app.querySelectorAll('.tile').forEach(t => t.onclick = () => vandMemory(+t.dataset.i));
 }
 function vandMemory(i) {
@@ -471,9 +553,12 @@ function vandMemory(i) {
 function visaProvStart() {
   const n = BANA.begrepp.length;
   const val = [10, n].filter((v, i, a) => v <= n && a.indexOf(v) === i);
-  skal(`<h2 class="big">Provläge</h2>
-    <p>Du ser ett begrepp i taget och skriver begreppet. Du får inget svar förrän i slutet. Felstavat men nästan rätt räknas som halvt.</p>
-    <div class="row" style="margin-top:14px">${val.map(v => `<button class="${v === Math.min(10, n) ? 'btn-p' : 'btn-s'}" data-n="${v}">${v === n ? 'Alla ' + v : v + ' begrepp'}</button>`).join('')}</div>`);
+  R = { mode: 'prov' };
+  ram({
+    mode: 'prov', rakn: 'Provläge',
+    yta: `<p class="ex-intro">Du ser en förklaring i taget och skriver begreppet. Du får inget svar förrän i slutet. Felstavat men nästan rätt räknas som halvt.</p>
+      <div class="ex-val">${val.map(v => `<button type="button" class="btn ${v === Math.min(10, n) ? 'btn-primary' : 'btn-outline'}" data-n="${v}">${v === n ? 'Alla ' + v : v + ' begrepp'}</button>`).join('')}</div>`
+  });
   app.querySelectorAll('[data-n]').forEach(b => b.onclick = () => startProv(+b.dataset.n));
 }
 function startProv(n) {
@@ -481,21 +566,20 @@ function startProv(n) {
   visaProv();
 }
 function visaProv() {
-  const c = R.q[R.i];
-  skal(`
-    <div class="stat"><span>Begrepp ${R.i + 1} av ${R.q.length}</span><span>Provläge</span></div>
-    <div class="k" style="margin-top:16px">Vilket begrepp betyder…</div>
-    <div class="fraga">${esc(c.def)}</div>
-    <form id="fm"><input class="in" id="svar" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Begreppet">
-      <div class="row" style="margin-top:12px"><button class="btn-p" type="submit">${R.i + 1 < R.q.length ? 'Nästa' : 'Lämna in'}</button></div>
-    </form>`);
+  const c = R.q[R.i], sista = R.i + 1 >= R.q.length;
+  ram({
+    mode: 'prov', rakn: `Begrepp ${R.i + 1} av ${R.q.length}`, etik: '<span>Svar visas i slutet</span>',
+    seg: R.q.map((_, i) => i < R.i ? 'klar' : i === R.i ? 'nu' : ''),
+    yta: `<div class="ex-q"><span>Vilket begrepp betyder…</span><p>${esc(c.def)}</p></div>
+      <form id="fm"><input class="ex-inl" id="svar" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Begreppet" placeholder="Skriv begreppet"></form>`,
+    hand: `<p>Du får se facit när du har lämnat in.</p><div class="hk">
+      ${sista ? '' : '<button type="button" class="btn btn-outline" id="hop">Hoppa över</button>'}
+      <button type="submit" form="fm" class="btn btn-primary">${sista ? 'Lämna in' : 'Nästa'} ${icon('arrow-right', 20)}</button></div>`
+  });
   document.getElementById('svar').focus();
-  document.getElementById('fm').onsubmit = e => {
-    e.preventDefault();
-    R.svar[R.i] = document.getElementById('svar').value;
-    R.i++;
-    if (R.i < R.q.length) visaProv(); else slutProv();
-  };
+  const vidare = svar => { R.svar[R.i] = svar; R.i++; if (R.i < R.q.length) visaProv(); else slutProv(); };
+  document.getElementById('fm').onsubmit = e => { e.preventDefault(); vidare(document.getElementById('svar').value); };
+  const hop = document.getElementById('hop'); if (hop) hop.onclick = () => vidare('');
 }
 function slutProv() {
   const q = R.q;
@@ -509,32 +593,28 @@ function slutProv() {
   const miss = rader.filter(r => r.k !== 'ok').map(r => r.c);
   const tot = q.length;
   stoppa();
-  app.innerHTML = `<div class="panel">
-    <div class="k">Provet är klart</div>
-    <div class="fraga">${p} av ${tot} poäng</div>
-    <p>${p / tot >= 0.9 ? 'Mycket bra!' : p / tot >= 0.6 ? 'Bra jobbat – öva lite till på de du missade.' : 'Fortsätt öva – börja med Artkort och Flerval.'}</p>
-    <div class="lista" style="margin-top:14px">${rader.map(r => `<div><b>${esc(r.c.ord)}</b><small>Du skrev: ${esc(r.svar || '–')} · ${r.k === 'ok' ? 'Rätt' : r.k === 'mid' ? 'Halvt' : 'Fel'}</small></div>`).join('')}</div>
-    <div class="row" style="margin-top:22px">
-      <button class="btn-p" id="ag">Gör ett nytt prov</button>
-      ${miss.length ? '<button class="btn-s" id="pm">Öva på missarna</button>' : ''}
-      <button class="btn-s" id="byt">Till startsidan</button>
-    </div></div>`;
-  document.getElementById('ag').onclick = () => startProv(tot);
-  const pm = document.getElementById('pm');
-  if (pm) pm.onclick = () => { BANA = { id: 'missar', namn: 'Missarna', begrepp: miss }; startProv(miss.length); };
-  document.getElementById('byt').onclick = () => hem();
+  resultat({
+    mode: 'prov', rubrik: 'Provet är klart', stor: p, av: `av ${tot} poäng`, seg: rader.map(r => r.k === 'ok' ? 'ok' : r.k === 'mid' ? 'mid' : 'fel'),
+    omdome: p / tot >= 0.9 ? 'Mycket bra!' : p / tot >= 0.6 ? 'Bra jobbat – öva lite till på dem du missade.' : 'Fortsätt öva – börja med Artkort och Flerval.',
+    miss, igenText: 'Gör ett nytt prov', omstart: () => startProv(tot),
+    extra: `<div class="rs-lista"><h3>Dina svar</h3><div class="lista">${rader.map(r => `<div><b>${esc(r.c.ord)}</b><small>Du skrev: ${esc(r.svar || '–')} · ${r.k === 'ok' ? 'Rätt' : r.k === 'mid' ? 'Halvt' : 'Fel'}</small></div>`).join('')}</div></div>`,
+    knapp2: miss.length ? { text: 'Öva på missarna', fn: () => { BANA = { id: 'missar', namn: 'Missarna', begrepp: miss }; startProv(miss.length); } } : null
+  });
 }
 
 /* ---------- Beskriv och gissa (två och två vid en dator) ---------- */
 function startBeskriv() {
-  skal(`<h2 class="big">Beskriv och gissa</h2>
-    <p>Två och två vid en dator. Den som <b>beskriver</b> ser begreppet och förklarar det med egna ord, <b>utan att säga begreppet</b>. Den som <b>gissar</b> vänder sig bort från skärmen. När tiden är slut byter ni.</p>
-    <div class="two">
-      <label>Spelare 1<input class="in" id="n1" maxlength="16" value="${esc(BGN[0])}" placeholder="Namn"></label>
-      <label>Spelare 2<input class="in" id="n2" maxlength="16" value="${esc(BGN[1])}" placeholder="Namn"></label>
-    </div>
-    <p class="k" style="margin:16px 0 6px">Tid per person</p>
-    <div class="row">${[60, 120, 180].map(s => `<button class="${s === 120 ? 'btn-p' : 'btn-s'}" data-s="${s}">${s / 60} min</button>`).join('')}</div>`);
+  R = { mode: 'beskriv' };
+  ram({
+    mode: 'beskriv', rakn: 'Två och två',
+    yta: `<p class="ex-intro">Den som <b>beskriver</b> ser begreppet och förklarar det med egna ord, <b>utan att säga begreppet</b>. Den som <b>gissar</b> vänder sig bort från skärmen. När tiden är slut byter ni.</p>
+      <div class="ex-two">
+        <label>Spelare 1<input class="in" id="n1" maxlength="16" value="${esc(BGN[0])}" placeholder="Namn"></label>
+        <label>Spelare 2<input class="in" id="n2" maxlength="16" value="${esc(BGN[1])}" placeholder="Namn"></label>
+      </div>
+      <p class="k" style="margin:20px 0 0">Välj tid per person och starta</p>
+      <div class="ex-val" style="margin-top:8px">${[60, 120, 180].map(s => `<button type="button" class="btn ${s === 120 ? 'btn-primary' : 'btn-outline'}" data-s="${s}">${s / 60} min</button>`).join('')}</div>`
+  });
   app.querySelectorAll('[data-s]').forEach(b => b.onclick = () => {
     BGN = [document.getElementById('n1').value.trim() || 'Spelare 1', document.getElementById('n2').value.trim() || 'Spelare 2'];
     R = { mode: 'beskriv', nm: BGN, secs: +b.dataset.s, tur: 0, res: [[], []] };
@@ -543,10 +623,13 @@ function startBeskriv() {
 }
 function visaBeskrivStart() {
   const d = R.nm[R.tur], g = R.nm[1 - R.tur];
-  skal(`<div class="big">${esc(d)} beskriver</div>
-    <p style="font-size:20px">${esc(g)} – vänd dig bort från skärmen och gissa högt!</p>
-    <p>Tryck <b>Rätt gissat</b> när ${esc(g)} säger rätt begrepp, eller <b>Hoppa över</b> om det är för svårt. Säg inte begreppet eller delar av det.</p>
-    <div class="row" style="margin-top:14px"><button class="btn-p" id="go">Starta – ${R.secs / 60} min</button></div>`);
+  ram({
+    mode: 'beskriv', rakn: `${esc(d)} beskriver · ${esc(g)} gissar`,
+    yta: `<div class="ex-q"><span>Tur ${R.tur + 1} av 2</span><p>${esc(d)} beskriver</p></div>
+      <p class="ex-intro">${esc(g)} – vänd dig bort från skärmen och gissa högt!</p>
+      <p class="liten">Tryck <b>Rätt gissat</b> när ${esc(g)} säger rätt begrepp, eller <b>Hoppa över</b> om det är för svårt. Säg inte begreppet eller delar av det.</p>`,
+    hand: `<p>${R.secs / 60} min på klockan.</p><div class="hk"><button type="button" class="btn btn-primary" id="go">Starta ${icon('arrow-right', 20)}</button></div>`
+  });
   document.getElementById('go').onclick = bgKor;
 }
 function bgKor() {
@@ -557,19 +640,21 @@ function bgKor() {
   const tick = () => {
     if (R !== RR) return;
     const s = Math.max(0, Math.ceil((slutTid - Date.now()) / 1000));
-    const t = document.getElementById('bt');
+    const t = document.getElementById('bt'), fg = document.getElementById('ring-fg');
     if (t) t.textContent = `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+    if (fg) fg.setAttribute('stroke-dashoffset', String(RING * (1 - s / R.secs)));
     if (s <= 0) { clearInterval(R.iv); bgSlut(); }
   };
   const visa = () => {
     if (R !== RR) return;
     if (i >= q.length) q.push(...shuf(BANA.begrepp));
     const c = q[i];
-    skal(`<div class="qh"><span>${esc(R.nm[R.tur])} beskriver · ${res.filter(r => r.ok).length} rätt</span><span class="timer" id="bt"></span></div>
-      <div class="fraga">${esc(c.ord)}</div>
-      <p class="liten" style="margin-top:4px">Säg inte begreppet! Berätta med egna ord, till exempel om:</p>
-      <p style="font-size:18px">${esc(c.def)}</p>
-      <div class="row" style="margin-top:16px"><button class="btn-p" id="ok">Rätt gissat ✓</button><button class="btn-s" id="skip">Hoppa över</button></div>`);
+    ram({
+      mode: 'beskriv', rakn: `${esc(R.nm[R.tur])} beskriver · ${esc(R.nm[1 - R.tur])} gissar`, etik: `<span>${res.filter(r => r.ok).length} rätt</span>`,
+      yta: `<div class="ex-bg">${ringHTML()}<p class="ex-intro" style="margin:0">Säg inte begreppet! Berätta med egna ord.</p></div>
+        <div class="ex-bgk"><p class="ord">${esc(c.ord)}</p><p>Till exempel om: ${esc(c.def)}</p></div>`,
+      hand: `<p>Tryck när rätt begrepp har sagts.</p><div class="hk"><button type="button" class="btn btn-mint" id="ok">Rätt gissat</button><button type="button" class="btn btn-outline" id="skip">Hoppa över</button></div>`
+    });
     tick();
     document.getElementById('ok').onclick = () => { res.push({ c, ok: true }); rec(c, true); i++; visa(); };
     document.getElementById('skip').onclick = () => { res.push({ c, ok: false }); rec(c, false); i++; visa(); };
@@ -582,22 +667,18 @@ function bgSlut() {
   const r = R.res, ok = k => r[k].filter(x => x.ok).length;
   if (R.tur === 0) {
     R.tur = 1;
-    skal(`<div class="big">Tiden är slut!</div><p style="font-size:20px">${esc(R.nm[0])} beskrev ${ok(0)} begrepp som ${esc(R.nm[1])} gissade rätt.</p>
-      <div class="row" style="margin-top:14px"><button class="btn-p" id="nx">Byt – nu beskriver ${esc(R.nm[1])}</button></div>`);
+    ram({
+      mode: 'beskriv', rakn: 'Tiden är slut!',
+      yta: `<div class="ex-q"><span>Tur 1 av 2 klar</span><p>${esc(R.nm[0])} beskrev ${ok(0)} begrepp som ${esc(R.nm[1])} gissade rätt.</p></div>`,
+      hand: `<p></p><div class="hk"><button type="button" class="btn btn-primary" id="nx">Byt – nu beskriver ${esc(R.nm[1])} ${icon('arrow-right', 20)}</button></div>`
+    });
     document.getElementById('nx').onclick = visaBeskrivStart;
     return;
   }
   const miss = [...new Map([...r[0], ...r[1]].filter(x => !x.ok).map(x => [x.c.ord + '|' + x.c.banId, x.c])).values()];
-  stoppa();
-  app.innerHTML = `<div class="panel">
-    <div class="k">Tillsammans</div>
-    <div class="big">${ok(0) + ok(1)} begrepp</div>
-    <p style="font-size:18px">${esc(R.nm[0])} beskrev ${ok(0)} · ${esc(R.nm[1])} beskrev ${ok(1)}</p>
-    ${miss.length ? `<div class="k" style="margin-top:16px">Begrepp ni hoppade över</div>
-      <div class="lista">${miss.map(c => `<div><b>${esc(c.ord)}</b><small>${esc(c.def)}</small></div>`).join('')}</div>` : ''}
-    <div class="row" style="margin-top:22px"><button class="btn-p" id="ag">Spela igen</button><button class="btn-s" id="byt">Till startsidan</button></div></div>`;
-  document.getElementById('ag').onclick = startBeskriv;
-  document.getElementById('byt').onclick = () => hem();
+  const mn = R.nm; stoppa();
+  resultat({ mode: 'beskriv', rubrik: 'Tillsammans', stor: ok(0) + ok(1), av: 'begrepp', omdome: `${esc(mn[0])} beskrev ${ok(0)} · ${esc(mn[1])} beskrev ${ok(1)}`,
+    miss, missRub: 'Begrepp ni hoppade över', igenText: 'Spela igen', omstart: startBeskriv });
 }
 
 /* ---------- Klassrumsquiz och Duell (Supabase Broadcast, samma upplägg som Artkännedom) ----------
@@ -617,6 +698,9 @@ const $ = id => document.getElementById(id);
 let NET = null, H = null, C = null, TICK = null;
 let RFL = null, RS = null;          // Rita och gissa: ritarens sändningsintervall och strecken i aktuell runda
 let NETBANA = null;                 // den bana som valdes på startsidan när övningen öppnades
+let NETMOD = null, NFLIK = 'ga';    // senast öppnade flerenhetsövning och vald flik (Gå med / Skapa rum)
+const PEN = ['#17192A', '#A43033', '#205B4F', '#363B68', '#F7D563', '#6F4326'];   // ritfärger (kommunens palett)
+const RT = { c: 0, w: 6, e: false };   // vald färg, bredd och sudd
 let KN = 10, KD = 20;               // klassrumsquiz: antal frågor och sekunder per fråga
 
 function netStop() { if (H) clearTimeout(H.tm); clearInterval(TICK); clearInterval(RFL); RFL = null; RS = null; try { NET && NET.close(); } catch (e) {} NET = null; H = null; C = null; TICK = null; app.dataset.k = ''; }
@@ -698,6 +782,7 @@ function hostReveal() {
   const h = H; if (!h || h.ph !== 'q') return; clearTimeout(h.tm); h.ph = 'rev';
   const q = h.q[h.n];
   h.cnt = q.alt.map((_, i) => [...h.ans.values()].filter(v => v === i + 1).length);
+  q.felN = h.pl.size - [...h.ans.values()].filter(v => v === q.ratt).length; q.totN = h.pl.size;   // till "Klassens mest missade"
   if (h.me && h.pl.has(h.me)) rec(q.b, h.ans.get(h.me) === q.ratt);
   hostSend(); if (h.mode === 'duell') h.tm = setTimeout(hostNext, 5000);
 }
@@ -712,6 +797,25 @@ async function hostCreate(mode, nq, dur, nm) {
   NET = net; TICK = setInterval(tickMP, 250); hostSend();
 }
 
+/* Prispall: delad plats vid lika poäng. Ordningen är 2–1–3 så att vinnaren står i mitten. pl ska vara sorterad. */
+function prispall(pl) {
+  const nivaer = [...new Set(pl.map(p => p.pts))].sort((a, b) => b - a);
+  const plats = p => nivaer.indexOf(p.pts) + 1;
+  const farg = { 1: '#F7D563', 2: '#C8CACD', 3: '#C3B7AB' }, hojd = { 1: 150, 2: 110, 3: 80 };
+  const pall = [2, 1, 3].map(k => { const g = pl.filter(p => plats(p) === k); if (!g.length) return '';
+    return `<div class="pall"><div class="pn">${g.map(p => esc(p.nm)).join('<br>')}</div><div class="pp" style="height:${hojd[k]}px;background:${farg[k]}">${k}</div><div class="pk">${g[0].pts} p</div></div>`; }).join('');
+  return { vinnare: pl.filter(p => plats(p) === 1), html: `<div class="ex-pall">${pall}</div>`, ovriga: pl.filter(p => plats(p) > 3) };
+}
+const poangLista = (list, gain, me, start = 1) => `<div class="ex-poang">${list.map((p, i) => `<div><b>${start + i}. ${esc(p.nm)}${p.id === me ? ' (du)' : ''}</b><small>${p.pts} p${gain && p.g ? ` (+${p.g})` : ''}</small></div>`).join('')}</div>`;
+const abcdHTML = (alt, o = {}) => `<div class="ex-abcd" ${o.id ? `id="${o.id}"` : ''}>${alt.map((a, i) => {
+  const L = 'ABCD'[i], k = o.rev ? (i + 1 === o.ratt ? 'rr' : 'dim') : o.val === i + 1 ? 'sel' : '';
+  return o.knapp
+    ? `<button type="button" class="abcd ${L} ${k}" data-o="${i + 1}" ${o.val ? 'disabled' : ''}><b>${L}</b><span>${esc(a)}</span></button>`
+    : `<div class="abcd ${L} ${k}"><b>${L}</b><span>${esc(a)}${o.cnt ? ` <small>· ${o.cnt[i]} st</small>` : ''}</span></div>`;
+}).join('')}</div>`;
+const kodGul = kod => `<div class="kod-gul" aria-label="Kod ${esc(kod)}">${[...kod].map(c => `<span>${esc(c)}</span>`).join('')}</div>`;
+const namnPiller = (pl, me) => `<div class="ex-namnpill">${pl.map(p => `<span class="${p.id === me ? 'jag' : ''}">${esc(p.nm)}</span>`).join('')}</div>`;
+
 /* Lärarens tavla (klassrum) och värdens egen skärm (duell, samma vy som eleverna) */
 function hostRender() {
   const h = H; if (!h) return;
@@ -721,37 +825,40 @@ function hostRender() {
   if (h.ph === 'q' && app.dataset.k === key) { const c = $('cnt'); if (c) c.textContent = `${h.ans.size} av ${h.pl.size} har svarat`; return; }
   app.dataset.k = key;
   const pl = [...h.pl.values()].sort((a, b) => b.pts - a.pts), q = h.q[h.n];
-  const board = (list, gain) => `<div class="lista">${list.map((p, i) => `<div><b>${i + 1}. ${esc(p.nm)}</b><small>${p.pts} p${gain && p.g ? ` (+${p.g})` : ''}</small></div>`).join('')}</div>`;
+  const m = h.mode, seg = h.q.map((_, i) => i < h.n ? 'klar' : i === h.n ? 'nu' : '');
   if (h.ph === 'lobby') {
-    app.innerHTML = `<div class="panel"><div class="k">Rummets kod</div><div class="kod">${h.code}</div>
-      <p style="font-size:19px">Eleverna öppnar <b>Plugga</b>, väljer <b>Klassrumsquiz</b> och skriver koden under <b>Gå med</b>.</p>
-      <p class="liten">${h.q.length} frågor · ${h.dur} sekunder per fråga · begrepp från ${esc(h.bana.namn)}</p>
-      <h3 style="margin-top:14px">${h.pl.size} ${h.pl.size === 1 ? 'elev' : 'elever'} med</h3><div class="names">${pl.map(p => `<span>${esc(p.nm)}</span>`).join('') || '<span class="liten">Väntar på elever…</span>'}</div>
-      <div class="row" style="margin-top:18px"><button class="btn-p" id="hs" ${h.pl.size ? '' : 'disabled'}>Starta quizet</button><button class="btn-s" id="hx">Avsluta</button></div></div>`;
-    $('hs').onclick = hostNext; $('hx').onclick = () => { const m = h.mode; netStop(); visaNet(m); }; return;
+    ram({ mode: m, klass: 'ex-proj', lamna: 'Avsluta', rakn: 'Väntar på eleverna',
+      yta: `<p class="ex-intro">Öppna DLG Arcade, gå till Plugga, välj Klassrumsquiz och skriv koden under Gå med:</p>${kodGul(h.code)}
+        <p class="liten">${h.q.length} frågor · ${h.dur} sekunder per fråga · begrepp från ${esc(h.bana.namn)}</p>
+        <h3 style="margin:18px 0 0">${h.pl.size} ${h.pl.size === 1 ? 'elev' : 'elever'} med</h3>
+        ${h.pl.size ? namnPiller(pl) : '<p class="liten">Väntar på elever…</p>'}`,
+      hand: `<p>${h.pl.size ? 'Starta när alla är med.' : 'Starta när minst en elev är med.'}</p><div class="hk"><button type="button" class="btn btn-primary" id="hs" ${h.pl.size ? '' : 'disabled'}>Starta quizet ${icon('arrow-right', 20)}</button></div>` });
+    $('hs').onclick = hostNext; return;
   }
   if (h.ph === 'q') {
-    app.innerHTML = `<div class="panel"><div class="qh"><span>Fråga ${h.n + 1} av ${h.q.length} · kod ${h.code}</span><span class="timer" id="mt"></span></div>
-      <div class="k">Vilket begrepp betyder…</div><div class="fraga">${esc(q.fraga)}</div>
-      ${q.alt.map((a, i) => `<div class="opt" style="cursor:default"><b>${'ABCD'[i]}</b> ${esc(a)}</div>`).join('')}
-      <p id="cnt" class="liten" style="margin-top:14px">${h.ans.size} av ${h.pl.size} har svarat</p>
-      <div class="row" style="margin-top:12px"><button class="btn-s" id="hr">Visa svaret nu</button></div></div>`;
+    ram({ mode: m, klass: 'ex-proj', lamna: 'Avsluta', kod: h.code, rakn: `Fråga ${h.n + 1} av ${h.q.length}`, etik: '<span class="timer" id="mt"></span>', seg,
+      yta: `<div class="ex-q"><span>Vilket begrepp betyder…</span><p>${esc(q.fraga)}</p></div>${abcdHTML(q.alt)}`,
+      hand: `<p id="cnt">${h.ans.size} av ${h.pl.size} har svarat</p><div class="hk"><button type="button" class="btn btn-outline" id="hr">Visa svaret nu</button></div>` });
     $('hr').onclick = hostReveal; tickMP(); return;
   }
   if (h.ph === 'rev') {
-    app.innerHTML = `<div class="panel"><div class="qh"><span>Fråga ${h.n + 1} av ${h.q.length}</span><span>${h.ans.size} svar</span></div>
-      <div class="fraga" style="font-size:22px">${esc(q.fraga)}</div>
-      ${q.alt.map((a, i) => `<div class="opt ${i + 1 === q.ratt ? 'ratt' : ''}" style="cursor:default;${i + 1 === q.ratt ? '' : 'opacity:.6'}"><b>${'ABCD'[i]}</b> ${esc(a)} <small>${h.cnt[i]} st</small></div>`).join('')}
-      <p style="margin-top:14px"><b>Rätt svar: ${esc(q.b.ord)}</b></p><p>${esc(q.b.def)}</p>
-      <h3 style="margin-top:14px">Topp 5</h3>${board(pl.slice(0, 5), true)}
-      <div class="row" style="margin-top:16px"><button class="btn-p" id="hn">${h.n + 1 < h.q.length ? 'Nästa fråga' : 'Visa resultatet'}</button></div></div>`;
+    ram({ mode: m, klass: 'ex-proj', lamna: 'Avsluta', kod: h.code, rakn: `Fråga ${h.n + 1} av ${h.q.length}`, etik: `<span>${h.ans.size} svar</span>`, seg,
+      yta: `<div class="ex-q"><span>Vilket begrepp betyder…</span><p>${esc(q.fraga)}</p></div>${abcdHTML(q.alt, { rev: true, ratt: q.ratt, cnt: h.cnt })}
+        <p style="margin:18px 0 4px;font-size:20px"><b>Rätt svar: ${esc(q.b.ord)}</b></p><p class="liten">${esc(q.b.def)}</p>
+        <h3 style="margin:18px 0 6px">Topp 5</h3>${poangLista(pl.slice(0, 5), true)}`,
+      hand: `<p></p><div class="hk"><button type="button" class="btn btn-primary" id="hn">${h.n + 1 < h.q.length ? 'Nästa fråga' : 'Visa resultatet'} ${icon('arrow-right', 20)}</button></div>` });
     $('hn').onclick = hostNext; $('hn').focus(); return;
   }
-  const m = h.mode;
-  app.innerHTML = `<div class="panel"><div class="k">Slut</div><div class="big">${pl[0] ? esc(pl[0].nm) + ' vann!' : 'Slut!'}</div>${board(pl, false)}
-    <div class="row" style="margin-top:18px"><button class="btn-p" id="ha">Ny omgång med samma elever</button><button class="btn-s" id="hx">Avsluta</button></div></div>`;
-  $('ha').onclick = hostRestart; $('hx').onclick = () => { netStop(); visaNet(m); };
+  const pp = prispall(pl);
+  const misst = h.q.filter(x => x.felN > 0).sort((a, b) => b.felN - a.felN).slice(0, 3);
+  ram({ mode: m, klass: 'ex-proj', lamna: 'Avsluta', rakn: 'Slutresultat',
+    yta: `<div class="ex-q"><span>Slut</span><p>${pl[0] ? (pp.vinnare.length === 1 ? esc(pp.vinnare[0].nm) + ' vinner!' : 'Oavgjort!') : 'Slut!'}</p></div>${pp.html}
+      ${pp.ovriga.length ? poangLista(pp.ovriga, false, null, 4) : ''}
+      ${misst.length ? `<div class="ex-misst"><h3>Klassens mest missade</h3><p>Prata om dem tillsammans innan nästa omgång.</p><div class="ex-poang">${misst.map(x => `<div><b>${esc(x.b.ord)}</b><small>${x.felN} av ${x.totN} fel</small></div>`).join('')}</div></div>` : ''}`,
+    hand: `<p></p><div class="hk"><button type="button" class="btn btn-primary" id="ha">Spela igen</button></div>` });
+  $('ha').onclick = hostRestart;
 }
+
 
 /* Elev: gå med */
 async function clientJoin(code, nm) {
@@ -779,52 +886,61 @@ function clientMsg(m) {
 function renderPlayer(m, me, answer, my, end) {
   if (m.mode === 'rita') return renderRita(m, me);
   const mine = m.pl.find(p => p.id === me) || { nm: '', pts: 0, g: 0 }, rank = m.pl.findIndex(p => p.id === me) + 1, duell = m.mode === 'duell', opp = m.pl.find(p => p.id !== me);
-  const sb = () => duell ? `<div class="lista" id="sb">${m.pl.map(p => `<div><b>${esc(p.nm)}${p.id === me ? ' (du)' : ''}</b><small>${p.pts} p${m.ph === 'q' && p.a ? ' · har svarat' : ''}</small></div>`).join('')}</div>` : '';
+  const sb = () => duell ? `<div class="ex-poang" id="sb" style="margin-top:18px">${m.pl.map(p => `<div><b>${esc(p.nm)}${p.id === me ? ' (du)' : ''}</b><small>${p.pts} p${m.ph === 'q' && p.a ? ' · har svarat' : ''}</small></div>`).join('')}</div>` : '';
   const key = m.ph + '-' + m.n + '-' + (my[m.n] || 0);
   if (app.dataset.k === key && m.ph === 'q') { const s = $('sb'); if (s) s.outerHTML = sb(); return; }
   app.dataset.k = key;
+  const seg = m.tot ? Array.from({ length: m.tot }, (_, i) => i < m.n ? 'klar' : i === m.n ? 'nu' : '') : null;
   if (m.ph === 'lobby') {
     const isHost = H && H.me === me;
-    app.innerHTML = `<div class="panel">${duell ? `<div class="k">Duellens kod</div><div class="kod">${m.code}</div>` : ''}
-      <div class="big">${duell ? (opp ? `${esc(mine.nm)} mot ${esc(opp.nm)}` : 'Väntar på motståndare…') : `Du är med, ${esc(mine.nm)}!`}</div>
-      <p style="font-size:19px">${duell ? (opp ? (isHost ? 'Tryck på Starta när ni är redo.' : `Väntar på att ${esc(opp.nm)} startar duellen.`) : 'Be din kompis öppna Plugga, välja Duell och skriva koden under Gå med.') : 'Vänta på att läraren startar quizet.'}</p>
-      ${duell ? '' : `<p class="liten">${m.pl.length} med i rummet</p>`}
-      <div class="row">${isHost && opp ? '<button class="btn-p" id="ds">Starta duellen</button>' : ''}<button class="btn-s" id="lv">Lämna</button></div></div>`;
+    ram({ mode: m.mode, lamna: duell && isHost ? 'Avsluta' : 'Lämna', kod: m.code, rakn: duell ? 'Väntar på start' : 'Du är med',
+      yta: `<div class="ex-vant">${duell ? kodGul(m.code) : ''}
+        <h2>${duell ? (opp ? `${esc(mine.nm)} mot ${esc(opp.nm)}` : 'Väntar på motståndare…') : `Du är med, <em>${esc(mine.nm)}</em>!`}</h2>
+        <p class="ex-intro">${duell ? (opp ? (isHost ? 'Tryck på Starta när ni är redo.' : `Väntar på att ${esc(opp.nm)} startar duellen.`) : 'Be din kompis öppna Plugga, välja Duell och skriva koden under Gå med.') : 'Vänta på att läraren startar quizet.'}</p>
+        <div class="ex-prick" aria-hidden="true"><i></i><i></i><i></i></div>
+        ${duell ? '' : `<p>${m.pl.length} med i rummet</p>${namnPiller(m.pl, me)}`}</div>`,
+      hand: isHost && opp ? `<p></p><div class="hk"><button type="button" class="btn btn-primary" id="ds">Starta duellen ${icon('arrow-right', 20)}</button></div>` : '' });
     if ($('ds')) $('ds').onclick = hostNext;
-    $('lv').onclick = () => { netStop(); hem(); }; return;
+    return;
   }
   if (m.ph === 'q') {
     const q = m.q, v = my[m.n];
-    app.innerHTML = `<div class="panel"><div class="qh"><span>Fråga ${m.n + 1} av ${m.tot}</span><span class="timer" id="mt"></span></div>
-      <div class="k">Vilket begrepp betyder…</div><div class="fraga">${esc(q.fraga)}</div>
-      <div id="po">${q.alt.map((a, i) => `<button class="opt ${v === i + 1 ? 'sel' : ''}" data-o="${i + 1}" ${v ? 'disabled' : ''}><b>${'ABCD'[i]}</b> ${esc(a)}</button>`).join('')}</div>
-      ${v ? '<p class="feedback">Svar skickat – vänta på de andra…</p>' : ''}${sb()}</div>`;
+    ram({ mode: m.mode, lamna: 'Lämna', kod: m.code, rakn: `Fråga ${m.n + 1} av ${m.tot}`, etik: '<span class="timer" id="mt"></span>', seg,
+      yta: `<div class="ex-q"><span>Vilket begrepp betyder…</span><p>${esc(q.fraga)}</p></div>${abcdHTML(q.alt, { id: 'po', knapp: true, val: v })}${sb()}`,
+      hand: v ? '<p role="status">Svar skickat – vänta på de andra…</p>' : `<p>Du har ${mine.pts} poäng · plats ${rank} av ${m.pl.length}</p>` });
     if (!v && answer) $('po').onclick = e => { const b = e.target.closest('button'); if (b) answer(+b.dataset.o); };
     tickMP(end); return;
   }
   if (m.ph === 'rev') {
     const q = m.q, v = my[m.n], ok = v === q.ratt;
-    app.innerHTML = `<div class="panel"><div class="feedback ${ok ? 'ratt' : 'fel'}"><b>${ok ? 'Rätt! +' + mine.g + ' poäng' : v ? 'Fel – rätt svar är ' + esc(q.b.ord) : 'Tiden tog slut – rätt svar är ' + esc(q.b.ord)}</b></div>
-      <p style="margin-top:10px">${esc(q.b.def)}</p>
-      <p style="font-size:19px"><b>${mine.pts} poäng</b> · plats ${rank} av ${m.pl.length}</p>${sb()}
-      <p class="liten" style="margin-top:12px">${duell ? 'Nästa fråga kommer strax…' : 'Vänta på nästa fråga.'}</p></div>`;
+    ram({ mode: m.mode, lamna: 'Lämna', kod: m.code, rakn: `Fråga ${m.n + 1} av ${m.tot}`, seg, hk: ok ? 'ratt' : 'fel',
+      yta: `<div class="ex-q"><span>Rätt svar</span><p>${esc(q.b.ord)}</p></div><p class="ex-intro">${esc(q.b.def)}</p>${sb()}`,
+      hand: `<p role="status">${ok ? 'Rätt! +' + mine.g + ' poäng' : v ? 'Fel – rätt svar är ' + esc(q.b.ord) : 'Tiden tog slut – rätt svar är ' + esc(q.b.ord)} · ${mine.pts} poäng · plats ${rank} av ${m.pl.length}</p><p class="liten" style="flex:none">${duell ? 'Nästa fråga kommer strax…' : 'Vänta på nästa fråga.'}</p>` });
     return;
   }
   const win = duell && m.pl.length === 2 ? (m.pl[0].pts === m.pl[1].pts ? 'Oavgjort!' : m.pl[0].id === me ? 'Du vann!' : `${esc(m.pl[0].nm)} vann!`) : `Plats ${rank} av ${m.pl.length}`;
-  app.innerHTML = `<div class="panel"><div class="big">${win}</div><p style="font-size:20px">${mine.pts} poäng</p>
-    <div class="lista">${m.pl.slice(0, duell ? 2 : 10).map((p, i) => `<div><b>${i + 1}. ${esc(p.nm)}${p.id === me ? ' (du)' : ''}</b><small>${p.pts} p</small></div>`).join('')}</div>
-    <div class="row" style="margin-top:18px">${H && H.me === me ? '<button class="btn-p" id="dr">Ny duell mot samma spelare</button>' : ''}<button class="btn-s" id="lv">${duell ? 'Avsluta' : 'Lämna'}</button></div></div>`;
+  ram({ mode: m.mode, lamna: duell ? 'Avsluta' : 'Lämna', rakn: 'Slutresultat',
+    yta: `<div class="ex-q"><span>Slut</span><p>${win}</p></div><p class="ex-intro">${mine.pts} poäng</p>${poangLista(m.pl.slice(0, duell ? 2 : 10), false, me)}`,
+    hand: H && H.me === me ? `<p></p><div class="hk"><button type="button" class="btn btn-primary" id="dr">Ny duell mot samma spelare</button></div>` : '' });
   if ($('dr')) $('dr').onclick = hostRestart;
-  $('lv').onclick = () => { netStop(); hem(); };
 }
 function tickMP(end) { const t = $('mt'); if (!t) return; const e = H ? H.end : C ? C.end : end; if (!e) return; t.textContent = Math.max(0, Math.ceil((e - Date.now()) / 1000)); }
 
-/* Startskärmen för de två lägena: gå med (alla) och skapa rum (läraren eller den som startar duellen) */
-const aliasField = id => `<label class="liten" for="${id}">Ditt namn eller alias</label><input class="in" id="${id}" maxlength="16" autocomplete="off" value="${esc(sget('plugga-nm') || '')}" placeholder="t.ex. Lodjuret">`;
-const codeField = id => `<label class="liten" for="${id}">Kod (fyra tecken)</label><input class="in" id="${id}" maxlength="4" autocomplete="off" autocapitalize="characters" placeholder="ABCD" style="text-transform:uppercase;letter-spacing:.2em">`;
+/* Startskärmen för de tre lägena: gå med (alla) och skapa rum (läraren eller den som startar duellen/spelet) */
+const aliasField = id => `<label class="liten" for="${id}" style="display:block;margin-bottom:6px">Ditt namn eller alias</label><input class="ex-inl" id="${id}" maxlength="16" autocomplete="off" value="${esc(sget('plugga-nm') || '')}" placeholder="t.ex. Lodjuret">`;
+const kodRutor = id => `<div class="kodrutor" id="${id}" role="group" aria-label="Kod, fyra tecken">${[0, 1, 2, 3].map(i => `<input maxlength="1" autocomplete="off" autocapitalize="characters" aria-label="Tecken ${i + 1}">`).join('')}</div>`;
+function bindKod(id) {
+  const box = $(id), ins = [...box.querySelectorAll('input')];
+  Object.defineProperty(box, 'value', { get: () => ins.map(i => i.value).join(''), configurable: true });
+  ins.forEach((inp, i) => {
+    inp.addEventListener('input', () => { inp.value = stada(inp.value).slice(0, 1); if (inp.value && ins[i + 1]) ins[i + 1].focus(); });
+    inp.addEventListener('keydown', e => { if (e.key === 'Backspace' && !inp.value && ins[i - 1]) ins[i - 1].focus(); });
+    inp.addEventListener('paste', e => { const t = stada((e.clipboardData || window.clipboardData).getData('text')); if (!t) return; e.preventDefault(); ins.forEach((x, j) => { x.value = t[j] || ''; }); ins[Math.min(t.length, 3)].focus(); });
+  });
+}
 function segment(boxId, vals, get, set, suffix) {
   const box = $(boxId);
-  const rita = () => { box.innerHTML = vals.map(v => `<button class="${v === get() ? 'btn-p' : 'btn-s'}" data-v="${v}">${v}${suffix}</button>`).join(''); };
+  const rita = () => { box.innerHTML = vals.map(v => `<button type="button" class="btn ${v === get() ? 'btn-primary' : 'btn-outline'}" data-v="${v}">${v}${suffix}</button>`).join(''); };
   box.onclick = e => { const b = e.target.closest('button'); if (!b) return; set(+b.dataset.v); rita(); };
   rita();
 }
@@ -840,28 +956,29 @@ function bindJoin(p, codeId, nmId, after) {
   [codeId, nmId].forEach(i => $(i).addEventListener('keydown', ev => { if (ev.key === 'Enter') go(); }));
 }
 function visaNet(id) {
-  netStop();
-  const titel = { klassrum: 'Klassrumsquiz', duell: 'Duell', rita: 'Rita och gissa' }[id];
+  netStop(); NETMOD = id;
+  const tab = NFLIK;
   const medNamn = id !== 'klassrum', ok = !!NETBANA && NETBANA.begrepp.length >= 4;
   const intro = { klassrum: 'Hela klassen samtidigt: läraren visar frågan på tavlan och eleverna svarar på sina egna datorer eller mobiler. Snabba rätta svar ger mest poäng.', duell: 'Två elever på varsin dator får samma frågor samtidigt. Den som svarar rätt snabbast får flest poäng.', rita: 'En elev får ett begrepp och ritar det. De andra gissar vid sina egna datorer. Rätt gissning ger poäng åt både gissaren och ritaren.' }[id];
   const joinText = { klassrum: 'Skriv koden som står på tavlan.', duell: 'Skriv koden som din kompis fick.', rita: 'Skriv koden som läraren eller en kompis fick.' }[id];
   const skapa = id === 'duell' ? 'Skapa duell' : 'Skapa rum';
-  app.innerHTML = `<div class="panel"><div class="k">${titel}</div><div class="fraga">${titel}</div><p>${intro}</p></div>
-    <div class="two">
-      <div class="panel"><div class="k">Elev – gå med</div>
-        <p class="liten" style="margin-bottom:10px">${joinText}</p>
-        ${codeField('jqc')}${aliasField('jqn')}
-        <p class="feedback fel" id="jq-e" role="alert"></p>
-        <div class="row" style="margin-top:12px"><button class="btn-p" id="jq-b">Gå med</button></div></div>
-      <div class="panel"><div class="k">${id === 'klassrum' ? 'Lärare – skapa rum' : 'Skapa rum'}</div>
-        <p class="liten" style="margin-bottom:10px">${ok ? `Begreppen tas från <b>${esc(NETBANA.namn)}</b> (${NETBANA.begrepp.length} begrepp).` : 'Gå tillbaka och välj en bana med minst fyra begrepp på startsidan först.'}</p>
-        ${medNamn ? aliasField('cdn') : `<div class="k" style="margin-top:6px">Antal frågor</div><div class="row" id="qn"></div><div class="k" style="margin-top:12px">Tid per fråga</div><div class="row" id="qd"></div>`}
-        <p class="feedback fel" id="cr-e" role="alert"></p>
-        <div class="row" style="margin-top:12px"><button class="btn-p" id="cr-b" ${ok ? '' : 'disabled'}>${skapa}</button></div></div>
-    </div>
-    <p class="liten"><button id="avbryt">Avbryt och gå tillbaka</button></p>`;
-  $('avbryt').onclick = () => hem();
-  bindJoin('jq', 'jqc', 'jqn', 'Gå med');
+  const panel = tab === 'ga'
+    ? `<h2>Gå med i ett rum</h2><p class="liten">${joinText}</p>
+       <label class="liten" id="kodl" style="display:block">Kod (fyra tecken)</label>${kodRutor('jqc')}${aliasField('jqn')}
+       <p class="ex-fel" id="jq-e" role="alert"></p>`
+    : `<h2>${id === 'klassrum' ? 'Lärare – skapa rum' : 'Skapa rum'}</h2>
+       <p class="liten">${ok ? `Begreppen tas från <b>${esc(NETBANA.namn)}</b> (${NETBANA.begrepp.length} begrepp).` : 'Gå tillbaka och välj ett tema med minst fyra begrepp på startsidan först.'}</p>
+       ${medNamn ? aliasField('cdn') : `<div class="k" style="margin-top:6px">Antal frågor</div><div class="ex-val" id="qn" style="margin-top:8px"></div><div class="k" style="margin-top:16px">Tid per fråga</div><div class="ex-val" id="qd" style="margin-top:8px"></div>`}
+       <p class="ex-fel" id="cr-e" role="alert"></p>`;
+  ram({ mode: id, rakn: tab === 'ga' ? 'Gå med' : 'Skapa rum',
+    yta: `<p class="ex-intro" style="margin:0 0 20px">${intro}</p>
+      <div class="ex-flik" role="tablist"><button type="button" role="tab" aria-selected="${tab === 'ga'}" data-t="ga">Gå med</button><button type="button" role="tab" aria-selected="${tab === 'skapa'}" data-t="skapa">Skapa rum</button></div>
+      <div class="ex-panel">${panel}</div>`,
+    hand: tab === 'ga'
+      ? `<p></p><div class="hk"><button type="button" class="btn btn-primary" id="jq-b">Gå med ${icon('arrow-right', 20)}</button></div>`
+      : `<p></p><div class="hk"><button type="button" class="btn btn-primary" id="cr-b" ${ok ? '' : 'disabled'}>${skapa} ${icon('arrow-right', 20)}</button></div>` });
+  app.querySelectorAll('[data-t]').forEach(b => b.onclick = () => { NFLIK = b.dataset.t; visaNet(id); });
+  if (tab === 'ga') { bindKod('jqc'); bindJoin('jq', 'jqc', 'jqn', 'Gå med'); return; }
   if (!medNamn) {
     segment('qn', [10, 15, 20], () => KN, v => { KN = v; }, '');
     segment('qd', [15, 20, 30], () => KD, v => { KD = v; }, ' s');
@@ -879,6 +996,7 @@ function visaNet(id) {
   };
 }
 
+
 /* ---------- Rita och gissa: en ritar, de andra gissar vid sina datorer ----------
    Värden (den som skapar rummet) har ordet och poängen. Ritaren får ordet på en egen kanal, så att de andra
    inte ser det i meddelandena. Streck skickas i små paket och vidarebefordras av värden. */
@@ -886,8 +1004,8 @@ const RDUR = 60;                    // sekunder per runda
 
 const ritaWho = () => (H ? H.me : C.id);
 const maskOrd = ord => String(ord).split(' ').map(w => w.split('').map(() => '_').join(' ')).join('   ');
-function drawSeg(cx, cv, s) { cx.beginPath(); cx.moveTo(s[0] * cv.width, s[1] * cv.height); cx.lineTo(s[2] * cv.width, s[3] * cv.height); cx.stroke(); }
-function redraw(cv, segs) { const cx = cv.getContext('2d'); cx.clearRect(0, 0, cv.width, cv.height); cx.lineWidth = 10; cx.lineCap = 'round'; cx.strokeStyle = '#111'; segs.forEach(s => drawSeg(cx, cv, s)); }
+function drawSeg(cx, cv, s) { cx.strokeStyle = s[4] === undefined ? '#111' : s[4] < 0 ? '#EDEDEF' : PEN[s[4]]; cx.lineWidth = s[5] || 10; cx.lineCap = 'round'; cx.beginPath(); cx.moveTo(s[0] * cv.width, s[1] * cv.height); cx.lineTo(s[2] * cv.width, s[3] * cv.height); cx.stroke(); }
+function redraw(cv, segs) { const cx = cv.getContext('2d'); cx.clearRect(0, 0, cv.width, cv.height); segs.forEach(s => drawSeg(cx, cv, s)); }
 
 function ritaSnap() {
   const h = H, w = h.ph === 'facit' || h.ph === 'end' ? h.word : null;
@@ -939,7 +1057,9 @@ function ritaRestart() {
 /* Värden tar emot ritarens streck, sparar dem för sena deltagare och vidarebefordrar dem */
 function hostDraw(m) {
   const h = H; if (!h || h.ph !== 'rita' || m.from !== h.drawer || m.n !== h.round) return;
-  if (m.k === 'c') h.strokes = []; else h.strokes.push(...m.segs);
+  if (m.k === 'c') h.strokes = [];
+  else if (m.k === 'u') { const l = h.strokes.length ? h.strokes[h.strokes.length - 1][6] : null; h.strokes = h.strokes.filter(s => s[6] !== l); }
+  else h.strokes.push(...m.segs);
   const relay = { t: 'dr', from: m.from, n: m.n, k: m.k, segs: m.segs || [] };
   if (NET) NET.send(relay);
   ritaDraw(relay);
@@ -949,6 +1069,7 @@ function ritaDraw(m) {
   if (!RS || RS.n !== m.n) RS = { n: m.n, segs: [] };
   const cv = $('rc');
   if (m.k === 'c') { RS.segs = []; if (cv) cv.getContext('2d').clearRect(0, 0, cv.width, cv.height); return; }
+  if (m.k === 'u') { const l = RS.segs.length ? RS.segs[RS.segs.length - 1][6] : null; RS.segs = RS.segs.filter(s => s[6] !== l); if (cv) redraw(cv, RS.segs); return; }
   RS.segs.push(...m.segs);
   if (cv) { const cx = cv.getContext('2d'); m.segs.forEach(s => drawSeg(cx, cv, s)); }
 }
@@ -977,64 +1098,74 @@ function renderRita(m, me) {
   }
   clearInterval(RFL); RFL = null;
   app.dataset.k = key;
-  const bn = esc(m.bn || '');
+  const bn = esc(m.bn || ''), lamna = isHost ? 'Avsluta' : 'Lämna';
   if (m.ph === 'lobby') {
-    app.innerHTML = `<div class="panel"><div class="k">Rita och gissa</div><div class="kod">${m.code}</div>
-      <p style="font-size:19px">Eleverna öppnar <b>Plugga</b>, väljer <b>Rita och gissa</b> och skriver koden under <b>Gå med</b>.</p>
-      <p class="liten">Begrepp från ${bn} · ${m.pl.length} med i rummet</p>
-      <div class="names">${m.pl.map(p => `<span>${esc(p.nm)}${p.id === me ? ' (du)' : ''}</span>`).join('')}</div>
-      <div class="row" style="margin-top:18px">${isHost ? `<button class="btn-p" id="rs" ${m.pl.length >= 2 ? '' : 'disabled'}>Starta spelet</button>` : '<span class="liten">Väntar på att spelet startas…</span>'}<button class="btn-s" id="lv">${isHost ? 'Avsluta' : 'Lämna'}</button></div></div>`;
+    ram({ mode: 'rita', lamna, kod: m.code, rakn: 'Väntar på start',
+      yta: `<div class="ex-vant">${kodGul(m.code)}<h2>${isHost ? 'Rummet är öppet' : 'Du är med'}</h2>
+        <p class="ex-intro">${isHost ? 'Eleverna öppnar Plugga, väljer Rita och gissa och skriver koden under Gå med.' : 'Väntar på att spelet startas…'}</p>
+        <p class="liten">Begrepp från ${bn} · ${m.pl.length} med i rummet</p>${namnPiller(m.pl, me)}</div>`,
+      hand: isHost ? `<p>${m.pl.length >= 2 ? 'Starta när alla är med.' : 'Det behövs minst två spelare.'}</p><div class="hk"><button type="button" class="btn btn-primary" id="rs" ${m.pl.length >= 2 ? '' : 'disabled'}>Starta spelet ${icon('arrow-right', 20)}</button></div>` : '' });
     if (isHost) $('rs').onclick = ritaStart;
-    $('lv').onclick = () => { netStop(); hem(); }; return;
+    return;
   }
   if (m.ph === 'facit') {
-    app.innerHTML = `<div class="panel"><div class="k">Runda ${m.round + 1} av ${m.total}</div>
-      <div class="big">Det var: ${esc(m.word.ord)}</div><p>${esc(m.word.def)}</p>
-      <p class="liten">${esc(m.dnm)} ritade. ${m.nnm ? `Nästa ritare: <b>${esc(m.nnm)}</b>. ` : ''}Nästa runda startar strax…</p>
-      <h3 style="margin-top:14px">Vad gissade ni?</h3><div class="lista">${ritaGis(m) || '<div><small>Ingen gissade</small></div>'}</div>
-      <h3 style="margin-top:14px">Poäng</h3><div class="lista">${ritaPl(m, me)}</div>
-      <div class="row" style="margin-top:16px"><button class="btn-s" id="lv">${isHost ? 'Avsluta' : 'Lämna'}</button></div></div>`;
-    $('lv').onclick = () => { netStop(); hem(); }; return;
+    ram({ mode: 'rita', lamna, kod: m.code, rakn: `Runda ${m.round + 1} av ${m.total}`,
+      yta: `<div class="ex-q"><span>Det var</span><p>${esc(m.word.ord)}</p></div><p class="ex-intro">${esc(m.word.def)}</p>
+        <p class="liten">${esc(m.dnm)} ritade. ${m.nnm ? `Nästa ritare: <b>${esc(m.nnm)}</b>. ` : ''}Nästa runda startar strax…</p>
+        <h3 style="margin:18px 0 6px">Vad gissade ni?</h3><div class="ex-poang">${ritaGis(m) || '<div><small>Ingen gissade</small></div>'}</div>
+        <h3 style="margin:18px 0 6px">Poäng</h3><div class="ex-poang">${ritaPl(m, me)}</div>` });
+    return;
   }
   if (m.ph === 'end') {
-    // Prispall: delad plats vid lika poäng. Ordningen är 2–1–3 så att vinnaren står i mitten.
-    const nivaer = [...new Set(m.pl.map(p => p.pts))].sort((a, b) => b - a);
-    const plats = p => nivaer.indexOf(p.pts) + 1;
-    const vinnare = m.pl.filter(p => plats(p) === 1);
-    const titel = vinnare.length === 1 ? `${esc(vinnare[0].nm)} vinner med ${vinnare[0].pts} poäng!` : `Oavgjort mellan ${vinnare.map((p, i) => esc(p.nm) + (i === vinnare.length - 2 ? ' och ' : i < vinnare.length - 2 ? ', ' : '')).join('')}!`;
-    const farg = { 1: 'var(--lk-yellow)', 2: '#C8CACD', 3: '#c98a4b' }, hojd = { 1: 150, 2: 110, 3: 80 };
-    const pall = [2, 1, 3].map(k => { const g = m.pl.filter(p => plats(p) === k); if (!g.length) return '';
-      return `<div class="pall"><div class="pn">${g.map(p => esc(p.nm)).join('<br>')}</div><div class="pp" style="height:${hojd[k]}px;background:${farg[k]}">${k}</div><div class="pk">${g[0].pts} p</div></div>`; }).join('');
-    app.innerHTML = `<div class="panel"><div class="k">Slut</div><div class="big">${titel}</div>
-      <div class="podium">${pall}</div>
-      <div class="lista">${ritaPl(m, me)}</div>
-      <div class="row" style="margin-top:18px">${isHost ? '<button class="btn-p" id="dr">Ny omgång med samma spelare</button>' : ''}<button class="btn-s" id="lv">${isHost ? 'Avsluta' : 'Lämna'}</button></div></div>`;
+    const pl = [...m.pl].sort((a, b) => b.pts - a.pts), pp = prispall(pl);
+    const titel = pp.vinnare.length === 1 ? `${esc(pp.vinnare[0].nm)} vinner med ${pp.vinnare[0].pts} poäng!` : `Oavgjort mellan ${pp.vinnare.map((p, i) => esc(p.nm) + (i === pp.vinnare.length - 2 ? ' och ' : i < pp.vinnare.length - 2 ? ', ' : '')).join('')}!`;
+    ram({ mode: 'rita', lamna, rakn: 'Slutresultat',
+      yta: `<div class="ex-q"><span>Slut</span><p>${titel}</p></div>${pp.html}<div class="ex-poang">${ritaPl(m, me)}</div>`,
+      hand: isHost ? `<p></p><div class="hk"><button type="button" class="btn btn-primary" id="dr">Ny omgång med samma spelare</button></div>` : '' });
     if ($('dr')) $('dr').onclick = ritaRestart;
-    $('lv').onclick = () => { netStop(); hem(); }; return;
+    return;
   }
   const w = ritaWordFor(m);
-  app.innerHTML = `<div class="panel rita"><div class="qh"><span>Runda ${m.round + 1} av ${m.total} · ${isDrawer ? 'Du ritar' : esc(m.dnm) + ' ritar'}</span><span class="timer" id="mt"></span></div>
-    ${isDrawer ? `<div class="k">Ditt begrepp – rita det utan att säga ordet</div><div class="fraga" id="rword">${esc(w ? w.ord : '…')}</div><p class="liten" id="rdef">${esc(w ? w.def : '')}</p>`
-      : `<div class="k">Gissa begreppet</div><div class="fraga" id="rhint">${esc(m.mask)}</div>`}
-    <canvas id="rc" width="800" height="600" style="cursor:${isDrawer ? 'crosshair' : 'default'}"></canvas>
-    ${isDrawer ? '<div class="row" style="margin-top:10px"><button class="btn-s" id="rclr">Rensa teckningen</button></div>'
-      : '<form id="rf" class="row" style="margin-top:12px"><input class="in" id="rin" maxlength="40" autocomplete="off" placeholder="Skriv din gissning" style="flex:1"><button class="btn-p" type="submit">Gissa</button></form>'}
-    <p class="feedback" id="rmsg"></p>
-    <details ${window.innerWidth > 560 ? 'open' : ''}><summary>Gissningar och poäng</summary><div class="two"><div><div class="k">Gissningar</div><div class="lista" id="rgis">${ritaGis(m)}</div></div><div><div class="k">Poäng</div><div class="lista" id="rpl">${ritaPl(m, me)}</div></div></div></details>
-    <div class="row" style="margin-top:14px"><button class="btn-s" id="lv">${isHost ? 'Avsluta' : 'Lämna'}</button></div></div>`;
+  const info = isDrawer
+    ? `<div class="rita-info rita-ord"><span class="k" style="margin:0">Rita – säg inget!</span><b id="rword">${esc(w ? w.ord : '…')}</b><span class="liten" id="rdef">${esc(w ? w.def : '')}</span></div>`
+    : `<div class="rita-info rita-ord"><span class="k" style="margin:0">Gissa begreppet</span><b id="rhint" style="font-family:var(--font-serif);letter-spacing:.08em;word-break:break-word">${esc(m.mask)}</b></div>`;
+  const verk = isDrawer
+    ? `<div class="rita-verk">
+        <div class="rita-farger" role="group" aria-label="Färg">${PEN.map((c, i) => `<button type="button" data-c="${i}" style="background:${c}" aria-label="Färg ${i + 1}" aria-pressed="false"></button>`).join('')}</div>
+        <div class="rita-rad" role="group" aria-label="Verktyg">
+          <button type="button" class="btn btn-outline" data-w="6" aria-pressed="false">Tunn</button><button type="button" class="btn btn-outline" data-w="16" aria-pressed="false">Tjock</button>
+          <button type="button" class="btn btn-outline" id="re" aria-pressed="false">${icon('eraser', 18)}Sudda</button></div>
+        <div class="rita-rad"><button type="button" class="btn btn-outline" id="ru">${icon('undo', 18)}Ångra</button><button type="button" class="btn btn-outline" id="rclr">${icon('trash', 18)}Rensa allt</button></div>
+        <p class="feedback" id="rmsg"></p></div>`
+    : `<div class="rita-verk"><form id="rf" class="rita-rad" style="flex-wrap:nowrap"><input class="ex-inl" id="rin" maxlength="40" autocomplete="off" placeholder="Skriv din gissning" aria-label="Din gissning" style="flex:1;min-width:0"><button class="btn btn-primary" type="submit" style="height:58px">Gissa</button></form><p class="feedback" id="rmsg"></p></div>`;
+  ram({ mode: 'rita', klass: 'ex-rita', lamna, kod: m.code, rakn: `Runda ${m.round + 1} av ${m.total} · ${isDrawer ? 'Du ritar' : esc(m.dnm) + ' ritar'}`, etik: '<span class="timer" id="mt"></span>',
+    yta: `<div class="rita-rutnat">${info}
+      <canvas id="rc" width="800" height="800" style="cursor:${isDrawer ? 'crosshair' : 'default'}" aria-label="Ritytan"></canvas>${verk}
+      <div class="rita-sida"><div><h3>Spelare</h3><div class="ex-poang" id="rpl">${ritaPl(m, me)}</div></div><div><h3>Gissningar</h3><div class="ex-poang" id="rgis">${ritaGis(m)}</div></div></div></div>` });
   const cv = $('rc'), cx = cv.getContext('2d');
-  cx.lineWidth = 10; cx.lineCap = 'round'; cx.strokeStyle = '#111';
   if (!RS || RS.n !== m.round) RS = { n: m.round, segs: [] };
   redraw(cv, RS.segs);
   ritaGuessState(m, me, isDrawer);
   if (isDrawer) {
-    let last = null, pend = [];
+    let last = null, pend = [], sid = RS.segs.length ? (RS.segs[RS.segs.length - 1][6] || 0) : 0;
     const pos = e => { const r = cv.getBoundingClientRect(); return [(e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height]; };
-    cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); last = pos(e); };
-    cv.onpointermove = e => { if (!last) return; const p = pos(e), s = [last[0], last[1], p[0], p[1]]; drawSeg(cx, cv, s); RS.segs.push(s); pend.push(s); last = p; };
+    const seg = (a, b) => [a[0], a[1], b[0], b[1], RT.e ? -1 : RT.c, RT.e ? 34 : RT.w, sid];
+    const flush = () => { if (pend.length) { ritaSendDraw(m.round, { k: 's', segs: pend }); pend = []; } };
+    const mark = () => {
+      app.querySelectorAll('[data-c]').forEach(b => b.setAttribute('aria-pressed', String(!RT.e && +b.dataset.c === RT.c)));
+      app.querySelectorAll('[data-w]').forEach(b => b.setAttribute('aria-pressed', String(!RT.e && +b.dataset.w === RT.w)));
+      $('re').setAttribute('aria-pressed', String(RT.e));
+    };
+    cv.onpointerdown = e => { cv.setPointerCapture(e.pointerId); last = pos(e); sid++; const s = seg(last, last); drawSeg(cx, cv, s); RS.segs.push(s); pend.push(s); };
+    cv.onpointermove = e => { if (!last) return; const p = pos(e), s = seg(last, p); drawSeg(cx, cv, s); RS.segs.push(s); pend.push(s); last = p; };
     cv.onpointerup = cv.onpointercancel = () => { last = null; };
-    RFL = setInterval(() => { if (pend.length) { ritaSendDraw(m.round, { k: 's', segs: pend }); pend = []; } }, 120);
+    RFL = setInterval(flush, 120);
+    app.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { RT.c = +b.dataset.c; RT.e = false; mark(); });
+    app.querySelectorAll('[data-w]').forEach(b => b.onclick = () => { RT.w = +b.dataset.w; RT.e = false; mark(); });
+    $('re').onclick = () => { RT.e = !RT.e; mark(); };
+    $('ru').onclick = () => { flush(); if (!RS.segs.length) return; const l = RS.segs[RS.segs.length - 1][6]; RS.segs = RS.segs.filter(s => s[6] !== l); redraw(cv, RS.segs); ritaSendDraw(m.round, { k: 'u' }); };
     $('rclr').onclick = () => { cx.clearRect(0, 0, cv.width, cv.height); RS.segs = []; pend = []; ritaSendDraw(m.round, { k: 'c' }); };
+    mark();
   }
   const f = $('rf');
   if (f) f.onsubmit = e => {
@@ -1042,12 +1173,13 @@ function renderRita(m, me) {
     const inp = $('rin'), txt = inp.value.trim(); if (!txt) return; inp.value = '';
     if (isHost) ritaGuess(me, txt); else NET.send({ t: 'gis', id: me, n: m.round, txt });
   };
-  $('lv').onclick = () => { netStop(); hem(); };
   tickMP();
 }
 
+
 /* Tangenterna 1–4 väljer svar i Flerval och Enter går vidare */
 document.addEventListener('keydown', e => {
+  if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') { const u = document.getElementById('ru'); if (u) { e.preventDefault(); u.click(); } return; }
   if (!R) return;
   if (R.mode === 'flerval') {
     if (/^[1-4]$/.test(e.key) && R.valt < 0) svaraFlerval(Number(e.key) - 1);

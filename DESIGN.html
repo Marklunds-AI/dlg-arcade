@@ -1,0 +1,610 @@
+<!DOCTYPE html>
+<html lang="sv">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>DLG Arcade – designbeskrivning (stil B, Kvällsarkaden)</title>
+<style>
+  body { font-family: Inter, Arial, sans-serif; max-width: 960px; margin: 40px auto; padding: 0 24px; line-height: 1.55; color: #17192A; background: #FFFFFF; }
+  h1 { font-size: 32px; } h2 { font-size: 24px; margin-top: 40px; border-bottom: 2px solid #E5E5EA; padding-bottom: 6px; } h3 { font-size: 19px; margin-top: 28px; }
+  table { border-collapse: collapse; width: 100%; margin: 12px 0 20px; font-size: 14px; }
+  th, td { border: 1px solid #D0D2DA; padding: 6px 10px; text-align: left; vertical-align: top; }
+  th { background: #F2F3F7; }
+  code { background: #F2F3F7; padding: 1px 5px; border-radius: 3px; font-size: 0.92em; }
+  hr { border: 0; border-top: 1px solid #E5E5EA; margin: 32px 0; }
+  a { color: #363B68; }
+</style>
+</head>
+<body>
+<h1>DLG Arcade – ny design (stil B, "Kvällsarkaden")</h1>
+<p>Designfil (alla sidor på dator och mobil, klickbara med Play):
+https://claude.ai/artifact/CAYGwfbxVrFKkFL4VkgxVk</p>
+<p>Den här filen beskriver hur sajten ska se ut. Lägg den i repot (som <code>DESIGN.html</code> eller <code>DESIGN.md</code> – samma innehåll) och följ den när sidor och spel byggs om eller läggs till.</p>
+<hr />
+<h2>1. Viktigast – läs först</h2>
+<p><strong>Alla funktioner ska finnas kvar.</strong> Alla sidor, spel, knappar, länkar, filter, inloggning, topplistor (Supabase), banbanken, lärarverktygen, monterläget och besöksräknaren ska fungera exakt som i dag. Det här är i första hand ett nytt utseende.</p>
+<p><strong>Innehållsändringar som är beslutade:</strong></p>
+<ol>
+<li><strong>Spelkorten:</strong> speltid (t.ex. "1–10 min") visas på alla kort. Kurs visas bara på två kort: ¡Habla! ("Engelska, spanska, franska, tyska") och BF-Rush ("BF-ämnen"). Inga andra kurser på korten. Filtret "Alla ämnen" på Alla spel ska fungera som i dag (det använder <code>courses</code> i <code>TOOLS</code>, som ligger kvar).</li>
+<li><strong>Kortare beskrivningar på korten</strong> (max två rader). Lägg dem som nytt fält, t.ex. <code>short_desc</code>, och behåll <code>desc</code> för andra ställen:
+   - Nästa ord: "Gissa vilket ord en AI väljer härnäst – och varför."
+   - Begreppsracet: "Kör banan och svara rätt på begreppen för att ta dig i mål."
+   - Begrepps-Snake Deluxe: "Styr ormen till rätt svar och väx för varje begrepp du kan."
+   - Begreppsinvaders: "Läs definitionen och skjut rätt begrepp i tid."
+   - Begreppsslukaren: "Ät rätt begrepp och väx – mot bottar eller med hela klassen."
+   - BF-Rush: "Spring genom en vecka på BF – hoppa, glid och välj rätt."
+   - ¡Habla!: "Lyssna, läs, säg och skriv glosor. Mikrofonen kollar ditt uttal."
+   - Artkännedom: "Känn igen 39 svenska arter inför artförhöret."</li>
+<li><strong>Alla spel:</strong> sökrutan och filtren får synliga etiketter ovanför: "Sök", "Ämne", "Program".</li>
+<li><strong>Topplistan:</strong> pausknappen heter "Pausa" och, när listan står still, "Fortsätt" (i dag "Bläddra själv").</li>
+<li><strong>Plugga:</strong> "Bana" heter "Tema" i hela Plugga-vyn. Ingressen blir "Välj ämne, tema och övning. Det du missar sparas i webbläsaren, så att du kan repetera det senare."</li>
+<li><strong>Plugga, övningstexter:</strong>
+   - Klassrumsquiz: "Hela klassen samtidigt, var och en på sin mobil eller dator"
+   - Duell: "Två elever på var sin mobil eller dator, samma frågor samtidigt"
+   - Rita och gissa: "En ritar, de andra gissar på sina mobiler eller datorer"
+   - Etikett på de tre: "Flera enheter".</li>
+<li><strong>Plugga, övningar:</strong> länken "Avbryt och gå tillbaka" ersätts av <strong>Byt övning</strong> och <strong>Avsluta</strong> i sidhuvudet. Resultatvyn får raden "Fortsätt med samma tema". Rita och gissa får färgval, penselstorlek och <strong>Ångra</strong>.</li>
+<li><strong>För lärare:</strong> AI-genererade banor märks med etiketten "AI-genererad" i stället för robot-emojin. Inga emojier någonstans (designsystemet).</li>
+</ol>
+<p><strong>Nytt som ska byggas</strong> (se avsnitt 9–11): topplistans byteseffekt, Mitt konto med elevskanning och profil, Utmärkelser, Plugga med rullgardinslistor och en gemensam övningsram för alla nio övningar (avsnitt 12), Banskaparen först på lärarsidan.</p>
+<hr />
+<h2>2. Designsystem</h2>
+<p>Sajten följer <strong>Lidköpings kommuns designsystem</strong> men i mörkt läge med en egen spelkänsla.</p>
+<ul>
+<li><strong>Typsnitt:</strong> Inter (rubriker, brödtext, knappar) och Inria Serif (slogan, ingresser, siffror i topplistor och steg). Använd kommunens woff2-filer (Inter 300–900, Inria Serif 300/400/700 normal och kursiv).</li>
+<li><strong>Logga:</strong> Lidköpings kommun, vit version (<code>tone="white"</code>, liggande), uppe till vänster, höjd 40 px dator / 32 px mobil. Loggan och "DLG Arcade" är en länk till startsidan med <code>aria-label="DLG Arcade, till startsidan"</code>, alt-text "Lidköpings kommun".</li>
+<li><strong>Ikoner:</strong> Lucide-stil, linje 1,75, rundade ändar, <code>currentColor</code>. Aldrig emoji.</li>
+<li><strong>Hörn:</strong> ytor och kort har raka hörn (0). Knappar och fält 4 px. Etiketter/piller 999 px.</li>
+<li><strong>Inga skuggor på innehåll</strong> utom vid hover-lyft (se Rörelse) och öppna rullgardinslistor.</li>
+<li><strong>Gradienter, mönster och emojier används inte.</strong></li>
+<li><strong>Fokus:</strong> 3 px ljusblå ram (<code>#C9E0EE</code>), 2 px avstånd, på allt klickbart.</li>
+<li><strong>Klickytor:</strong> minst 44 × 44 px.</li>
+</ul>
+<hr />
+<h2>3. Färger</h2>
+<h3>Grund</h3>
+<table>
+<thead>
+<tr>
+<th>Roll</th>
+<th>Färg</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Sidbakgrund</td>
+<td><code>#17192A</code></td>
+</tr>
+<tr>
+<td>Kort, paneler</td>
+<td><code>#22253B</code></td>
+</tr>
+<tr>
+<td>Inre ytor (fält, skannerram, steg-kort)</td>
+<td><code>#17192A</code> / <code>#1C1F33</code></td>
+</tr>
+<tr>
+<td>Kantlinje</td>
+<td><code>#2E3149</code></td>
+</tr>
+<tr>
+<td>Kantlinje, stark / streckad</td>
+<td><code>#4A4F6B</code></td>
+</tr>
+<tr>
+<td>Rubriker</td>
+<td><code>#FFFFFF</code></td>
+</tr>
+<tr>
+<td>Brödtext</td>
+<td><code>#EDEDEF</code></td>
+</tr>
+<tr>
+<td>Dämpad text</td>
+<td><code>#B9BCC7</code></td>
+</tr>
+<tr>
+<td>Svag text (källor, platshållare)</td>
+<td><code>#9095A2</code></td>
+</tr>
+<tr>
+<td>Primärknapp (bakgrund / text)</td>
+<td><code>#C9E0EE</code> / <code>#17192A</code></td>
+</tr>
+<tr>
+<td>Konturknapp (kant och text)</td>
+<td><code>#C9E0EE</code></td>
+</tr>
+<tr>
+<td>Gul accent (DLG Arcade-loggotext, "Arcade", "spel", Veckans spel, aktiv prick, rank 1)</td>
+<td><code>#F7D563</code></td>
+</tr>
+<tr>
+<td>Rätt / klart</td>
+<td><code>#E1EFE3</code> (mint)</td>
+</tr>
+<tr>
+<td>Fel / repetera</td>
+<td><code>#F1D9EA</code> (rosa)</td>
+</tr>
+<tr>
+<td>Varning / AI-varning</td>
+<td><code>#F8EAA4</code></td>
+</tr>
+<tr>
+<td>Info-yta (Banskaparen)</td>
+<td><code>#26304F</code>, kant <code>#364470</code></td>
+</tr>
+<tr>
+<td>Marinblå (knapp på gul yta)</td>
+<td><code>#363B68</code>, hover <code>#2A2E52</code></td>
+</tr>
+</tbody>
+</table>
+<h3>Spelens färgpar (bildfältet på spelkorten)</h3>
+<p>Varje spel har ett fast par ur kommunens palett: bakgrund i bildfältet och färg på ikonen.</p>
+<table>
+<thead>
+<tr>
+<th>Spel</th>
+<th>Bakgrund</th>
+<th>Ikon</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Nästa ord</td>
+<td><code>#363B68</code></td>
+<td><code>#C9E0EE</code></td>
+</tr>
+<tr>
+<td>Begreppsracet</td>
+<td><code>#A43033</code></td>
+<td><code>#F1D9EA</code></td>
+</tr>
+<tr>
+<td>Begrepps-Snake Deluxe</td>
+<td><code>#205B4F</code></td>
+<td><code>#E1EFE3</code></td>
+</tr>
+<tr>
+<td>Begreppsinvaders</td>
+<td><code>#484F59</code></td>
+<td><code>#F8EAA4</code></td>
+</tr>
+<tr>
+<td>Begreppsslukaren</td>
+<td><code>#848AC4</code></td>
+<td><code>#17192A</code></td>
+</tr>
+<tr>
+<td>BF-Rush</td>
+<td><code>#F7D563</code></td>
+<td><code>#363B68</code></td>
+</tr>
+<tr>
+<td>¡Habla!</td>
+<td><code>#6F4326</code></td>
+<td><code>#F8EAA4</code></td>
+</tr>
+<tr>
+<td>Artkännedom</td>
+<td><code>#BCB56D</code></td>
+<td><code>#17192A</code></td>
+</tr>
+</tbody>
+</table>
+<p>Nya spel får ett par ur samma palett (<code>#363B68, #A43033, #205B4F, #484F59, #848AC4, #F7D563, #6F4326, #BCB56D, #C3B7AB</code> med ljus eller mörk ikon så att kontrasten räcker). Lägg färgen i <code>TOOLS</code> (<code>bg</code>, <code>ink</code>), inte slumpat.</p>
+<hr />
+<h2>4. Typografi och storlekar</h2>
+<table>
+<thead>
+<tr>
+<th>Element</th>
+<th>Dator</th>
+<th>Mobil</th>
+<th>Stil</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Startsidans rubrik "DLG / Arcade"</td>
+<td>136 px</td>
+<td>88 px</td>
+<td>Inter 800, radavstånd 0,88, spärrning −0,045em. "Arcade" gul</td>
+</tr>
+<tr>
+<td>Sidrubrik (Alla spel, Mitt konto, Plugga, För lärare)</td>
+<td>88 px</td>
+<td>56 px</td>
+<td>Inter 800, −0,04em. Andra ordet gult. <code>clamp(56px, 7vw, 88px)</code></td>
+</tr>
+<tr>
+<td>Slogan / ingress</td>
+<td>30 px (start), 23–26 px</td>
+<td>20–24 px</td>
+<td>Inria Serif 400. Kursivt slut ("<em>Slå rekordet.</em>") i <code>#C9E0EE</code></td>
+</tr>
+<tr>
+<td>Avsnittsrubrik ("Välj ditt spel")</td>
+<td>40 px</td>
+<td>32 px</td>
+<td>Inter 700, −0,03em</td>
+</tr>
+<tr>
+<td>Panelrubrik (High score, Din profil)</td>
+<td>28–36 px</td>
+<td>28 px</td>
+<td>Inter 700</td>
+</tr>
+<tr>
+<td>Spelkortets titel</td>
+<td>20 px</td>
+<td>20 px</td>
+<td>Inter 700, en rad</td>
+</tr>
+<tr>
+<td>Brödtext</td>
+<td>15–17 px</td>
+<td>15–17 px</td>
+<td>Inter 400, radavstånd 1,45–1,5</td>
+</tr>
+<tr>
+<td>Små etiketter</td>
+<td>12–14 px</td>
+<td>12–14 px</td>
+<td>Inter 600–700</td>
+</tr>
+<tr>
+<td>Siffror i topplista och steg</td>
+<td>26–40 px</td>
+<td>26–40 px</td>
+<td>Inria Serif</td>
+</tr>
+</tbody>
+</table>
+<p>Versaler används aldrig i rubriker (meningsversal).</p>
+<hr />
+<h2>5. Avstånd och raster</h2>
+<ul>
+<li>Innehållsbredd max <strong>1280 px</strong>, sidmarginal <strong>24 px</strong> (mobil <strong>16 px</strong>).</li>
+<li>Avstånd mellan block: 32–40 px. Inne i kort: 18–28 px.</li>
+<li>Spelkortens rutnät: <code>grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 20px</code> (mobil 16 px, en kolumn).</li>
+<li>Brytpunkt: under ca 768 px lägger allt sig i en kolumn, menyn ligger under loggan.</li>
+</ul>
+<hr />
+<h2>6. Sidhuvud och meny</h2>
+<ul>
+<li>Mörk (<code>#17192A</code>), kantlinje nederst <code>#2E3149</code>, fast högst upp (sticky).</li>
+<li>Vänster: logga, tunt streck (<code>#4A4F6B</code>), "DLG Arcade" i gul Inter 800 20 px.</li>
+<li>Höger: menyn Start, Alla spel, Plugga, Mitt konto samlad i en ruta (<code>#22253B</code>, kant <code>#2E3149</code>, 8 px hörn, 4 px inre marginal). Aktiv sida har ljusblå bakgrund <code>#C9E0EE</code> och mörk text. Därefter knappen <strong>För lärare</strong> (konturknapp med mössikon; ifylld när man är på lärarsidan).</li>
+<li><strong>Mobil:</strong> rad 1 = logga + "DLG Arcade" + För lärare (liten). Rad 2 = menyrutan i full bredd med de fyra länkarna jämnt fördelade (rullar i sidled om det inte får plats). Ingen hamburgermeny.</li>
+</ul>
+<hr />
+<h2>7. Startsidan</h2>
+<ol>
+<li><strong>Toppen</strong> (två kolumner, staplas på mobil):
+   - Vänster: raden "De la Gardiegymnasiet · Lidköpings kommun" (14–15 px, <code>#B9BCC7</code>), rubriken "DLG" / "Arcade", slogan "Lär dig begreppen. <em>Slå rekordet.</em>", knapparna <strong>Börja spela</strong> (primär, stor, pil) och <strong>Se alla spel</strong> (kontur, stor). På mobil är knapparna i full bredd.
+   - Höger: <strong>Veckans spel</strong> – gult kort (<code>#F7D563</code>, max 460 px brett): "Veckans spel" + speltid överst, bildfält (marinblått, ikon i gult), spelets namn 34 px, kort beskrivning, knappen <strong>Spela nu</strong> (marinblå, full bredd).</li>
+<li><strong>Välj ditt spel</strong> (vänster, bred) + <strong>High score</strong> (höger spalt, ca 340 px). På mobil kommer topplistan efter spelen.</li>
+<li>Sista rutan i rutnätet: <strong>"Nästa spel laddas…" / "Fler spel om AI och begrepp läggs upp här."</strong> – streckad kant <code>#4A4F6B</code>, ingen fyllning.</li>
+<li>Typfiltret ("Alla" / typer) visas som i dag bara när det finns fler än en typ.</li>
+<li>Sidfot: "DLG Arcade", "De la Gardiegymnasiet, en del av Lidköpings kommun", "Prototyp" och Kontakt-spalten – som i dag.</li>
+</ol>
+<hr />
+<h2>8. Spelkortet – en gemensam komponent</h2>
+<p>Samma kort på startsidan och Alla spel. <strong>Alla kort i en rad är lika höga.</strong></p>
+<p>Uppifrån och ned:</p>
+<ol>
+<li><strong>Bildfält</strong> – bildförhållande <strong>4:3 på dator, 16:9 på mobil</strong>, bakgrund = spelets färg. Ikon 84 px (mobil 72 px) centrerad, linje 1,4. Fältet är byggt så att ikonen kan bytas mot en riktig bild (<code>&lt;img&gt;</code> med <code>object-fit: cover</code> som fyller fältet).
+   - Uppe till vänster: piller "Spel" (mörk <code>#17192A</code>, ljus text) och vid behov "Nytt" (gul, mörk text).
+   - Uppe till höger: piller med program ("BF" eller "Alla program"), mörk halvgenomskinlig bakgrund.
+   - <strong>Vågformen</strong> längst ned i bildfältet: kommunens våg i kortets färg <code>#22253B</code>, 32 px hög (mobil 28 px). Varannat kort spegelvänd.</li>
+<li><strong>Textdel</strong> (<code>#22253B</code>, kant <code>#2E3149</code>, inre marginal 18 px, avstånd 8 px):
+   - Titel 20 px Inter 700, vit, <strong>en rad</strong> (<code>white-space: nowrap; overflow: hidden; text-overflow: ellipsis</code>). Alla nuvarande namn får plats.
+   - Beskrivning 15 px, <code>#B9BCC7</code>, <strong>exakt två rader</strong> höjd (<code>height: 2.9em; overflow: hidden</code>).
+   - Kursrad 13 px <code>#C9E0EE</code> – bara på ¡Habla! och BF-Rush, men raden reserverar alltid 20 px så korten blir lika höga.
+   - Nederst: klockikon + speltid till vänster, knappen <strong>Spela</strong> (primär, liten, pil) till höger.</li>
+</ol>
+<hr />
+<h2>9. Topplistan (High score)</h2>
+<ul>
+<li>Panel <code>#22253B</code>, kant <code>#2E3149</code>. Rubrik "High score" + gult piller "Hela skolan".</li>
+<li>Under: <strong>‹</strong> (Föregående spel) – spelets namn (länk till spelet, 18 px, vit) + "2 av 7" – <strong>›</strong> (Nästa spel). Pilknapparna är ikonknappar, 44 px.</li>
+<li>Fem rader. Rad 1 har gul bakgrund <code>#F7D563</code>, mörk text och fet stil. Övriga rader: rank i Inria Serif 26 px, namn, resultat till höger (tabellsiffror). Tom lista: "Inga resultat än – bli först!" som i dag.</li>
+<li>Fot: prickar (en per spel med topplista) + knappen <strong>Pausa / Fortsätt</strong>. Den aktiva pricken är en stapel (32 × 10 px) som fylls med gult under 7 sekunder (tidslinje till nästa byte).</li>
+<li>Texten "Listan byter spel av sig själv. Topplistorna uppdateras direkt när någon sparar ett resultat." längst ned.</li>
+<li><strong>Beteende som i dag:</strong> byter var 7:e sekund, står still när musen är över listan eller fokus är i den, och står still från början om användaren valt "minska rörelse".</li>
+<li><strong>Byteseffekt:</strong> raderna glider ut åt höger en i taget (32 px, tonar ut, 240 ms, 40 ms mellan raderna) och stannar inom rutan (<code>overflow: hidden</code>). Därefter glider nästa spels rader in från vänster en i taget (från −32 px, 360 ms, 70 ms mellan raderna). Spelets namn gör samma sak. Pricken växer mjukt (300 ms).</li>
+<li>En ny rad som kommer in i realtid (någon slår rekord) blinkar kort gult.</li>
+</ul>
+<hr />
+<h2>10. Alla spel</h2>
+<ul>
+<li>Rubrik "Alla <strong>spel</strong>", ingress "Hitta spel för dina kurser – <em>eller sök på ett begrepp.</em>"</li>
+<li>Filterpanel (<code>#22253B</code>): <strong>Sök</strong> (fält, platshållare "Sök spel eller begrepp, t.ex. KASAM"), <strong>Ämne</strong> (Alla ämnen …), <strong>Program</strong> (Alla program / Barn- och fritid (BF)) på en rad; under: knappen <strong>Bara nya</strong> (piller, av/på) och antal "8 spel" till höger. Mobil: fälten under varandra.</li>
+<li>Fälten är mörka (<code>#17192A</code>, kant <code>#9095A2</code>, 44 px höga, 4 px hörn).</li>
+<li>Samma spelkort i fyra kolumner. Inget matchar: streckad ruta "Inga spel matchar. Prova ett annat ord eller välj Alla ämnen."</li>
+</ul>
+<hr />
+<h2>11. Mitt konto</h2>
+<h3>Skanningen (överst)</h3>
+<ul>
+<li>Panel i två delar. <strong>Vänster:</strong> skannerram (<code>#1C1F33</code>) med gula hörnmarkeringar, texterna "Skanner 01" och "DLG Arcade" i hörnen, och en <strong>elevsiluett</strong> (huvud, hals och axlar, utan ansikte) fylld med tunna vågräta linjer, med två gula mätpunkter. <strong>Höger:</strong> status, logg, alias och knappar.</li>
+<li><strong>Sekvens (ca 3 s):</strong>
+  1. 0–1,8 s: en gul skanningslinje (3 px, gult sken) sveper ned och upp över siluetten. Status: "Skannar elev…".
+  2. 0,3 / 0,8 / 1,3 s: loggraderna "Skolkonto hittat", "Resultat hämtade", "Pluggdata läst" tonar in (ny elev: "Profilen är ny").
+  3. 1,9 s: "Elev identifierad" (med bock) ersätter statusen.
+  4. 2,0–2,8 s: "Ditt alias i topplistorna" och aliaset (gult, 52 px) skrivs fram bokstav för bokstav.
+  5. 2,6 s och framåt: profilkorten tonar in ett i taget (0,25 s mellanrum), rubrikerna skrivs fram.</li>
+<li>Knappar: <strong>Byt alias</strong>, <strong>Logga ut</strong>, <strong>Skanna igen</strong> (kör sekvensen igen). "Inloggad som …@utb.lidkoping.se", "Ta bort mina resultat" och integritetstexten finns kvar.</li>
+<li>Inte inloggad: inloggningsflödet som i dag, i samma stil.</li>
+</ul>
+<h3>Din profil – bara det eleven har</h3>
+<p>Visa <strong>bara de kort där eleven har uppgifter</strong>. Inga tomma fält.</p>
+<table>
+<thead>
+<tr>
+<th>Kort</th>
+<th>Innehåll</th>
+<th>Källa</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Utmärkelser (full bredd, först)</td>
+<td>Runda märken 68 px i palettfärger med ikon, namn och var de togs. "Nytt sedan sist" + gul ring som pulsar två gånger, sist i skanningen</td>
+<td>Artkännedom-medaljerna finns i dag; övriga belöningar läggs till senare</td>
+</tr>
+<tr>
+<td>Bästa resultat</td>
+<td>Spel (färgprick), bästa resultat, piller "Plats N" (gult om plats 1)</td>
+<td>Topplistorna (Supabase)</td>
+</tr>
+<tr>
+<td>Öva mer på</td>
+<td>De mest missade begreppen med tema och "Missad N gånger", knappen <strong>Repetera i Plugga (N begrepp)</strong></td>
+<td><code>localStorage</code> <code>dlg_plugga_missade</code></td>
+</tr>
+<tr>
+<td>Nivå i ¡Habla!</td>
+<td>Per spelat språk: "Nivå N av 10" + tio staplar</td>
+<td>¡Habla!:s färdighet per språk (<code>steg()</code> 1–10)</td>
+</tr>
+<tr>
+<td>Artkännedom</td>
+<td>"Du kan N av 39 arter" + stapel</td>
+<td><code>artk-prog-v1</code></td>
+</tr>
+</tbody>
+</table>
+<p>Helt ny elev: ett enda kort "Din profil fylls på när du spelar" med knappen <strong>Börja spela</strong>.</p>
+<p><strong>Att tänka på:</strong></p>
+<ul>
+<li>Uppgifterna i <code>localStorage</code> finns bara på den enhet där eleven spelade. Ska de följa med kontot måste de sparas i databasen.</li>
+<li>Integritetstexten säger i dag "Vi sparar ditt alias och dina poäng, inget annat". Den måste skrivas om om mer börjar sparas. Syftet är att eleven ska se sina egna framsteg, inte uppföljning för lärare. Stäm av med skolan innan mer elevdata sparas.</li>
+</ul>
+<hr />
+<h2>12. Plugga</h2>
+<h3>Startvy</h3>
+<ol>
+<li>Rubrik "Plugga <strong>begrepp</strong>" + ingressen (se avsnitt 1).</li>
+<li><strong>Repetera-ruta</strong> överst när det finns missade begrepp: piller "Repetera", "Du har N begrepp att repetera", de tre första begreppen som rosa konturpiller + "+ N till", knapparna <strong>Repetera nu</strong> och <strong>Rensa sparade missade begrepp</strong>.</li>
+<li><strong>1 Välj ämne</strong> och <strong>2 Välj tema</strong> bredvid varandra (mobil: under varandra), med stora gula siffror (Inria Serif 40 px).
+   - Egna rullgardinslistor: en knapp 68 px hög med färgad ruta (ämnets första bokstav / temats nummer), namn och antal ("2 teman", "14 begrepp") och en pil som vänds när listan är öppen.
+   - Öppen lista: sökruta överst ("Sök ämne…"), rader 48 px med färgruta, namn, antal och gul bock på det valda, max 320 px hög och rullbar. "Inget matchar din sökning." när inget hittas.
+   - "Repetera missade begrepp (N)" ligger först i ämneslistan (rosa). När det är valt döljs Tema och övningarna blir steg 2.
+   - Tillgänglighet: <code>aria-haspopup="listbox"</code>, <code>aria-expanded</code>, <code>role="option"</code> / <code>aria-selected</code>, piltangenter och Escape.</li>
+<li><strong>3 Välj övning</strong> i två grupper:
+   - <strong>Själv:</strong> Flerval, Artkort, Skriv begreppet, Memory, Provläge.
+   - <strong>Tillsammans:</strong> Beskriv och gissa, Klassrumsquiz, Duell, Rita och gissa (de tre sista med etiketten "Flera enheter").
+   - Varje övning: kort <code>#22253B</code> med färgad ikonruta 52 px, namn 17 px, text 14 px. Hover som spelkorten.</li>
+<li><strong>Flerval visar:</strong> två knappar sida vid sida (förklaringen, välj begreppet / begreppet, välj förklaringen).</li>
+</ol>
+<h3>Plugga 2.0 – en gemensam övningsram</h3>
+<p>Bygg ramen <strong>en gång</strong> och låt varje övning bara fylla i övningsytan. Designfilens rader "Plugga 2.0" visar alla lägen (mobil först, sedan dator).</p>
+<p><strong>Ramen har fyra delar (samma i alla övningar):</strong></p>
+<ol>
+<li><strong>Sidhuvud.</strong> Mobil: "DLG Arcade" i gult (Inter 800, 19 px, länk till startsidan – ingen kommunlogga här, för att få plats), <strong>Byt övning</strong> (ikon + text) och ett kryss för att avsluta. Dator (72 px): kommunloggan, streck, "DLG Arcade", sedan <strong>Byt övning ⌄</strong> och <strong>Avsluta</strong> till höger. Ersätter dagens länk "Avbryt och gå tillbaka".</li>
+<li><strong>Framsteg.</strong> Övningens namn (fet) · temat (dämpat). Under: räknare till vänster ("Fråga 3 av 10", "Begrepp 4 av 10", "Par 3 av 6", "Du har vänt 5 av 14"), etiketter till höger (Rätt N, Fel N, N drag, "Svar visas i slutet") och en segmenterad stapel: klara gula, rätt/fel kan färgas mint/rosa, aktuellt ljusblått, kvar <code>#2E3149</code>.</li>
+<li><strong>Övningsyta.</strong> Det enda som skiljer övningarna åt (se nedan).</li>
+<li><strong>Handlingsrad.</strong> Mobil: fast längst ner (tummen når). Dator: direkt under övningsytan i samma kolumn (max 880 px bred, centrerad). Visar återkoppling och nästa steg. Neutral <code>#1C1F33</code>; efter rätt svar bakgrund <code>#1E3A33</code> och övre kant <code>#E1EFE3</code>; efter fel <code>#3A2436</code> och kant <code>#F1D9EA</code>. Primärknappen är 52 px hög (mobil full bredd). Enter = nästa.</li>
+</ol>
+<p><strong>Övningsytan per övning:</strong></p>
+<table>
+<thead>
+<tr>
+<th>Övning</th>
+<th>Yta</th>
+<th>Handlingsrad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Flerval</td>
+<td>"Vilket begrepp betyder…" + fråga i Inria Serif (26 px mobil, 36 px dator), fyra svar med nummer 1–4 (en kolumn mobil, 2 × 2 dator). Efter svar: rätt mint + bock, valt fel rosa + kryss, övriga dämpade</td>
+<td>"Inte riktigt – rätt svar är X. Det sparas så att du kan repetera det." + <strong>Nästa fråga</strong></td>
+</tr>
+<tr>
+<td>Skriv begreppet</td>
+<td>Fråga + textfält 56–60 px + <strong>Ledtråd</strong> ("Börjar på K och har 5 bokstäver.")</td>
+<td>Rätt / "Nästan! Rätt stavning är …" (räknas som rätt, grön) / "Rätt svar: …" + <strong>Nästa</strong> eller <strong>Visa resultat</strong></td>
+</tr>
+<tr>
+<td>Provläge</td>
+<td>Som Skriv, men inget facit. Etiketten "Svar visas i slutet"</td>
+<td><strong>Nästa</strong> + <strong>Hoppa över</strong>, sist <strong>Lämna in</strong></td>
+</tr>
+<tr>
+<td>Artkort</td>
+<td>Rutnät 2 kolumner (mobil) med kort; vänt kort <code>#26304F</code> med ljusblå kant visar förklaringen. <code>aria-expanded</code></td>
+<td><strong>Testa dig i Flerval</strong></td>
+</tr>
+<tr>
+<td>Memory</td>
+<td>3 × 4 kvadratiska brickor (mobil). Dold, vänd (ljusblå), klart par (mörkgrön med bock)</td>
+<td><strong>Nytt spel</strong></td>
+</tr>
+<tr>
+<td>Beskriv och gissa</td>
+<td>Timerring + "Säg inte begreppet…", kort med begreppet stort och förklaringen som stöd. Räknare "Ida beskriver · Leo gissar"</td>
+<td><strong>Rätt gissat</strong> (mint) + <strong>Hoppa över</strong></td>
+</tr>
+<tr>
+<td>Klassrumsquiz / Duell</td>
+<td>Se "Flera enheter"</td>
+<td>–</td>
+</tr>
+<tr>
+<td>Rita och gissa</td>
+<td>Se "Rita och gissa"</td>
+<td>–</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Resultatvyn – likadan för alla övningar</strong> (innehållet byts, inte layouten):</p>
+<ul>
+<li>Rubrikrad "Omgången är klar". Stor siffra i Inria Serif, gul (64 px mobil / 88 px dator) + "av 10 rätt", omdöme ("Bra jobbat – öva lite till på de två du missade."), stapel med en ruta per fråga (mint/rosa).</li>
+<li><strong>Att öva mer på:</strong> begrepp + förklaring (eller "Inga fel den här gången.").</li>
+<li><strong>Fortsätt med samma tema:</strong> pillerknappar med de andra självövningarna (rullar i sidled på mobil).</li>
+<li>Handlingsrad: <strong>Repetera missade (N)</strong> är primärknapp (N = alla sparade missade i temat), sedan <strong>Öva igen</strong> och <strong>Till Plugga</strong> (kontur). Saknas missade begrepp blir <strong>Öva igen</strong> primär.</li>
+<li>Provläge behåller sitt omdöme och listan "Du skrev: … · Rätt/Halvt/Fel" i samma vy.</li>
+</ul>
+<p><strong>Byt övning:</strong> Mobil: ark som glider upp nerifrån (skugga uppåt tillåten, bakgrunden dämpas). Dator: meny under knappen, 340 px bred. Innehåll: "Samma tema: X", grupperna Själv / Tillsammans, rader 48–52 px med färgad ikonruta (övningens färg), "Pågår" (gul) på den aktuella, "Flera enheter" på nätlägena, och texten "Omgången du är i avslutas. Det du hunnit missa är redan sparat." Temat behålls; ingen omväg via startvyn.</p>
+<p><strong>Övningarnas färger (ikonrutor):</strong> Flerval <code>#363B68</code>/<code>#C9E0EE</code>, Artkort <code>#A43033</code>/<code>#F1D9EA</code>, Skriv begreppet <code>#205B4F</code>/<code>#E1EFE3</code>, Memory <code>#484F59</code>/<code>#F8EAA4</code>, Provläge <code>#6F4326</code>/<code>#F8EAA4</code>, Beskriv och gissa <code>#848AC4</code>/<code>#17192A</code>, Klassrumsquiz <code>#F7D563</code>/<code>#363B68</code>, Duell <code>#BCB56D</code>/<code>#17192A</code>, Rita och gissa <code>#C3B7AB</code>/<code>#242422</code>.</p>
+<h3>Flera enheter (Klassrumsquiz, Duell, Rita och gissa)</h3>
+<ul>
+<li><strong>Elev, Gå med:</strong> flikar Gå med / Skapa rum. Koden i fyra rutor (64 × 72 px, 32 px tecken), alias förifyllt från Mitt konto ("Från ditt konto") annars fält. <strong>Gå med</strong> i handlingsraden. Felmeddelandena som i dag.</li>
+<li><strong>Elev, väntläge:</strong> kod + <strong>Lämna</strong> i sidhuvudet. "Du är med, <em>alias</em>!" (alias i gult), "Vänta på att läraren startar quizet.", tre prickar som pulserar lugnt, "N med i rummet" och namnpiller (egna i gult).</li>
+<li><strong>Elev, svarar:</strong> fråga + 2 × 2 knappar A–D i fasta färger A <code>#A43033</code>, B <code>#363B68</code>, C <code>#205B4F</code>, D <code>#6F4326</code> (vit text), timer som gul etikett, i handlingsraden "Du har N poäng · plats X av Y". Efter svar: "Svar skickat – vänta på de andra…", sedan återkoppling som i dag.</li>
+<li><strong>Projektor (1440 × 810, läraren):</strong> sidhuvud med logga, "DLG Arcade", övning · tema.</li>
+<li>Väntläge: instruktion "Öppna DLG Arcade → Plugga, välj Klassrumsquiz och skriv koden:", koden i fyra gula rutor (84 px tecken), inställningar, <strong>Starta quizet</strong>; till höger "N elever med" + namnpiller ("Tryck på ett namn för att ta bort det").</li>
+<li>Fråga: fråga i Inria Serif 50 px, timerring, A–D i samma färger som mobilen, stapel "17 av 23 har svarat", <strong>Visa svaret nu</strong>.</li>
+<li>Resultat: "X vinner!", prispall (guld <code>#F7D563</code>, silver <code>#C8CACD</code>, brons <code>#C3B7AB</code>), plats 4–6, och rutan <strong>Klassens mest missade</strong> ("Prata om dem tillsammans innan nästa omgång.") med "N av 23 fel". <strong>Spela igen</strong> / <strong>Avsluta</strong>.</li>
+<li>Ingen inloggning eller förberedelse krävs av läraren utöver att skapa rummet, som i dag.</li>
+</ul>
+<h3>Rita och gissa</h3>
+<ul>
+<li><strong>Ritytan ska vara så stor som möjligt</strong>, särskilt på mobil (cirka 660 av 844 px). Ljus "pappersyta" <code>#EDEDEF</code>, <code>touch-action: none</code>.</li>
+<li><strong>Mobil, du ritar:</strong> en rad överst (56 px): "Rita – säg inget!" + begreppet (20 px, fet), i-knapp som visar förklaringen, timer (gul etikett), meny (⋮) med Lämna. Status ("Glada Gäddan gissade rätt", "Runda 2 av 6") som små etiketter ovanpå ritytan. Verktygsfält längst ner: rad 1 = sex färger (svart <code>#17192A</code>, röd <code>#A43033</code>, grön <code>#205B4F</code>, blå <code>#363B68</code>, gul <code>#F7D563</code>, brun <code>#6F4326</code>; vald har gul ring) + penselstorlek (tunn/tjock); rad 2 = <strong>Ångra</strong> (bred, ångrar senaste dragning), Penna, Sudda, Rensa allt. Alla klickytor minst 44 × 44 px.</li>
+<li><strong>Mobil, du gissar:</strong> överst "Ida ritar · du gissar" och ledtråden "M … · 14 bokstäver", timer. De andras gissningar som etiketter nere till vänster på ritytan. Längst ner fält "Skriv din gissning" + <strong>Gissa</strong>.</li>
+<li><strong>Dator, du ritar:</strong> vänsterkolumn 220 px (begrepp + förklaring, runda och timer, färger 3 × 2, penselstorlek, <strong>Ångra (Ctrl+Z)</strong>, Sudda, Rensa allt), ritytan i mitten, högerkolumn 240 px med Spelare (poäng, bock för den som gissat rätt) och Gissningar.</li>
+<li>Poängreglerna som i dag (rätt gissning ger poäng åt både gissaren och ritaren).</li>
+</ul>
+<h3>Planerat, inte byggt</h3>
+<ul>
+<li><strong>Beskriv och gissa med AI:</strong> när man övar ensam ska man kunna välja att AI beskriver och eleven gissar, eller att eleven beskriver och AI gissar/bedömer. Tvåspelarläget på samma enhet finns kvar.</li>
+<li>Idéer för mer spelglädje (lugnare än spelsidan): etikett "5 i rad" från tre rätt i följd, mjuk fyllning av stapelsegmentet vid rätt svar, "Nytt personbästa i temat" i resultatvyn.</li>
+</ul>
+<hr />
+<h2>13. För lärare</h2>
+<ul>
+<li>Rubrik "För <strong>lärare</strong>" + ingressen som i dag.</li>
+<li>Två spalter: meny <strong>"På sidan"</strong> till vänster (Dela en bana, Skapa bana med AI, Ladda upp egna banor, Spela med hela klassen, Alla banor, Monterläget, Vad kan spelen?; aktiv rad med gul markering till vänster) och avsnitten till höger. Mobil: menyn överst.</li>
+<li>Varje avsnitt är en panel <code>#22253B</code> med en färgad ikonruta 48 px, rubrik 28 px och ingress.</li>
+<li><strong>Dela en bana:</strong> Spel, Bana (mörka fält), Nivå som tre knappar (Lätt / Normal / Hardcore), kryssrutan, länk + <strong>Kopiera</strong>, QR-kod (vit ruta 200 px) + <strong>Visa QR-koden stort</strong>.</li>
+<li><strong>Ladda upp egna banor:</strong>
+  1. <strong>Banskaparen först</strong>, i en blå ruta (<code>#26304F</code>): gul ikonruta 56 px, piller "Snabbast", rubriken "Skapa banan med Banskaparen" (30 px), en mening om vad den är, tre bockar (skriver begrepp och förklaringar / gör förklaringar till dina egna ord / granskar din lista), stora knapparna <strong>Öppna Banskaparen</strong> och <strong>Klistra in från Banskaparen</strong>, varningen i gult. Till höger en ruta <strong>"Så gör du"</strong> med tre numrerade steg. Den högra rutan ska senare bytas mot själva AI-chatten.
+  2. Avdelaren "Eller skriv in banan själv".
+  3. Formuläret: Namn på banan, Kurs, Typ av bana (två knappar), Begreppen (textruta + hjälptext), filuppladdning (streckad ruta), "Vem ska se banan?" som två valbara kort, <strong>Spara banan</strong>.
+  4. <strong>Dina banor</strong> till höger: namn, kurs · antal · synlighet, knapparna Dela, Ändra, Ta bort.</li>
+<li><strong>Spela med hela klassen:</strong> fyra numrerade stegkort, notisen om fliken (gul text), <strong>Skapa ett klassrum</strong>.</li>
+<li><strong>Alla banor:</strong> grupperade per kurs i tre spalter, rader klickbara, "AI-genererad" som piller.</li>
+<li><strong>Monterläget:</strong> tre steg, tangenter visas som små tangenter (F, Ctrl+Shift+B), <strong>Öppna monterläget</strong>.</li>
+<li><strong>Vad kan spelen?:</strong> mörk tabell, "Ja …" och "Monterläget" i mint, rullar i sidled på smal skärm.</li>
+</ul>
+<hr />
+<h2>14. Knappar</h2>
+<table>
+<thead>
+<tr>
+<th>Variant</th>
+<th>Utseende</th>
+<th>Används till</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Primär</td>
+<td><code>#C9E0EE</code>, mörk text, 4 px hörn, hover ett steg ljusare <code>#DDEBF4</code></td>
+<td>Börja spela, Spela, Kopiera, Spara</td>
+</tr>
+<tr>
+<td>Kontur</td>
+<td>Kant och text <code>#C9E0EE</code>, hover lätt ljus bakgrund</td>
+<td>Se alla spel, Logga ut, Pausa</td>
+</tr>
+<tr>
+<td>Sekundär</td>
+<td><code>#26304F</code>, text <code>#C9E0EE</code></td>
+<td>Repetera i Plugga, Dela</td>
+</tr>
+<tr>
+<td>Spöke</td>
+<td>Bara text</td>
+<td>Skanna igen, Rensa, Ta bort</td>
+</tr>
+<tr>
+<td>På gul yta</td>
+<td>Marinblå <code>#363B68</code>, vit text</td>
+<td>Spela nu (Veckans spel)</td>
+</tr>
+</tbody>
+</table>
+<p>Storlekar 36 / 44 / 52 px höga. Pil åt höger på knappar som tar en vidare.</p>
+<hr />
+<h2>15. Rörelse</h2>
+<p>All rörelse är lugn: 120–400 ms, <code>cubic-bezier(.2,0,0,1)</code>, ingen studs. <strong>Allt stängs av vid <code>prefers-reduced-motion: reduce</code></strong> (sidan visas färdig, topplistan står still).</p>
+<table>
+<thead>
+<tr>
+<th>Var</th>
+<th>Vad</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Spelkort, hover/fokus</td>
+<td>Lyfter 6 px och lutar 1,5° (varannat kort åt vänster, varannat åt höger), kant ljusnar, skugga. Vågen växer (scaleY 1,7, 400 ms), ikonen blir 10 % större och lutar åt motsatt håll, pilen i Spela flyttas 3 px</td>
+</tr>
+<tr>
+<td>Spelkort, sidladdning</td>
+<td>Tonar in nerifrån (16 px, 400 ms), 50 ms mellan korten</td>
+</tr>
+<tr>
+<td>Övningskort i Plugga</td>
+<td>Samma som spelkorten men 4 px lyft och 1,2°</td>
+</tr>
+<tr>
+<td>Topplistan</td>
+<td>Se avsnitt 9</td>
+</tr>
+<tr>
+<td>Mitt konto</td>
+<td>Se avsnitt 11</td>
+</tr>
+<tr>
+<td>Plugga-övningar</td>
+<td>Rätt svar: litet hopp (scale 1,03, 360 ms). Fel svar: skakning (±5 px, 320 ms). Handlingsraden byter färg på 200 ms. Byt övning-arket glider upp (240 ms)</td>
+</tr>
+<tr>
+<td>Rullgardinslistor</td>
+<td>Pilen vänds 180° (200 ms)</td>
+</tr>
+<tr>
+<td>Knappar</td>
+<td>Färgbyte vid hover (120 ms)</td>
+</tr>
+</tbody>
+</table>
+<hr />
+<h2>16. Inte med i den här omgången</h2>
+<ul>
+<li><strong>Temaväxlaren</strong> (Som datorn / Ljust / Mörkt) som kommunens designsystem kräver är inte inlagd. Sajten är mörk.</li>
+<li><strong>Datorvyer</strong> av Artkort, Memory, Provläge, Beskriv och gissa samt elevens mobilvyer för Duell är inte ritade – de följer ramen i avsnitt 12.</li>
+<li><strong>Spelens eget utseende</strong> görs om senare. När det finns riktiga bilder från spelen ersätter de ikonerna i bildfältet.</li>
+<li><strong>Mobilversion av För lärare</strong> följer samma regler (en kolumn, menyn överst).</li>
+<li><strong>Belöningarna</strong> i Utmärkelser bestäms senare.</li>
+</ul>
+</body>
+</html>

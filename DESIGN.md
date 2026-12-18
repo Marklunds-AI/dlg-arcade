@@ -3,6 +3,8 @@
 Designfil (alla sidor på dator och mobil, klickbara med Play):
 https://claude.ai/artifact/CAYGwfbxVrFKkFL4VkgxVk
 
+> **Obs 2026-12-18:** avsnitt 1 (punkt 7) och 12 (Plugga) är ersatta av `DESIGN.html` i samma mapp (Plugga 2.0 med gemensam övningsram). Där det skiljer sig gäller `DESIGN.html`.
+
 Den här filen beskriver hur sajten ska se ut. Lägg den i repot som `DESIGN.md` och följ den när sidor och spel byggs om eller läggs till.
 
 ---
