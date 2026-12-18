@@ -535,6 +535,19 @@ body.kvall{
 .kvall .feat-table thead th{color:var(--c-muted)}
 .kvall .feat-table td.ja{color:#E1EFE3}
 .kvall .qr-big{background:rgba(23,25,42,.96)}
+/* Spelsidan (ramen runt spelet) */
+.kvall .play-page{max-width:1280px;padding:32px 24px 88px}
+.kvall .back{color:var(--c-btn)}
+.kvall .play-head h1{font-weight:800;letter-spacing:-.04em;color:#fff}
+.kvall .fullscreen{border:1.5px solid var(--c-btn);color:var(--c-btn);font-weight:600;min-height:44px}
+.kvall .fullscreen:hover{background:rgba(201,224,238,.12);color:var(--c-btn);border-color:var(--c-btn)}
+.kvall .frame{background:var(--c-card);border:1px solid var(--c-line)}
+.kvall .about h2{font-size:28px;font-weight:700;color:#fff}
+.kvall .about p{color:var(--c-muted)}
+.kvall .banlist h3{color:#fff}
+.kvall .play-scores{background:var(--c-card);border:1px solid var(--c-line);color:var(--c-text)}
+.kvall .btn-dark{background:#26304F;border-color:#26304F;color:var(--c-btn)}
+.kvall .btn-dark:hover{background:#2E3A5E;border-color:#2E3A5E;color:var(--c-btn)}
 @media (max-width:900px){
   .kvall .teach-layout{grid-template-columns:1fr;gap:24px}
   .kvall .teach-toc{position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:8px;padding-bottom:4px}
